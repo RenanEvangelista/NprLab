@@ -24,6 +24,7 @@ namespace NprLab.Combat
         long timeUs, carryUs, nextDecideUs, bufferAgeUs, bufferLimitUs, memoryEndUs;       // memoryEndUs is on her clock, so hitstop holds it
         Command buffered;
         ActionId memory;                                 // light attack kept while she runs, dodges or stops
+        float dodgeLength;                               // decided once, when she dodges
         bool approaching;                                // decided once, when her strike starts
         FightInput pending;
         Vector3 enemyMove;
@@ -189,13 +190,56 @@ namespace NprLab.Combat
             if (c == Command.Dodge)
             {
                 move = Flat(move);
-                Begin(heroine, target, move.sqrMagnitude > 1e-4f ? move.normalized : -heroine.Forward);      // no stick: straight back
+                Begin(heroine, target, AimDodge(move.sqrMagnitude > 1e-4f ? move.normalized : -heroine.Forward));      // no stick: straight back
                 return;
             }
             var toEnemy = Flat(enemy.Position - heroine.Position);
             heroine.Face(toEnemy);
             approaching = Approaches(target) && toEnemy.magnitude <= data.ApproachLimit + 1e-4f;
             Begin(heroine, target, heroine.Forward);
+        }
+
+        /// <summary>
+        /// Sets the length of the dodge and returns its direction, so that it does not end inside him: longer to stop on the far side,
+        /// shorter to stop before him, whichever changes less; when neither fits, the table length past his side.
+        /// </summary>
+        Vector3 AimDodge(Vector3 way)
+        {
+            ref readonly var line = ref data.Action(ActionId.H_DODGE, Phase).Lines[0];
+            dodgeLength = line.Advance;
+            // where he will be when she gets there: a push goes on without him, and so does his walk
+            var him = Flat(OnFloor(enemy.Position + enemy.PushLeft + (enemy.Action == ActionId.E_MOVE ? enemy.Heading * (data.EnemySpeed * line.EndUs * 1e-6f) : Vector3.zero)));
+            var from = Flat(heroine.Position);
+            float clear = data.StopDistance + 0.001f, along = Vector3.Dot(him - from, way);
+            if (Clears(from + way * dodgeLength, him, clear, true)) return way;
+
+            float aside = (him - from - way * along).magnitude, half = Mathf.Sqrt(Mathf.Max(0f, clear * clear - aside * aside));
+            float before = along - half, beyond = along + half;
+            bool fitsBeyond = beyond >= line.Advance - data.DodgeAdjust && beyond <= line.Advance + data.DodgeAdjust + 0.01f && Clears(from + way * beyond, him, clear - 0.001f, false);
+            bool fitsBefore = before >= line.Advance - data.DodgeAdjust && Clears(from + way * before, him, clear - 0.001f, false);
+            if (fitsBeyond && (along <= line.Advance || !fitsBefore)) { dodgeLength = beyond; return way; }
+            if (fitsBefore) { dodgeLength = before; return way; }
+
+            // the side she is already on; straight at him, the one with more floor
+            var right = new Vector3(way.z, 0f, -way.x);
+            float side = Vector3.Dot(from - him, right);
+            if (Mathf.Abs(side) < 0.01f) side = Vector3.Dot(new Vector3(0f, 0f, data.FloorCenterZ) - from, right);
+            if (side < 0f) right = -right;
+            for (int pass = 0; pass < 2; pass++)                               // sliding along the border is better than turning far away
+                for (int degrees = 1; degrees <= (pass == 0 ? 60 : 180); degrees++)
+                {
+                    float cos = Mathf.Cos(degrees * Mathf.Deg2Rad), sin = Mathf.Sin(degrees * Mathf.Deg2Rad);
+                    if (Clears(from + (way * cos + right * sin) * dodgeLength, him, clear, pass == 1)) return way * cos + right * sin;
+                    if (Clears(from + (way * cos - right * sin) * dodgeLength, him, clear, pass == 1)) return way * cos - right * sin;
+                }
+            return way;
+        }
+
+        /// <summary>Ending there leaves her at this distance from him. Past the border she would stop on it.</summary>
+        bool Clears(Vector3 end, Vector3 him, float distance, bool pastBorder)
+        {
+            var stop = OnFloor(end);
+            return (stop - him).magnitude >= distance && (pastBorder || (stop - end).magnitude < 1e-4f);
         }
 
         /// <summary>Strikes whose first line stretches to reach the enemy. The air ones and H_ULT keep their fixed advance.</summary>
@@ -264,7 +308,7 @@ namespace NprLab.Combat
                     // a strike closes in until contact; a dodge spreads over its whole length
                     long end = line.Strikes ? line.ContactUs : line.EndUs, was = Math.Max(f.ActionUs - deltaUs, line.StartUs);
                     long moved = Math.Min(f.ActionUs, end) - was;
-                    if (moved > 0) step = f.Heading * (f == heroine && approaching && f.Line == 0 && line.Strikes ? ApproachStep(line, was, moved) : line.Advance * moved / (end - line.StartUs));
+                    if (moved > 0) step = f.Heading * (f == heroine && approaching && f.Line == 0 && line.Strikes ? ApproachStep(line, was, moved) : (f == heroine && f.Action == ActionId.H_DODGE ? dodgeLength : line.Advance) * moved / (end - line.StartUs));
                     keepOut = f.Action != ActionId.H_DODGE;                    // the only action that passes through him
                 }
                 if (f.PushLeft != Vector3.zero)
@@ -329,7 +373,7 @@ namespace NprLab.Combat
                 }
             }
             back = Mathf.Clamp(back, 0f, missing);
-            var toHim = distance > 1e-4f ? gap / distance : heroine.Forward;
+            var toHim = distance > 1.1e-3f ? gap / distance : heroine.Forward;     // below this Face does not turn her
             heroine.Position = OnFloor(heroine.Position - toHim * Mathf.Min(back, most));
             float lost = distance + back - Flat(enemy.Position - heroine.Position).magnitude;
             if (lost > 1e-4f) enemy.Position = OnFloor(enemy.Position + toHim * lost);

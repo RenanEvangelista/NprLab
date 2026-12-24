@@ -152,6 +152,30 @@ namespace NprLab.Tests
             for (int i = 0; i < 60; i++, b.Step()) Assert.That(b.Her.Invulnerable, Is.False, $"{b.Action} at {b.Her.ActionMs} ms");
         }
 
+        // ---- dodge: never ends inside him ----
+
+        [Test]
+        public void Dodge_ends_outside_of_him([Values(1.7f, 2f, 2.3f, 2.6f, 3f, 3.4f, 4f)] float distance, [Values(0f, 15f, 30f, -30f, 90f, 180f)] float degrees)
+        {
+            float stop = Ficha.Param("parada_distancia"), usual = Row(H_DODGE, "avanco_m");
+            var b = new Bout();
+            if (distance < b.Distance) b.Until(() => b.Distance <= distance, Bout.Run(-Bout.Away));
+            Vector3 from = b.Her.Position, his = b.Him.Position;
+            var way = Quaternion.Euler(0f, degrees, 0f) * (his - from).normalized;
+            b.Step(new FightInput { DodgeDown = true, Move = way });
+            Assert.That(b.Action, Is.EqualTo(H_DODGE));
+            b.Until(() => b.Her.ActionMs >= Duration(H_DODGE));
+            var end = b.Her.Position;
+            float length = Vector3.Distance(from, end);
+            Assert.That(b.Distance, Is.GreaterThan(stop - 0.001f), "where it ends");
+            Assert.That(length, Is.InRange(usual - 1.02f, usual + 1.02f), "length");
+            if (Vector3.Distance(from + way * usual, his) > stop + 0.01f)
+                Assert.That(Vector3.Distance(end, from + way * usual), Is.LessThan(0.001f), "nothing in the way: the dodge of the table");
+            for (int i = 0; i < 100; i++) b.Step();
+            Assert.That(Vector3.Distance(b.Her.Position, end), Is.LessThan(0.001f), "nothing moves her afterwards");
+            Assert.That(Vector3.Distance(b.Him.Position, his), Is.LessThan(0.001f), "nor him");
+        }
+
         // ---- 6: same fight at any frame rate ----
 
         [Test]
