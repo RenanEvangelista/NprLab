@@ -22,7 +22,8 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | Ritmo da heroína: estudo de Wuthering Waves, ficha e JSON sem postura, memória de combo, kit de ataque frenético | combat-designer | 1 | em andamento |
 | Tirar postura do DEMO.md e das specs | game-director | 0 | junto com a spec da D1-A2 |
 | D1-A2 kit completo de ataque contra o alvo: spec, depois simulação, animação e efeitos | game-director primeiro | 0 | espera uma vaga; entra depois da ficha sem postura |
-| D1-A câmera da luta | camera-feel-designer | 1 | em andamento |
+| D1-A câmera da luta e impacto | camera-feel-designer | 1 | pronta fora da Unity: os dois no quadro em 96,9% a 98,2% do tempo. **Falha:** vazio visível nas laterais fora de 185° a 230° (critério 10); tentar cobrir com o cenário existente. F2 deve ir para `PlayerCommands` |
+| D1-A montagem da cena e executável | graphics-engineer | 1 | em andamento, com a Unity |
 | D1-A cena, integração e medição | graphics-engineer, gameplay-engineer, qa-performance | 0 | em série, com a Unity |
 
 ## Decisões do Renan
