@@ -9,6 +9,8 @@ namespace NprLab.Combat
     /// </summary>
     public sealed class FightVfx : MonoBehaviour, IFightPresenter
     {
+        const int Trail = 32;                            // frames of the blade kept to know where a strike came from
+        const float SwingSeconds = 0.05f;
         const int MaxHits = 12, HitTriangles = 5000, AxeTriangles = 300;
 
         struct Active
@@ -22,6 +24,7 @@ namespace NprLab.Combat
 
         public Camera view;
         [Tooltip("The model of the heroine. The bones blade_base, blade_tip and head are looked up here.")] public Transform heroine;
+        [Tooltip("Optional: two points on the handle, from the right grip toward the blades, and the head. Without them the bones are looked up by name.")] public Transform handleBase, handleTip, headBone;
         [Tooltip("Material with NPR Lab/Verse Ink.")] public Material ink;
         [Tooltip("Optional. The old arc: it is turned off, because this component draws the arcs.")] public SwordSmear replaces;
         [Tooltip("Metres from the tip of the blade to the middle of the axe head.")] public float axeHead = 0.24f;
@@ -36,6 +39,9 @@ namespace NprLab.Combat
         readonly long[] flashes = new long[VfxStyles.FlashesPerSecond];
         int count, serial, flash, axeDrawing, axeState;
         float dark, clock, darkClock;
+        readonly Vector3[] bladeWas = new Vector3[Trail];
+        readonly float[] bladeAt = new float[Trail];
+        int bladeNow;
         bool dirty, wasVisible = true;
 
         /// <summary>F3. Off, nothing of the effects is drawn, so the cost can be compared.</summary>
@@ -48,7 +54,7 @@ namespace NprLab.Combat
         public void Bind(IFightView fight)
         {
             Unbind();
-            bladeBase = Find(heroine, "blade_base"); bladeTip = Find(heroine, "blade_tip"); head = Find(heroine, "head");
+            bladeBase = handleBase != null ? handleBase : Find(heroine, "blade_base"); bladeTip = handleTip != null ? handleTip : Find(heroine, "blade_tip"); head = headBone != null ? headBone : Find(heroine, "head");
             hits ??= new Sheet("Fight ink", transform, ink, HitTriangles);
             axe ??= new Sheet("Axe ink", transform, ink, AxeTriangles);
             this.fight = fight;
@@ -110,6 +116,11 @@ namespace NprLab.Combat
             clock = (clock + dt) % 600f;
             var her = fight.Get(FighterId.Heroine);
             StepDark(her, dt);
+            if (bladeBase != null && bladeTip != null && !her.InHitstop)
+            {
+                bladeNow = (bladeNow + 1) % Trail;
+                bladeWas[bladeNow] = (bladeTip.position - bladeBase.position).normalized; bladeAt[bladeNow] = clock;
+            }
 
             for (int i = 0; i < count; i++)
             {
@@ -147,6 +158,17 @@ namespace NprLab.Combat
             pose.Blade = (bladeTip.position - bladeBase.position).normalized;
             pose.Grip = bladeBase.position - pose.Blade * 0.07f;
             pose.Axe = bladeTip.position - pose.Blade * axeHead;
+            for (int i = 1; i < Trail; i++)
+            {
+                int k = (bladeNow + Trail - i) % Trail;
+                float age = clock - bladeAt[k];
+                if (age < 0f || age > 0.25f) break;
+                if (age < SwingSeconds) continue;
+                pose.Before = bladeWas[k];
+                float turn = Vector3.Angle(pose.Before, pose.Blade);
+                pose.HasSwing = turn > 12f && turn < 170f;
+                break;
+            }
         }
 
         void ShowAxe(in FighterView her)

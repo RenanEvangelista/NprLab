@@ -40,6 +40,8 @@ namespace NprLab.Combat
         public int Delay, Life;
         /// <summary>Metres towards the camera, in the depth test only. Negative puts it behind the bodies, which keep their silhouette.</summary>
         public float Pull;
+        /// <summary>Flick: it runs where the blade really went, not along Way.</summary>
+        public bool FollowsBlade;
         /// <summary>Arc: the wide version, with the cyan inside of the approved picture.</summary>
         public bool Filled;
     }
@@ -245,7 +247,7 @@ namespace NprLab.Combat
 
         /// <summary>One stroke across the target, where the edge went. from is measured from the contact; it stays behind her body.</summary>
         static Mark Cut(Vector3 from, Vector3 way, float width) =>
-            new Mark { Shape = Shape.Flick, At = Place.Contact, Offset = from, Way = way, Width = width, Life = 2, Pull = .45f };
+            new Mark { Shape = Shape.Flick, At = Place.Contact, Offset = from, Way = way, Width = width, Life = 2, Pull = .45f, FollowsBlade = true };
 
         /// <summary>The second edge of the axe: one flick, no flash. from is measured from the contact.</summary>
         static HitStyle SecondEdge(Vector3 from, Vector3 way, float width) => new HitStyle

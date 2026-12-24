@@ -9,6 +9,9 @@ namespace NprLab.Combat
         /// <summary>Real grip and direction of the blade at the contact, when HasBlade.</summary>
         public Vector3 Grip, Blade;
         public bool HasBlade;
+        /// <summary>Where the blade pointed a moment before the contact, when HasSwing: arcs and cuts then follow the clip, whatever it is.</summary>
+        public Vector3 Before;
+        public bool HasSwing;
         public float Floor;
         public int Seed;
 
@@ -53,6 +56,11 @@ namespace NprLab.Combat
                 }
 
                 case Shape.Flick:                                              // the tail catches up with the point
+                    if (m.FollowsBlade && pose.HasSwing)
+                    {
+                        var run = Vector3.ProjectOnPlane(pose.Blade - pose.Before, (ink.Eye - at).normalized);
+                        if (run.sqrMagnitude > 0.01f) { way = run.normalized * way.magnitude; at = At(m.At, pose) - way * 0.5f; }
+                    }
                     ink.Flick(at + way * (k * 0.45f), at + way * (1f + k * 0.12f), m.Width * (1f - k * 0.45f), k * 0.15f, look, m.Pull);
                     break;
 
@@ -115,7 +123,9 @@ namespace NprLab.Combat
         {
             var blade = pose.ToWorld(m.Blade).normalized;
             if (m.At == Place.Grip && pose.HasBlade && Vector3.Angle(pose.Blade, blade) <= VfxStyles.BladeTolerance) { blade = pose.Blade; grip = pose.Grip; }
-            var axis = ArcPlane.Open(Vector3.Cross(blade, pose.ToWorld(m.From)).normalized, blade, ink.Eye - grip, VfxStyles.ArcOpening);
+            var from = pose.ToWorld(m.From);
+            if (m.At == Place.Grip && pose.HasSwing) { blade = pose.Blade; grip = pose.Grip; from = pose.Before; }
+            var axis = ArcPlane.Open(Vector3.Cross(blade, from).normalized, blade, ink.Eye - grip, VfxStyles.ArcOpening);
             if (m.Sweep >= 360f)
                 ink.Arc(grip, blade, axis, m.Size * (1f + 0.10f * k), m.Width * (1f - 0.35f * k), 0f, 360f, k == 0 ? 0f : 0.10f + 0.20f * k, m.Filled && k == 0, look, m.Pull);
             // contact: the whole path. Then the tail lets go, the point runs on, and the brush dries

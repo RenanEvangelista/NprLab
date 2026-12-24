@@ -50,33 +50,35 @@ namespace NprLab.EditorTools
         static void BuildFightScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Material heroMat = Mat("Hero", "VerseHero"), enemyMat = Mat("Enemy", "VerseHero"), city = Mat("City", "VerseCity"), roof = Mat("Roof", "VerseCity"), sky = Mat("Sky", "VerseSky"), smearMat = Mat("Smear", "VerseSmear");
-            var strokes = Need<Texture2D>(HeroArt + "stroke_map.png");
-            heroMat.SetTexture("_BaseMap", Need<Texture2D>(HeroArt + "albedo.png")); heroMat.SetTexture("_StrokeMap", strokes);
-            enemyMat.SetTexture("_BaseMap", EnemyAlbedo()); enemyMat.SetTexture("_StrokeMap", strokes);
+            Material heroineMat = Mat("Heroine", "VerseHero"), axeMat = Mat("Axe", "VerseHero"), enemyMat = Mat("Enemy", "VerseHero"), city = Mat("City", "VerseCity"), roof = Mat("Roof", "VerseCity"), sky = Mat("Sky", "VerseSky"), smearMat = Mat("Smear", "VerseSmear");
+            Paint(heroineMat, Need<Texture2D>(HeroineArt + "albedo_heroina.png"), HeroineArt + "stroke_map_heroina.png");
+            Paint(axeMat, Need<Texture2D>(HeroineArt + "albedo_machado.png"), HeroineArt + "stroke_map_machado.png");
+            Paint(enemyMat, EnemyAlbedo(), HeroArt + "stroke_map.png");
             roof.SetFloat("_Roof", 1f); roof.EnableKeyword("_VERSE_ROOF");
 
             var set = AddCity(city, roof);
             AddSurroundings(set, city, roof);
-            var heroine = AddCharacter("Heroine model", heroMat);
+            var heroine = AddHeroine(heroineMat);
             var enemy = AddCharacter("Enemy model", enemyMat);
             Transform heroineBody = Body("Heroine", heroine, new Vector3(2f, 0f, 1.5f), -90f), enemyBody = Body("Enemy", enemy, new Vector3(-2f, 0f, 1.5f), 90f);
-            AddAxe(heroine.gameObject, heroMat);
+            var (handleBase, handleTip, axeHead) = AddAxe(heroine.gameObject, axeMat);
 
             var light = AddLight(sky);
             var cam = AddCamera("Fight camera");
             cam.transform.SetPositionAndRotation(new Vector3(6.4f, 2.2f, 3.3f), Quaternion.Euler(11f, 249f, 0f));     // the rig places it when the fight starts
-            var smear = AddSmear(heroine, smearMat);
+            var smear = AddSmear(heroine, smearMat, handleBase, handleTip);
 
             var root = new GameObject("Fight");
             var lab = root.AddComponent<LabController>();
-            lab.materials = new[] { heroMat, enemyMat, city, roof }; lab.character = heroine; lab.labCamera = cam; lab.keyLight = light; lab.smear = smear;
+            lab.materials = new[] { heroineMat, axeMat, enemyMat, city, roof }; lab.character = heroine; lab.labCamera = cam; lab.keyLight = light; lab.smear = smear;
 
-            var heroineAnimator = heroine.gameObject.AddComponent<FighterAnimator>(); heroineAnimator.id = FighterId.Heroine; heroineAnimator.smear = smear;
+            var heroineAnimator = heroine.gameObject.AddComponent<ClipFighter>(); heroineAnimator.id = FighterId.Heroine;
+            heroineAnimator.table = Need<TextAsset>(HeroineArt + "Clips/clipes.json"); heroineAnimator.weapon = Find(heroine.gameObject, "arma_r");
             var enemyAnimator = enemy.gameObject.AddComponent<FighterAnimator>(); enemyAnimator.id = FighterId.Enemy;
             var director = root.AddComponent<FightDirector>();
             var rig = root.AddComponent<FightCamera>(); rig.director = director; rig.view = cam; rig.obstacles = Obstacles(set);
             var vfx = root.AddComponent<FightVfx>(); vfx.view = cam; vfx.heroine = heroine.transform; vfx.ink = Mat("Ink", "Vfx/VerseInk"); vfx.replaces = smear;
+            vfx.handleBase = handleBase; vfx.handleTip = handleTip; vfx.axeHead = axeHead; vfx.headBone = Find(heroine.gameObject, "mixamorig:Head");
             var hud = root.AddComponent<FightHud>(); hud.director = director;
             director.fightJson = Need<TextAsset>(FightJson); director.lab = lab; director.practiceTarget = true;
             director.heroineBody = heroineBody; director.enemyBody = enemyBody;
@@ -85,6 +87,11 @@ namespace NprLab.EditorTools
             var runner = root.AddComponent<FightRunner>(); runner.director = director; runner.rig = rig; runner.heroine = heroineAnimator;
 
             if (!EditorSceneManager.SaveScene(scene, FightScene)) throw new IOException("Could not save " + FightScene);
+        }
+
+        static void Paint(Material m, Texture2D albedo, string strokes)
+        {
+            m.SetTexture("_BaseMap", albedo); m.SetTexture("_StrokeMap", Need<Texture2D>(strokes));
         }
 
         /// <summary>The simulation moves the body; the model hangs from it at zero.</summary>
@@ -152,97 +159,52 @@ namespace NprLab.EditorTools
 
         static Vector3 Bytes(uint hex) => new Vector3(hex >> 16 & 255, hex >> 8 & 255, hex & 255);
 
-        // ---- provisional axe: two plates near the tip of the sword ----
+        // ---- heroine: her own model, axe and clips ----
 
-        static void AddAxe(GameObject model, Material material)
+        const string HeroineArt = Root + "Art/Heroine/";
+
+        static ClipPlayer AddHeroine(Material material)
         {
-            Transform tip = Find(model, "blade_tip"), foot = Find(model, "blade_base");
-            var axe = new GameObject("Axe head");
-            axe.AddComponent<MeshFilter>().sharedMesh = Save(AxeMesh(), "AxeHead");
-            axe.AddComponent<MeshRenderer>().sharedMaterial = material;
-            var along = (tip.position - foot.position).normalized;
-            axe.transform.SetPositionAndRotation(tip.position - along * 0.24f, Quaternion.LookRotation(Vector3.Cross(BladeSide(model, tip, along), along), along));
-            axe.transform.SetParent(tip, true);
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(Need<GameObject>(HeroineArt + "heroina.fbx"));
+            model.name = "Heroine model"; Assign(model, material);
+            if (model.GetComponent<Animator>() == null) model.AddComponent<Animator>();
+            var player = model.AddComponent<ClipPlayer>();
+            player.clips = AssetDatabase.FindAssets("t:AnimationClip", new[] { HeroineArt + "Clips" }).Select(AssetDatabase.GUIDToAssetPath).Distinct().OrderBy(p => p, StringComparer.Ordinal)
+                .SelectMany(p => AssetDatabase.LoadAllAssetsAtPath(p).OfType<AnimationClip>()).Where(c => !c.name.StartsWith("__preview") && Fits(c, model)).ToArray();
+            foreach (var r in model.GetComponentsInChildren<SkinnedMeshRenderer>()) { r.updateWhenOffscreen = true; r.quality = SkinQuality.Bone4; }
+            return player;
         }
 
-        /// <summary>World direction of the wide side of the sword, so the edges of the axe cut where the sword cuts.</summary>
-        static Vector3 BladeSide(GameObject model, Transform tip, Vector3 along)
+        /// <summary>A clip whose bones have other names or another parent would leave her still without a word, so it is left out with a warning.</summary>
+        static bool Fits(AnimationClip clip, GameObject model)
         {
-            foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+            foreach (var b in AnimationUtility.GetCurveBindings(clip))
             {
-                int hand = Array.IndexOf(skin.bones, tip.parent);          // the sword is skinned to the hand; the blade bones are only markers
-                if (hand < 0) continue;
-                var toWorld = tip.parent.localToWorldMatrix * skin.sharedMesh.bindposes[hand];
-                var weights = skin.sharedMesh.boneWeights;
-                var points = skin.sharedMesh.vertices.Where((v, i) => weights[i].boneIndex0 == hand && weights[i].weight0 > 0.99f)
-                    .Select(v => toWorld.MultiplyPoint3x4(v) - tip.position).Where(v => Vector3.Dot(v, along) > -0.8f).ToArray();
-                if (points.Length < 3) continue;
-                Vector3 a = Vector3.Cross(along, Mathf.Abs(along.y) < 0.9f ? Vector3.up : Vector3.right).normalized, b = Vector3.Cross(along, a), best = a;
-                float widest = 0f;
-                for (int deg = 0; deg < 180; deg += 3)
-                {
-                    var d = a * Mathf.Cos(deg * Mathf.Deg2Rad) + b * Mathf.Sin(deg * Mathf.Deg2Rad);
-                    float width = points.Max(v => Vector3.Dot(v, d)) - points.Min(v => Vector3.Dot(v, d));
-                    if (width > widest) { widest = width; best = d; }
-                }
-                return best;
+                if (b.type != typeof(Transform) || model.transform.Find(b.path) != null) continue;
+                Debug.LogWarning($"NPR Lab: clip {clip.name} left out, the heroine has no {b.path}");
+                return false;
             }
-            throw new InvalidOperationException("The hero FBX has no vertices on the blade");
+            return true;
         }
 
-        /// <summary>x: toward the edges, y: along the handle. Colours come from the grip and the blade of the hero's albedo.</summary>
-        static Mesh AxeMesh()
+        /// <summary>The origin of machado.fbx is the right grip and its handle runs along the Y axis of arma_r. Returns two points on the handle and the head of the axe from the second one.</summary>
+        static (Transform foot, Transform tip, float head) AddAxe(GameObject model, Material material)
         {
-            const int Steps = 12;
-            const float Radius = 0.34f, Spread = 58f, Bevel = 0.07f, Neck = 0.075f, Thick = 0.028f;
-            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
-            int Add(Vector3 p, Vector3 normal, bool edge)
+            var hand = Find(model, "arma_r");
+            var axe = (GameObject)PrefabUtility.InstantiatePrefab(Need<GameObject>(HeroineArt + "machado.fbx"));
+            axe.name = "Axe"; Assign(axe, material);
+            axe.transform.SetParent(hand, false);
+            axe.transform.localPosition = Vector3.zero; axe.transform.localRotation = Quaternion.identity;
+            float low = hand.InverseTransformPoint(Find(axe, "blade_base").position).y, high = hand.InverseTransformPoint(Find(axe, "blade_tip").position).y;
+            if (high < 0.3f) throw new InvalidOperationException($"The axe does not point along the hand: {high:0.00} m");
+            Transform Mark(string name, float along)
             {
-                v.Add(p); n.Add(normal.normalized);
-                uv.Add(edge ? new Vector2(0.0156f, 0.146f + p.y * 0.12f) : new Vector2(0.3235f + p.z * 0.1f, 0.2393f + p.y * 0.12f));
-                return v.Count - 1;
+                var t = new GameObject(name).transform;
+                t.SetParent(axe.transform, false); t.position = hand.TransformPoint(new Vector3(0f, along, 0f));
+                return t;
             }
-            foreach (float side in new[] { 1f, -1f })
-            {
-                var centre = new Vector3(side * 0.16f, 0f, 0f);
-                void Face(int a, int b, int c)
-                {
-                    if (Vector3.Dot(Vector3.Cross(v[b] - v[a], v[c] - v[a]), v[a] + v[b] + v[c] - centre * 3f) < 0f) (b, c) = (c, b);
-                    tri.Add(a); tri.Add(b); tri.Add(c);
-                }
-                void Quad(int a, int b, int c, int d) { Face(a, b, c); Face(a, c, d); }
-                foreach (float z in new[] { 1f, -1f })
-                {
-                    var last = new int[4];
-                    for (int i = 0; i <= Steps; i++)
-                    {
-                        float t = i * 2f / Steps - 1f, deg = t * Spread * Mathf.Deg2Rad, full = 1f - t * t * t * t;
-                        var dir = new Vector3(side * Mathf.Cos(deg), Mathf.Sin(deg), 0f);
-                        Vector3 outer = dir * Radius, middle = dir * (Radius - Bevel * full) + new Vector3(0f, 0f, z * Thick * 0.7f * full), inner = new Vector3(side * 0.015f, t * Neck, z * Thick);
-                        var now = new[]
-                        {
-                            Add(inner, new Vector3(0f, t * 0.5f, z), false), Add(middle, dir * 0.35f + new Vector3(0f, 0f, z), false),
-                            Add(middle, dir * 0.35f + new Vector3(0f, 0f, z), true), Add(outer, dir, true)
-                        };
-                        if (i > 0) { Quad(last[0], last[1], now[1], now[0]); Quad(last[2], last[3], now[3], now[2]); }
-                        last = now;
-                    }
-                }
-                foreach (float t in new[] { 1f, -1f })                    // closes the plate above and below
-                {
-                    float deg = t * Spread * Mathf.Deg2Rad;
-                    var up = new Vector3(-side * 0.5f, t, 0f);
-                    Face(Add(new Vector3(side * 0.015f, t * Neck, Thick), up, false), Add(new Vector3(side * 0.015f, t * Neck, -Thick), up, false),
-                        Add(new Vector3(side * Mathf.Cos(deg), Mathf.Sin(deg), 0f) * Radius, up, false));
-                }
-            }
-            var mesh = new Mesh { name = "Axe head" };
-            mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0);
-            mesh.SetTangents(Enumerable.Repeat(new Vector4(0f, 1f, 0f, 1f), v.Count).ToList());
-            mesh.RecalculateBounds();
-            return mesh;
+            return (Mark("handle_base", 0.07f), Mark("handle_tip", high), (high - low) * 0.5f);
         }
-
         // ---- the fight camera turns freely; the lab's city only fills the sunset side ----
 
         /// <summary>Copies of pieces of city.fbx: buildings all around, more roof, and the roof slab again as the street far below.</summary>

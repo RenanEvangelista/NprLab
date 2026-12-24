@@ -125,7 +125,7 @@ namespace NprLab.Combat
 
         public FightDirector director;
         public FightCamera rig;
-        public FighterAnimator heroine;
+        public ClipFighter heroine;
 
         readonly Script script = new Script();
         readonly WaitForEndOfFrame endOfFrame = new WaitForEndOfFrame();

@@ -7,8 +7,8 @@ namespace NprLab.EditorTools
     /// <summary>Import rules for anything baked into Assets/NprLab/Art, so no asset needs hand-set options.</summary>
     public sealed class LabImport : AssetPostprocessor
     {
-        const string Root = "Assets/NprLab/Art/";
-        public override uint GetVersion() => 2;
+        const string Root = "Assets/NprLab/Art/", Heroine = Root + "Heroine/";
+        public override uint GetVersion() => 3;
 
         void OnPreprocessTexture()
         {
@@ -36,7 +36,10 @@ namespace NprLab.EditorTools
             m.materialImportMode = ModelImporterMaterialImportMode.None;
             m.meshCompression = ModelImporterMeshCompression.Off;
             m.importCameras = false; m.importLights = false; m.importBlendShapes = false;
-            bool character = assetPath.Contains("/Hero/");
+            bool heroine = assetPath.StartsWith(Heroine), axe = heroine && assetPath.EndsWith("/machado.fbx");
+            bool character = assetPath.Contains("/Hero/") || heroine && !axe;
+            if (heroine) m.preserveHierarchy = true;             // the rig keeps its node, so the paths in the clips and in the model agree
+            if (heroine && !axe) m.animationCompression = ModelImporterAnimationCompression.Off;       // the contact frame is exact
             m.animationType = character ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None;
             if (character) m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             m.optimizeGameObjects = false;                       // the smear reads the blade bones
@@ -49,6 +52,7 @@ namespace NprLab.EditorTools
             var clips = m.defaultClipAnimations;
             foreach (var c in clips)
             {
+                if (assetPath.StartsWith(Heroine + "Clips/")) { c.name = System.IO.Path.GetFileNameWithoutExtension(assetPath); c.loopTime = false; continue; }      // ClipFighter owns the time
                 bool loop = c.name.Contains("Idle") || c.name.Contains("Walk") || c.name.Contains("Run");
                 c.loopTime = loop;
             }

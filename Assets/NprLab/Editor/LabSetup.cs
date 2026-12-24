@@ -198,11 +198,14 @@ namespace NprLab.EditorTools
             return cam;
         }
 
-        static SwordSmear AddSmear(ClipPlayer player, Material material)
+        static SwordSmear AddSmear(ClipPlayer player, Material material) =>
+            AddSmear(player, material, Find(player.gameObject, "blade_base"), Find(player.gameObject, "blade_tip"));
+
+        static SwordSmear AddSmear(ClipPlayer player, Material material, Transform bladeBase, Transform bladeTip)
         {
             var smear = new GameObject("Sword smear").AddComponent<SwordSmear>();
             smear.GetComponent<MeshRenderer>().sharedMaterial = material;
-            smear.player = player; smear.bladeBase = Find(player.gameObject, "blade_base"); smear.bladeTip = Find(player.gameObject, "blade_tip");
+            smear.player = player; smear.bladeBase = bladeBase; smear.bladeTip = bladeTip;
             return smear;
         }
 

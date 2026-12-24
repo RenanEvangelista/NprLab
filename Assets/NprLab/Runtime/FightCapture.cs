@@ -46,7 +46,8 @@ namespace NprLab.Combat
             bool video = i >= 0;
             if (Array.IndexOf(args, "-nprVfxOff") >= 0) vfx.Visible = false;                    // also for the FightRunner, to compare the cost
             bool hits = !video && (i = Array.IndexOf(args, "-nprFightHits")) >= 0;
-            if (!video && !hits) i = Array.IndexOf(args, "-nprFightShots");
+            bool model = !video && !hits && (i = Array.IndexOf(args, "-nprFightModel")) >= 0;
+            if (!video && !hits && !model) i = Array.IndexOf(args, "-nprFightShots");
             script.CameraImpact = Array.IndexOf(args, "-nprImpactOff") < 0;
             if (i < 0 || i + 1 >= args.Length) { enabled = false; return; }
             folder = Path.GetFullPath(args[i + 1]);
@@ -55,7 +56,7 @@ namespace NprLab.Combat
             Time.captureDeltaTime = 1f / 60f; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;      // same pictures, sooner
             Application.logMessageReceived += OnLog;
             director.Commands = script;
-            StartCoroutine(video ? Video() : hits ? Hits() : Run());
+            StartCoroutine(video ? Video() : hits ? Hits() : model ? Model() : Run());
         }
 
         void OnDestroy() => Application.logMessageReceived -= OnLog;
@@ -67,6 +68,39 @@ namespace NprLab.Combat
 
         FighterView Heroine => director.Sim.Get(FighterId.Heroine);
         FighterView Enemy => director.Sim.Get(FighterId.Enemy);
+
+        /// <summary>Clean pictures of the heroine for whoever paints her, no HUD and no enemy, each view in light and in shadow: NprLabLuta.exe -nprFightModel folder</summary>
+        IEnumerator Model()
+        {
+            GetComponent<FightHud>().enabled = false;
+            foreach (var r in director.enemyBody.GetComponentsInChildren<Renderer>()) r.enabled = false;
+            yield return Frames(60);
+            Transform Bone(string bone) => Array.Find(director.heroineBody.GetComponentsInChildren<Transform>(), t => t.name == "mixamorig:" + bone);
+            Transform left = Bone("LeftArm"), right = Bone("RightArm"), head = Bone("Head");
+            float sun = Mathf.Atan2(LabController.KeyDirection.x, LabController.KeyDirection.z) * Mathf.Rad2Deg;
+            // name, camera angle from her front, distance, height it looks at, height of the camera
+            var views = new (string name, float turn, float far, float aim, float eye)[]
+            {
+                ("1_costas_4m8", 180f, 4.8f, 1.15f, 2.1f), ("2_costas_perto", 180f, 2.6f, 1.05f, 1.5f), ("3_tres_quartos", 38f, 2.6f, 1.0f, 1.45f), ("4_frente", 0f, 2.6f, 1.0f, 1.35f), ("5_rosto", 12f, 0.62f, 0f, 0.05f)
+            };
+            foreach (bool lit in new[] { true, false })
+                foreach (var v in views)
+                {
+                    yield return null;                                         // the director has placed everything; turn her and the camera before the picture
+                    bool face = v.name == "5_rosto";
+                    var body = director.heroineBody;
+                    var across = right.position - left.position;
+                    float chest = face ? body.eulerAngles.y : Mathf.Atan2(-across.z, across.x) * Mathf.Rad2Deg, from = lit ? sun - 25f : sun + 180f;
+                    body.rotation = Quaternion.Euler(0f, body.eulerAngles.y + from - v.turn - chest, 0f);
+                    var aim = face ? head.position + Vector3.up * 0.03f : body.position + Vector3.up * v.aim;
+                    var way = Quaternion.Euler(0f, from, 0f) * Vector3.forward;
+                    var eye = rig.view.transform;
+                    eye.position = aim + way * v.far + Vector3.up * (face ? v.eye : v.eye - v.aim);
+                    eye.rotation = Quaternion.LookRotation(aim - eye.position);
+                    yield return Shot(v.name + (lit ? "_luz" : "_sombra"));
+                }
+            Application.Quit(0);
+        }
 
         /// <summary>The effect of each strike, drawing by drawing, from the camera of the game: NprLabLuta.exe -nprFightHits folder</summary>
         IEnumerator Hits()
@@ -157,6 +191,8 @@ namespace NprLab.Combat
             bool pictures = Array.IndexOf(Environment.GetCommandLineArgs(), "-nprNoFrames") < 0;
             string last = "";
             track.Append("frame,part,action,hit,distance,mouse,yaw,pitch,roll,x,y,z,fov,assist,beside,herInside,himInside,himSeen,herSeen\n");
+            var clips = director.heroineBody.GetComponentInChildren<ClipFighter>();
+            var moves = new System.Text.StringBuilder("frame,action,hit,clip,palm,holdL,holdR,lx,lz,rx,rz\n");
             Seen her = new Seen(director.heroineBody), him = new Seen(director.enemyBody);
             yield return Frames(30);
             director.Sim.HitLanded += e => last = e.Action + ":" + e.Hit;
@@ -187,12 +223,15 @@ namespace NprLab.Combat
                 float beside = Mathf.DeltaAngle(turn.y, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg);
                 track.Append(string.Format(numbers, "{0},{1},{2},{3},{4:0.000},{5:0.00},{6:0.0000},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000},{11:0.0000},{12:0.00},{13:0.00},{14:0.0},{15:0.000},{16:0.000},{17:0.000},{18:0.000}\n",
                     f, part, Heroine.Action, last, way.magnitude, Mathf.Abs(turning), turn.y, turn.x, turn.z, eye.position.x, eye.position.y, eye.position.z, rig.view.fieldOfView, rig.AssistSpeed, beside, inside, his, seen, shown));
+                if (clips != null) moves.Append(string.Format(numbers, "{0},{1},{2},{3:0.0000},{4:0.0000},{5},{6},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000}\n",
+                    f, Heroine.Action, last, clips.ClipSeconds, clips.PalmGap, clips.Holds(true) ? 1 : 0, clips.Holds(false) ? 1 : 0, clips.ToeAt(true).x, clips.ToeAt(true).z, clips.ToeAt(false).x, clips.ToeAt(false).z));
                 if (!pictures) continue;
                 var full = ScreenCapture.CaptureScreenshotAsTexture();
                 File.WriteAllBytes(Path.Combine(folder, $"f{recorded++:0000}.jpg"), full.EncodeToJPG(95));
                 Destroy(full);
             }
             File.WriteAllText(Path.Combine(folder, "track.csv"), track.ToString());
+            if (clips != null) File.WriteAllText(Path.Combine(folder, "clips.csv"), moves.ToString());         // for checking contacts, the left hand and the feet
             Application.Quit(0);
         }
 
