@@ -12,8 +12,8 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D0 ficha de combate | combat-designer | 1 | pronta em `Docs/combat/ficha.md`, tabelas conferidas por script; valores não testados em jogo |
 | D0 conceito da heroína e do machado | Renan | - | escolhido: `Docs/concepts/heroina_escolhida.webp` e `heroina_escolhida_rosto.webp`. Ciclos 1 a 3 do character-artist recusados |
 | D0 levantamento de animações | animator | 1 | pronto em `Docs/animation/clip-survey.md`; retarget não testado |
-| D2 spec do refino do modelo | game-director | 1 | em andamento |
-| D2 refino da heroína e do machado | character-artist | 0 | espera a spec |
+| D2 spec do refino do modelo | game-director | 1 | pronta em `Docs/specs/D2-refino-modelo.md`, conferida pelo coordenador |
+| D2 refino da heroína e do machado | character-artist | 1 | em andamento: etapas 1 e 2, até a Parada 1 |
 
 ## Decisões do Renan
 - 23/12/2026: demo com uma heroína original de machado, um inimigo, combate no estilo de Wuthering Waves.

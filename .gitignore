@@ -10,3 +10,6 @@ __pycache__/
 *.csproj
 *.sln
 *.slnx
+
+# Referencias e modelos de terceiros ou com licenca a confirmar
+Docs/Refs/
