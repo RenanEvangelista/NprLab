@@ -16,11 +16,11 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D2 refino da heroína e do machado | character-artist | 1 | em andamento: etapas 1 e 2, até a Parada 1 |
 | D1 specs | game-director | 1 | prontas em `Docs/specs/D1-*.md`, conferidas pelo coordenador. Fatias A, B e C; só a A está congelada |
 | D1-A dados (`fight.json`) e lacunas da ficha | combat-designer | 1 | pronto: ficha e JSON iguais, conferidos por script |
-| D1-A contratos, simulação, comandos e HUD, com inimigo parado como alvo | gameplay-engineer | 1 | em andamento |
+| D1-A contratos, simulação, comandos e HUD, com inimigo parado como alvo | gameplay-engineer | 1 | pronto fora da Unity: critérios 1 a 6 passam em programa de console, refeito pelo coordenador. HUD e mouse não vistos |
 | D1-A IA do inimigo | enemy-engineer | 1 | pausada a pedido do Renan: `EnemyBrain` escrito, medição não concluída. Retomar depois que o combo agradar |
 | D1-A animação provisória da heroína | animator | 1 | em andamento |
-| Tirar postura da ficha, do JSON, do DEMO.md e das specs; dar nova função ao pesado e ao aparo; refazer a conta da luta | combat-designer, depois game-director | 0 | espera uma vaga |
-| D1-A câmera da luta | camera-feel-designer | 0 | espera uma vaga: no máximo 3 agents |
+| Ficha, JSON, DEMO.md e specs: tirar postura; nova função do pesado e do aparo; conta da luta; **memória de combo** (hoje segurar direção zera o combo se o clique demora mais de 340 ms) | combat-designer, depois gameplay-engineer e game-director | 0 | espera uma vaga; a memória de combo deve entrar antes do executável |
+| D1-A câmera da luta | camera-feel-designer | 1 | em andamento |
 | D1-A cena, integração e medição | graphics-engineer, gameplay-engineer, qa-performance | 0 | em série, com a Unity |
 
 ## Decisões do Renan

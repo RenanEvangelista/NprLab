@@ -1,0 +1,16 @@
+using UnityEngine;
+
+namespace NprLab.Combat
+{
+    /// <summary>Source of commands: the player, or a script.</summary>
+    public interface IFightCommands
+    {
+        /// <summary>Called once per frame, before the simulation.</summary>
+        FightInput Read(float cameraYawDeg);
+
+        /// <summary>Camera look of this frame, in Input Manager mouse units; zero while the cursor is free.</summary>
+        Vector2 Look { get; }
+
+        bool DebugPanel { get; }
+    }
+}

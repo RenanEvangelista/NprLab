@@ -1,0 +1,326 @@
+using System;
+using UnityEngine;
+
+namespace NprLab.Combat
+{
+    /// <summary>
+    /// The rules of the fight, in fixed 5 ms steps. No engine calls, no randomness, no allocation per step.
+    /// Every time window is half open: a window of 250 ms covers 0 to 249 and is closed at 250.
+    /// Slice A: light combo, dodge, E_FAST and light reactions. Comments starting with "B:" or "C:" mark where the next slices plug in.
+    /// </summary>
+    public sealed class FightSim : IFightView
+    {
+        public const long StepUs = 5000;
+        const long DecideUs = 100000;                    // contract in Docs/specs/D1-visao.md
+        const float StartDistance = 4f;                  // stage setup, not in the ficha
+        const float ImpactHeight = 1.1f;                 // where effects are drawn; no rule reads it
+
+        enum Command { None, Attack, Dodge }             // B: Launch, Heavy, Ult
+
+        readonly FightData data;
+        readonly IEnemyBrain brain;
+        readonly Fighter heroine = new Fighter(FighterId.Heroine), enemy = new Fighter(FighterId.Enemy);
+
+        int seed;
+        long timeUs, carryUs, nextDecideUs, bufferAgeUs;
+        Command buffered;
+        FightInput pending;
+        Vector3 enemyMove;
+
+        public event Action<CombatEvent> ActionStarted, HitLanded, Died, FightReset;
+#pragma warning disable CS0067                           // B raises these
+        public event Action<CombatEvent> PerfectDodge, Parried, PhaseChanged, CommandRefused;
+#pragma warning restore CS0067
+
+        public FightState State { get; private set; }
+        public int Phase { get; private set; } = 1;
+        public long TimeMs => timeUs / 1000;
+        public FightData Data => data;
+
+        /// <summary>From the camera, once per frame. It is an input of the simulation, like the buttons.</summary>
+        public bool EnemyOnScreen { get; set; } = true;
+
+        /// <summary>Off for practice: at zero health he keeps taking hits until RefillEnemy.</summary>
+        public bool EnemyCanDie { get; set; } = true;
+
+        public void RefillEnemy() { if (enemy.Action != ActionId.E_DEATH) enemy.Health = data.EnemyHealth; }
+
+        public FightSim(FightData data, IEnemyBrain brain, int seed)
+        {
+            this.data = data; this.brain = brain;
+            Restart(seed);
+        }
+
+        // ---- time ----
+
+        /// <summary>Advances by real time. Button presses go to the first step of this call, or wait for the next call if no step fits.</summary>
+        public void Advance(long deltaUs, in FightInput input)
+        {
+            pending.AttackDown |= input.AttackDown; pending.HeavyDown |= input.HeavyDown; pending.LaunchDown |= input.LaunchDown;
+            pending.DodgeDown |= input.DodgeDown; pending.UltDown |= input.UltDown; pending.RestartDown |= input.RestartDown;
+            pending.Move = input.Move; pending.HeavyHeld = input.HeavyHeld;
+            for (carryUs += deltaUs; carryUs >= StepUs; carryUs -= StepUs)
+            {
+                Step(pending);
+                pending = new FightInput { Move = input.Move, HeavyHeld = input.HeavyHeld };
+            }
+        }
+
+        /// <summary>One 5 ms step: commands at the current time, then clocks, movement and contacts at the new time.</summary>
+        public void Step(in FightInput input)
+        {
+            if (input.RestartDown) { Restart(seed + 1); return; }
+            ThinkEnemy();
+            CommandHeroine(input);
+
+            timeUs += StepUs;
+            long heroineDelta = heroine.Tick(StepUs), enemyDelta = enemy.Tick(StepUs);
+            if (!heroine.Frozen) bufferAgeUs += StepUs;
+            Move(heroine, enemy, heroineDelta, data.HeroineSpeed);
+            Move(enemy, heroine, enemyDelta, data.EnemySpeed);
+            // same step: hers counts first, so a double knockout is a win
+            Strike(heroine, enemy);
+            Strike(enemy, heroine);
+        }
+
+        void Restart(int newSeed)
+        {
+            seed = newSeed;
+            timeUs = nextDecideUs = bufferAgeUs = 0; buffered = Command.None; enemyMove = Vector3.zero;
+            State = FightState.Fighting; Phase = 1;
+            heroine.Spawn(new Vector3(-StartDistance / 2f, 0f, data.FloorCenterZ), 90f, data.HeroineHealth);
+            enemy.Spawn(new Vector3(StartDistance / 2f, 0f, data.FloorCenterZ), -90f, data.EnemyHealth);
+            heroine.Set(ActionId.H_IDLE, data.Action(ActionId.H_IDLE, Phase));
+            enemy.Set(ActionId.E_IDLE, data.Action(ActionId.E_IDLE, Phase));
+            brain?.Reset(seed);
+            FightReset?.Invoke(Event(heroine, enemy, heroine.Action, heroine.Position));
+        }
+
+        // ---- heroine ----
+
+        void CommandHeroine(in FightInput input)
+        {
+            if (heroine.Action == ActionId.H_DEATH) return;
+            if (bufferAgeUs > data.BufferUs) buffered = Command.None;
+
+            var fresh = input.DodgeDown ? Command.Dodge : input.AttackDown ? Command.Attack : Command.None;   // the loser is dropped
+            bool freshOpen = IsOpen(fresh), bufferedOpen = IsOpen(buffered);
+            if (freshOpen && (!bufferedOpen || Rank(fresh) <= Rank(buffered)))
+            {
+                buffered = Command.None;
+                Execute(fresh, input.Move);
+                return;
+            }
+            var ready = bufferedOpen ? buffered : Command.None;
+            if (bufferedOpen) buffered = Command.None;
+            if (fresh != Command.None && !freshOpen) { buffered = fresh; bufferAgeUs = 0; }
+            if (ready != Command.None) { Execute(ready, input.Move); return; }
+
+            if (heroine.HitstopUs > 0) return;
+            bool moving = input.Move.sqrMagnitude > 1e-4f;
+            if (moving && heroine.Action != ActionId.H_RUN && CanCancel(ActionId.H_RUN)) Begin(heroine, ActionId.H_RUN);
+            else if (!moving && (heroine.Done || heroine.Action == ActionId.H_RUN)) Begin(heroine, ActionId.H_IDLE);
+            if (heroine.Action != ActionId.H_RUN) return;
+            heroine.Heading = Vector3.ClampMagnitude(Flat(input.Move), 1f);
+            heroine.Face(heroine.Heading);
+        }
+
+        /// <summary>True when the heroine could switch to this action right now.</summary>
+        public bool CanCancel(ActionId to) => CancelInMs(to) == 0;
+
+        /// <summary>Time on her clock until this cancel opens: 0 when open, -1 when this action never leads there or a hitstop holds it.</summary>
+        public int CancelInMs(ActionId to)
+        {
+            // only a dodge may cut the hitstop, and only the hitstop of her own strike
+            if (heroine.HitstopUs > 0 && !(heroine.OwnHitstop && to == ActionId.H_DODGE)) return -1;
+            // B: H_PARRY and H_COUNTER only inside their windows. C: air branches of H_LAUNCH
+            bool done = heroine.Done && heroine.Action != ActionId.H_DEATH;
+            long from = data.CancelUs(done ? ActionId.H_IDLE : heroine.Action, to);
+            return from < 0 ? -1 : done ? 0 : (int)((Math.Max(0, from - heroine.ActionUs) + 999) / 1000);
+        }
+
+        bool IsOpen(Command c) => c != Command.None && CanCancel(Target(c));
+
+        // B: Attack becomes H_COUNTER or H_PARRY here
+        ActionId Target(Command c) =>
+            c == Command.Dodge ? ActionId.H_DODGE : data.NextLight(heroine.Done ? ActionId.H_IDLE : heroine.Action);
+
+        /// <summary>Place in the priority list of the ficha; lower wins.</summary>
+        static int Rank(Command c) => c == Command.Dodge ? 0 : 6;
+
+        void Execute(Command c, Vector3 move)
+        {
+            var target = Target(c);
+            heroine.HitstopUs = 0;
+            if (c == Command.Dodge)
+            {
+                move = Flat(move);
+                Begin(heroine, target, move.sqrMagnitude > 1e-4f ? move.normalized : -heroine.Forward);      // no stick: straight back
+                return;
+            }
+            heroine.Face(Flat(enemy.Position - heroine.Position));
+            Begin(heroine, target, heroine.Forward);
+        }
+
+        // ---- enemy ----
+
+        bool AttackRunning => enemy.ClockUs < enemy.BusyUntilUs;
+
+        /// <summary>The brain may choose. During E_HIT this means only that a new attack may interrupt the reaction.</summary>
+        public bool EnemyCanAct => State == FightState.Fighting && enemy.HitstopUs == 0 && !AttackRunning
+            && (enemy.Action == ActionId.E_IDLE || enemy.Action == ActionId.E_MOVE || enemy.Action == ActionId.E_HIT);
+
+        void ThinkEnemy()
+        {
+            if (enemy.HitstopUs > 0 || enemy.Action == ActionId.E_DEATH) return;
+            if (enemy.Done) Begin(enemy, ActionId.E_IDLE);
+
+            bool canAct = EnemyCanAct;
+            if (!canAct) enemyMove = Vector3.zero;
+            if (enemy.ClockUs >= nextDecideUs)
+            {
+                nextDecideUs += DecideUs;
+                if (canAct && brain != null)
+                {
+                    var context = new BrainContext { Self = View(enemy), Target = View(heroine), Phase = Phase, TimeMs = enemy.ClockUs / 1000, OnScreen = EnemyOnScreen, CanAct = true };
+                    var intent = brain.Decide(context);
+                    enemyMove = Vector3.ClampMagnitude(Flat(intent.Move), 1f);
+                    if (intent.Action == ActionId.E_FAST)                      // B: the other three attacks
+                    {
+                        Begin(enemy, intent.Action);
+                        enemy.BusyUntilUs = enemy.ClockUs + enemy.Data.DurationUs;
+                        enemyMove = Vector3.zero;
+                    }
+                }
+            }
+            if (enemy.Action != ActionId.E_IDLE && enemy.Action != ActionId.E_MOVE) return;
+            var want = enemyMove.sqrMagnitude > 1e-4f ? ActionId.E_MOVE : ActionId.E_IDLE;
+            if (enemy.Action != want) Begin(enemy, want);
+            enemy.Heading = enemyMove;
+        }
+
+        // ---- movement ----
+
+        void Move(Fighter f, Fighter other, long deltaUs, float speed)
+        {
+            f.Previous = f.Position;
+            if (deltaUs <= 0) return;
+            if (f == enemy) AimEnemy(deltaUs);
+
+            var step = Vector3.zero;
+            bool keepOut = true;
+            if (f.Data.Lines.Length == 0) step = f.Heading * (speed * deltaUs * 1e-6f);
+            else
+            {
+                ref readonly var line = ref f.Data.Lines[f.Line];
+                if (line.Advance > 0f)
+                {
+                    // a strike closes in until contact; a dodge spreads over its whole length
+                    long end = line.Strikes ? line.ContactUs : line.EndUs, was = Math.Max(f.ActionUs - deltaUs, line.StartUs);
+                    long moved = Math.Min(f.ActionUs, end) - was;
+                    if (moved > 0) step = f.Heading * (line.Advance * moved / (end - line.StartUs));
+                    keepOut = f.Action != ActionId.H_DODGE;                    // the only action that passes through him
+                }
+                if (f.PushLeft != Vector3.zero)
+                {
+                    long left = f.Data.DurationUs - (f.ActionUs - deltaUs);
+                    var push = f.PushLeft * Mathf.Clamp01(deltaUs / (float)left);
+                    f.PushLeft -= push; step += push;
+                }
+            }
+            if (step == Vector3.zero) return;
+
+            var next = f.Position + step;
+            if (keepOut) next = KeepOut(f.Position, next, other.Position);
+            next.x = Mathf.Clamp(next.x, -data.FloorHalfX, data.FloorHalfX);
+            next.z = Mathf.Clamp(next.z, data.FloorCenterZ - data.FloorHalfZ, data.FloorCenterZ + data.FloorHalfZ);
+            f.Position = next;
+        }
+
+        void AimEnemy(long deltaUs)
+        {
+            if (State != FightState.Fighting) return;
+            var toHeroine = Flat(heroine.Position - enemy.Position);
+            float turn = data.EnemyTurnSpeed * deltaUs * 1e-6f;
+            if (enemy.Data.Lines.Length == 0) { if (!AttackRunning) enemy.Face(toHeroine, turn); return; }
+            ref readonly var line = ref enemy.Data.Lines[enemy.Line];
+            if (!line.Strikes) return;
+            if (enemy.ActionUs <= line.ActiveUs - data.AimLockUs) enemy.Face(toHeroine, turn);
+            enemy.Heading = enemy.Forward;
+        }
+
+        /// <summary>Nobody walks closer than the stop distance: the path slides around the other fighter.</summary>
+        Vector3 KeepOut(Vector3 from, Vector3 to, Vector3 other)
+        {
+            float before = Flat(from - other).magnitude, after = Flat(to - other).magnitude, ring = Mathf.Min(data.StopDistance, before);
+            if (after >= ring || before < 1e-4f) return to;
+            var side = after > 1e-4f ? Flat(to - other) / after : Flat(from - other) / before;
+            return other + side * ring;
+        }
+
+        // ---- contacts ----
+
+        void Strike(Fighter source, Fighter target)
+        {
+            if (State != FightState.Fighting || source.Frozen || source.Data.Lines.Length == 0) return;
+            ref readonly var line = ref source.Data.Lines[source.Line];
+            uint bit = 1u << source.Line;
+            if (!line.Strikes || (source.Landed & bit) != 0 || source.ActionUs < line.ContactUs || source.ActionUs >= line.ActiveEndUs) return;
+            if (target.Invulnerable) return;
+            var to = Flat(target.Position - source.Position);
+            float distance = to.magnitude;
+            if (distance > line.Reach || distance > 1e-4f && Vector3.Angle(source.Forward, to) > line.HalfArc) return;
+
+            source.Landed |= bit;
+            target.Health = Math.Max(0, target.Health - line.Damage);
+            source.HitstopUs = Math.Max(source.HitstopUs, line.HitstopUs); source.OwnHitstop = true;
+            target.HitstopUs = Math.Max(target.HitstopUs, line.HitstopUs); target.OwnHitstop = false;
+
+            var hit = Event(source, target, source.Action, (source.Position + target.Position) * 0.5f + Vector3.up * ImpactHeight);
+            hit.Hit = line.Hit; hit.Damage = line.Damage; hit.HitstopMs = (int)(line.HitstopUs / 1000);     // B: energy
+            HitLanded?.Invoke(hit);
+
+            if (target.Health == 0 && (target == heroine || EnemyCanDie))
+            {
+                State = target == enemy ? FightState.Won : FightState.Lost;
+                Died?.Invoke(hit);
+                Begin(target, target == enemy ? ActionId.E_DEATH : ActionId.H_DEATH);
+                return;
+            }
+            if (target == enemy && enemy.Armored) return;                      // takes the damage, keeps attacking, is not pushed
+            var push = target.PushLeft + (distance > 1e-4f ? to / distance : source.Forward) * line.Push;
+            Begin(target, target == enemy ? ActionId.E_HIT : ActionId.H_HIT_LIGHT);        // B: H_HIT_HEAVY for E_HEAVY and E_AREA
+            target.PushLeft = push;                                            // spread over the reaction
+        }
+
+        // ---- shared ----
+
+        void Begin(Fighter f, ActionId action, Vector3 heading = default)
+        {
+            f.Set(action, data.Action(action, Phase));
+            f.Heading = heading;
+            ActionStarted?.Invoke(Event(f, f == heroine ? enemy : heroine, action, action == ActionId.H_DODGE ? f.Position + heading : f.Position));
+        }
+
+        CombatEvent Event(Fighter source, Fighter target, ActionId action, Vector3 point) =>
+            new CombatEvent { Source = source.Id, Target = target.Id, Action = action, TimeMs = TimeMs, Point = point };
+
+        static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+
+        public FighterView Get(FighterId id)
+        {
+            var f = id == FighterId.Heroine ? heroine : enemy;
+            var view = View(f);
+            // adds the part of a step left over from the last frame, so 5 ms steps never show as jitter
+            view.Position += (f.Position - f.Previous) * (carryUs / (float)StepUs);
+            return view;
+        }
+
+        static FighterView View(Fighter f) => new FighterView
+        {
+            Action = f.Action, Hit = f.Data.Lines.Length > 0 ? f.Data.Lines[f.Line].Hit : 0, ActionMs = (int)(Math.Min(f.ActionUs, f.Data.DurationUs) / 1000),
+            Health = f.Health, Energy = f.Energy, Position = f.Position, FacingDeg = f.FacingDeg,
+            Invulnerable = f.Invulnerable, InHitstop = f.HitstopUs > 0
+        };
+    }
+}
