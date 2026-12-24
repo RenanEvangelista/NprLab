@@ -2,8 +2,8 @@
 
 Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada etapa. É por aqui que uma conversa nova retoma o trabalho.
 
-**Marco atual:** D0 fechado; D2 em início pelo refino do modelo; D1 aguarda o ok do Renan
-**Esperando o Renan:** plano do Tripo em que os modelos foram gerados (licença) e ok para começar o D1
+**Marco atual:** D1 (specs) e D2 (refino do modelo), em paralelo
+**Esperando o Renan:** nada por enquanto; a próxima parada é a Parada 1 do refino (forma e poses)
 
 ## Tarefas
 | Tarefa | Agent | Ciclo | Situação |
@@ -14,6 +14,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D0 levantamento de animações | animator | 1 | pronto em `Docs/animation/clip-survey.md`; retarget não testado |
 | D2 spec do refino do modelo | game-director | 1 | pronta em `Docs/specs/D2-refino-modelo.md`, conferida pelo coordenador |
 | D2 refino da heroína e do machado | character-artist | 1 | em andamento: etapas 1 e 2, até a Parada 1 |
+| D1 specs | game-director | 1 | em andamento |
 
 ## Decisões do Renan
 - 23/12/2026: demo com uma heroína original de machado, um inimigo, combate no estilo de Wuthering Waves.
@@ -22,6 +23,8 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 - 23/12/2026: gostou da F (Cometa). Pediu para refazer o corpo, que achou básico e pouco feminino: atlético, cintura fina, magro e saudável, como o da Bowa. Não comentou a troca pelo machado da E.
 - 23/12/2026: recusou G e H e criou o próprio concept, em ferramenta externa: cabelo preto longo com tranças finas, casaco comprido roxo com forro magenta, traje escuro com linhas acesas, machado de dois gumes da Cometa com raios magenta. É a direção da heroína. O roxo e preto passam a valer por escolha dele.
 - 24/12/2026: origem da malha: modelo gerado por ele em ferramenta externa (os nomes internos indicam Tripo) e refinado pelos agents no Blender. Arquivos em `Docs/Refs/bowa/3dmodels/`, fora do Git até a licença ser confirmada.
+- 24/12/2026: os modelos saíram do plano pago do Tripo. Podem entrar no Git e em `Assets/` depois de refinados e revisados.
+- 24/12/2026: D1 liberado, em paralelo com o refino. Lembrou que os modelos ainda passam pela revisão do agent especialista e que as animações ainda não existem: o D1 não depende de nenhum dos dois.
 
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.
