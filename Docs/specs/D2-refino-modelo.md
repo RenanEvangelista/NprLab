@@ -62,7 +62,7 @@ São renders do Blender: provam forma, dobra e cor. **Não provam o visual Verse
 
 ## Caminhos e regras
 - Scripts em `Tools/source/heroine/`, com um comando único no topo do principal e sem dados da malha dentro. Tudo que deriva do modelo, **inclusive as imagens**, fica em `Docs/Refs/bowa/3dmodels/trabalho/`.
-- Nada vai para `Assets/` nem para o Git até a licença do Tripo ser confirmada. Não fazer commit.
+- Licença: os modelos vêm do plano pago do Tripo, segundo o Renan, e ela não bloqueia mais o trabalho (registro em `Docs/LICENSES.md`). Ainda assim, nesta tarefa nada vai para `Assets/` nem para o Git: isso acontece depois da revisão do modelo. Não fazer commit.
 - Sem gasto, instalação ou envio do modelo a serviço externo. Não alterar os originais, `Tools/bake_stroke_map.py` nem outros scripts.
 
 ## Orçamento em ms

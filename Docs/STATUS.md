@@ -14,7 +14,12 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D0 levantamento de animações | animator | 1 | pronto em `Docs/animation/clip-survey.md`; retarget não testado |
 | D2 spec do refino do modelo | game-director | 1 | pronta em `Docs/specs/D2-refino-modelo.md`, conferida pelo coordenador |
 | D2 refino da heroína e do machado | character-artist | 1 | em andamento: etapas 1 e 2, até a Parada 1 |
-| D1 specs | game-director | 1 | em andamento |
+| D1 specs | game-director | 1 | prontas em `Docs/specs/D1-*.md`, conferidas pelo coordenador. Fatias A, B e C; só a A está congelada |
+| D1-A dados (`fight.json`) e lacunas da ficha | combat-designer | 1 | em andamento |
+| D1-A contratos, simulação, comandos e HUD | gameplay-engineer | 1 | em andamento |
+| D1-A IA do inimigo | enemy-engineer | 0 | espera os contratos |
+| D1-A animação provisória e câmera | animator, camera-feel-designer | 0 | espera os contratos |
+| D1-A cena, integração e medição | graphics-engineer, gameplay-engineer, qa-performance | 0 | em série, com a Unity |
 
 ## Decisões do Renan
 - 23/12/2026: demo com uma heroína original de machado, um inimigo, combate no estilo de Wuthering Waves.
@@ -29,11 +34,9 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.
 
-## Pendências para a spec do D1
-- Arma do inimigo: o levantamento supõe uma mão, mas a ficha descreve `E_HEAVY` com a arma erguida nas duas. Definir uma só.
-- Falta ação para a heroína cair e aterrissar quando `H_AIR_2` não termina em `H_SLAM`.
-- Piso de 12 × 4,8 m e giro limitado da câmera: resolver antes de circular o inimigo.
-- Registrar em `Docs/LICENSES.md` os clipes gratuitos antes de importar.
+## Perguntas ao Renan, sem pressa
+- Mirar 60 FPS na luta, se a resposta não couber em 50 ms a 30 FPS? Decidir com a medição da fatia A.
+- Tem controle para testar a fatia B?
 
 ## Pendências para a spec do D2
 - Roxo contra roxo: na medição por cor mediana, o casaco (`#41315a`) tem contraste de só 1,10 com os prédios (`#6c1e61`) e 1,58 com o piso. Resolver com valor do casaco, forro magenta, contraluz ou cor da arena, sem mudar o desenho.
