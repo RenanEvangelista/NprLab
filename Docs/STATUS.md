@@ -14,8 +14,8 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D0 levantamento de animações | animator | 1 | pronto em `Docs/animation/clip-survey.md`; retarget não testado |
 | D2 spec do refino do modelo | game-director | 1 | pronta em `Docs/specs/D2-refino-modelo.md`, conferida pelo coordenador |
 | D2 refino do modelo, etapas 1 e 2 (malha e rig) | character-artist | 1 | **aprovado pelo Renan em 24/12/2026** (forma e poses). 36.056 e 8.858 triângulos. Ressalvas: emenda do cabelo no ombro esquerdo, axila amassa com braços erguidos |
-| D2 UV e cor, até a Parada 2 | character-artist | 1 | **espera o Renan**: casaco A, B ou C (imagens 3 a 6 em `Docs/Refs/bowa/3dmodels/trabalho`). Só a B passa no critério 10. Corpo novo avaliado: recomendado só para criar animações, sem trocar o modelo |
-| D2 etapas 5 e 6: mapa de pinceladas e FBX finais | character-artist | 1 | em andamento, com o casaco B provisório (as três texturas ficam trocáveis; **a cor ainda não foi aprovada**) |
+| D2 UV e cor, até a Parada 2 | character-artist | 1 | **casaco B aprovado pelo Renan** (24/12/2026) (imagens 3 a 6 em `Docs/Refs/bowa/3dmodels/trabalho`). Só a B passa no critério 10. Corpo novo avaliado: recomendado só para criar animações, sem trocar o modelo |
+| D2 etapas 5 e 6: mapa de pinceladas e FBX finais | character-artist | 1 | em andamento, com o casaco B; depois, passada de cor pensada para a pipeline Verse |
 | D1 specs | game-director | 1 | prontas em `Docs/specs/D1-*.md`, conferidas pelo coordenador. Fatias A, B e C; só a A está congelada |
 | D1-A dados (`fight.json`) e lacunas da ficha | combat-designer | 1 | pronto: ficha e JSON iguais, conferidos por script |
 | D1-A contratos, simulação, comandos e HUD, com inimigo parado como alvo | gameplay-engineer | 1 | pronto fora da Unity: critérios 1 a 6 passam em programa de console, refeito pelo coordenador. HUD e mouse não vistos |
@@ -59,6 +59,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 - 24/12/2026: achou uma ferramenta que anima por prompts e vai gerar os clipes; arquivos em `Docs/Refs/animacoes` (fora do Git). Nome, licença e formato da ferramenta ainda não informados.
 - 24/12/2026: quer a heroína e o machado dele no jogo logo. Ferramentas externas de animação seguem em avaliação por ele; por enquanto o animator cria animações realistas e fortes direto no rig.
 - 24/12/2026: **aprovou a câmera**: sem dor de cabeça, gira 360°, volta ao inimigo e distância boas. O que segue ruim para ele: o modelo provisório, a animação dos golpes e a do andar. Essa é a prioridade.
+- 24/12/2026: **escolheu o casaco B** e liberou o artista do concept: vale o que melhor encaixa na arte do jogo e na pipeline no estilo Aranhaverso.
 
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.
