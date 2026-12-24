@@ -8,6 +8,7 @@ namespace NprLab.Combat
     /// <summary>
     /// Pictures of a scripted fight, for checking the scene: NprLabLuta.exe -nprFightShots folder
     /// Without the argument it does nothing. It measures nothing; the FightRunner will.
+    /// Every frame of a played sequence, for a video at real speed: NprLabLuta.exe -nprFightVideo folder [-nprImpactOff]
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class FightCapture : MonoBehaviour
@@ -18,6 +19,7 @@ namespace NprLab.Combat
             public Vector2 NextLook;
             public Vector2 Look { get; private set; }
             public bool DebugPanel { get; set; }
+            public bool CameraImpact { get; set; } = true;
 
             public FightInput Read(float cameraYawDeg)
             {
@@ -37,7 +39,10 @@ namespace NprLab.Combat
         void Awake()
         {
             var args = Environment.GetCommandLineArgs();
-            int i = Array.IndexOf(args, "-nprFightShots");
+            int i = Array.IndexOf(args, "-nprFightVideo");
+            bool video = i >= 0;
+            if (!video) i = Array.IndexOf(args, "-nprFightShots");
+            script.CameraImpact = Array.IndexOf(args, "-nprImpactOff") < 0;
             if (i < 0 || i + 1 >= args.Length) { enabled = false; return; }
             folder = Path.GetFullPath(args[i + 1]);
             Directory.CreateDirectory(folder);
@@ -45,7 +50,7 @@ namespace NprLab.Combat
             Time.captureDeltaTime = 1f / 60f; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;      // same pictures, sooner
             Application.logMessageReceived += OnLog;
             director.Commands = script;
-            StartCoroutine(Run());
+            StartCoroutine(video ? Video() : Run());
         }
 
         void OnDestroy() => Application.logMessageReceived -= OnLog;
@@ -100,6 +105,40 @@ namespace NprLab.Combat
             yield return Shot("14_vida_vazia");
             yield return Frames(60); yield return Shot("14_vida_cheia");
             Debug.Log("NPR Lab: fight pictures in " + folder);
+            Application.Quit(0);
+        }
+
+        // ---- video ----
+
+        readonly System.Text.StringBuilder track = new System.Text.StringBuilder();
+        int recorded;
+
+        /// <summary>Two full combos, a dodge, a moving combo. Same commands at the same frames on every run, so two videos can be laid side by side.</summary>
+        IEnumerator Video()
+        {
+            var numbers = System.Globalization.CultureInfo.InvariantCulture;
+            string last = "";
+            track.Append("frame,action,ms,hit,distance,herX,herY,farX,farY,fov\n");
+            var far = new Vector3(-8f, 6f, -30f);                      // a point of the city, to see how the background moves
+            yield return Frames(30);
+            director.Sim.HitLanded += e => last = e.Action + ":" + e.Hit;
+            for (int f = 0; f < 600; f++)
+            {
+                float t = f / 60f;
+                bool strike = t > 0.9f && t < 4.6f || t > 6f && t < 9f;
+                script.Next.Move = t > 0.4f && t < 0.75f ? Vector3.left : t > 4.8f && t < 5.4f ? Vector3.forward + Vector3.right : t > 6f && t < 9f ? Vector3.left * 0.7f : Vector3.zero;
+                script.Next.AttackDown = strike && f % 6 == 0;
+                script.Next.DodgeDown = f == 330;
+                last = "";
+                yield return new WaitForEndOfFrame();
+                Vector3 a = rig.view.WorldToViewportPoint(Heroine.Position + Vector3.up), b = rig.view.WorldToViewportPoint(far);
+                track.Append(string.Format(numbers, "{0},{1},{2},{3},{4:0.000},{5:0.0},{6:0.0},{7:0.0},{8:0.0},{9:0.00}\n", f, Heroine.Action, Heroine.ActionMs, last,
+                    Vector3.Distance(Heroine.Position, Enemy.Position), a.x * 1280f, a.y * 720f, b.x * 1280f, b.y * 720f, rig.view.fieldOfView));
+                var full = ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(Path.Combine(folder, $"f{recorded++:0000}.jpg"), full.EncodeToJPG(95));
+                Destroy(full);
+            }
+            File.WriteAllText(Path.Combine(folder, "track.csv"), track.ToString());
             Application.Quit(0);
         }
 

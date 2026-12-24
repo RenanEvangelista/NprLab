@@ -59,8 +59,11 @@ namespace NprLab.Combat
             shiftTarget = newShift;
         }
 
-        /// <summary>Places the eye. Push is a fraction of the picture height, zoom a fraction of the distance; both add to the follow without feeding it.</summary>
-        public void Place(Vector3 push, float zoom)
+        /// <summary>From the eye to the plane where the fighters are.</summary>
+        public float Distance { get; private set; }
+
+        /// <summary>Places the eye. The impact is added outside, on top of this pose, so it feeds neither the follow nor her commands.</summary>
+        public void Place()
         {
             var back = Rotation * Vector3.back;
             var middle = aim + Rotation * new Vector3(shift.x, shift.y, 0f);
@@ -69,8 +72,8 @@ namespace NprLab.Combat
             else if (back.x < -1e-4f) d = Mathf.Min(d, (settings.eyeMaxX + middle.x) / -back.x);
             if (back.z > 1e-4f) d = Mathf.Min(d, (settings.eyeMaxZ - middle.z) / back.z);
 
-            float pictureHeight = 2f * d * HalfHeight;
-            var eye = middle + back * (d * (1f - zoom)) + push * pictureHeight;
+            Distance = d;
+            var eye = middle + back * d;
             eye.y = Mathf.Max(eye.y, settings.eyeMinHeight);
             Eye = eye;
         }

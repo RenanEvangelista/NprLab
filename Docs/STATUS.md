@@ -28,7 +28,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D1-A integração: memória de combo, reação do alvo, lados e HUD | gameplay-engineer | 1 | pronta: jogada com teclado e mouse simulados; combo de 7 acertos e 56 de dano. Arco do golpe 3 fica de perfil e quase não aparece (vfx-artist) |
 | D1-A avanço até o alvo | combat-designer, gameplay-engineer | 1 | pronto: segurando direção, 7 acertos e 56 de dano no executável |
 | D1-A movimento contínuo (corpo em todo quadro, IK, inércia no tecido): prova com leve 3 e pesado | animator | 1 | em andamento, numa cópia. **Aprovação de animação só por vídeo em velocidade real, nunca por tira.** Investida em poses fica guardada |
-| D1-A câmera com impacto que se sente e enquadramento | camera-feel-designer | 3 | em andamento, com a Unity |
+| D1-A câmera com impacto que se sente e enquadramento | camera-feel-designer | 3 | pronta para o Renan julgar em vídeo (`Results/impacto_v2/final/videos`): 19 a 81 px no contato, do golpe 1 ao 4. Enquadramento 66,6% com cachecóis e 96,7% sem: **critério 10 ainda falha** como está escrito; quase tudo é o cachecol do boneco provisório. Proposta de hitstop 50/50/70/110 ms para o combat-designer |
 | D1-A2 contratos, regras, comandos e barra de energia | gameplay-engineer | 1 | em andamento, numa cópia |
 | D1-A testes, `FightRunner` e medição | qa-performance, depois visual-critic | 1 | 86 de 86 testes passam; medidor pronto (`Tools/run_fight.ps1`). Ensaio não oficial: p99 7,0 ms. **Falham:** enquadramento 58,4% (90,4% sem cachecóis; pede 95%), cerca de 150 bytes por quadro no HUD, resposta a 30 FPS 64,6 ms (pede 50; a 60 FPS dá 32). Medição oficial espera animação, câmera e efeitos |
 | D1-A prévia jogável | coordenador | 1 | entregue ao Renan em `Builds/Jogar_v1_previa`, sem investida nem efeitos; **recusada pelo Renan**: animação travada e câmera sem impacto |
@@ -50,6 +50,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 - 24/12/2026: respondeu "ok" ao pedido de aprovação da forma e das poses da heroína; o artista segue para a cor (Parada 2).
 - 24/12/2026: **jogou a prévia da versão 1 e não gostou.** Animações dos golpes duras, travadas, nada fluidas nem realistas; câmera sem efeito percebido durante os ataques. Referência: Augusta, de Wuthering Waves (arma pesada, fluida, com impacto no golpe e na câmera). Consequência: o corpo deixa de usar poucas poses paradas em 12 por segundo; a D1-A2 só volta depois que o combo leve agradar.
 - 24/12/2026: **foco em qualidade gráfica, animação e combate.** Resposta ao comando e FPS ficam para depois e não travam esta primeira demonstração: o critério 7 (resposta) e a escolha entre 30 e 60 FPS estão adiados, não aprovados. As medições continuam sendo registradas.
+- 24/12/2026: entregou um corpo base da heroína, com roupa esportiva, sem casaco, cabelo nem arma, no mesmo esqueleto (65 ossos), para facilitar a animação. Perguntou por ferramentas de IA para criar animações realistas e personalizadas.
 
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.
