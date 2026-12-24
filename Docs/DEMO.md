@@ -14,8 +14,16 @@ Uma luta de 2 a 3 minutos no telhado ao pôr do sol: começar, lutar, vencer ou 
 ## Heroína
 Original. A Bowa, de *To Be Hero X*, é inspiração de **energia e arquétipo**: mulher ágil com um machado grande e elétrico.
 
-- Não copiar: nome, rosto, penteado, roupa, combinação de cores, símbolos nem o desenho exato do machado. Se alguém reconhecer a Bowa pela silhueta, o desenho volta.
-- Referências em `Docs/refs/bowa/`. Do desenho dela, **fica proibido**: elmo pontudo com asas que cobre os olhos, paleta roxo e preto, top com ornamento de luas crescentes, saia longa aberta em painéis, manoplas em lâmina, e machado preto e roxo de meia-lua com estrela.
+**Direção definida pelo Renan em 23/12/2026**, com concept feito por ele: `Docs/concepts/heroina_escolhida.webp` (corpo, costas, silhueta e machado) e `Docs/concepts/heroina_escolhida_rosto.webp`. São a referência de desenho para malha, cor e animação.
+- **Figura:** cyberpunk, atlética, cintura marcada. Cabelo preto longo e solto, com tranças finas de contas magenta. Rosto descoberto, olhar firme, linhas finas de implante na pele, brincos metálicos claros.
+- **Roupa:** casaco roxo comprido, com fenda atrás, gola alta e forro magenta aceso. Por baixo, traje preto com recortes no decote e na cintura, cintos e correias, joelheiras, botas altas roxas de sola acesa e luvas sem dedos. Mochila pequena nas costas.
+- **Cores:** roxo e preto na roupa, magenta no que acende, vermelho-alaranjado só no machado.
+
+Regras de desenho:
+- Não copiar da Bowa: nome, rosto, penteado, roupa, símbolos nem o desenho exato do machado. Se alguém reconhecer a Bowa pela silhueta, o desenho volta.
+- **Continua proibido:** elmo pontudo com asas que cobre os olhos, top com ornamento de luas crescentes, saia longa aberta em painéis, manoplas em lâmina, e estrela ou faixa com espinhos no machado.
+- **Permitido por escolha do Renan:** paleta roxo e preto e dois gumes curvos. O casaco comprido com fenda faz parte do concept e não é a saia da lista.
+- As imagens antigas da Bowa saíram do projeto. A pasta `Docs/Refs/bowa/` guarda hoje os originais do concept do Renan, apesar do nome.
 - O que aproveitamos: postura contida de quem não precisa provar nada, arma quase do tamanho dela, formas pontudas contra pele lisa, poucas cores chapadas.
 - As imagens da Bowa servem só para olhar. Nunca enviar a gerador de imagem ou de 3D, nem usar o nome dela em prompt.
 - Leitura em um segundo: silhueta própria, contraste entre corpo leve e arma pesada, um acento de cor que só ela e o machado usam.
@@ -23,7 +31,7 @@ Original. A Bowa, de *To Be Hero X*, é inspiração de **energia e arquétipo**
 - Rosto legível: o rosto escuro do herói atual é um defeito conhecido e não pode se repetir.
 - Partes que se movem (cabelo, tecido) ajudam a mostrar velocidade.
 
-**Machado:** cabeça grande e assimétrica, cabo longo, núcleo elétrico que acende conforme a energia. O arco do golpe é uma forma desenhada, como o `SwordSmear` atual.
+**Machado:** segue o concept. Dois gumes opostos em arco, de metal claro, presos por hastes a um centro roxo-escuro com núcleo magenta em losango; ponta de lança no topo. Encaixe vermelho-alaranjado, cabo longo e escuro, ponteira metálica. O núcleo e os raios acendem conforme a energia. O arco do golpe é uma forma desenhada, como o `SwordSmear` atual.
 
 ## Combate
 O que trazemos de Wuthering Waves, adaptado a uma só personagem:

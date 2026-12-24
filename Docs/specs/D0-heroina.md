@@ -76,5 +76,53 @@ Não se aplica: são imagens fora da engine. O custo da heroína real se mede no
 - Critério numérico impossível com a ideia: troque a ideia, não o número. Se nenhuma ideia passar, pare e mostre os valores.
 - Se o Renan recusar as três, um novo ciclo parte do motivo dele. Depois de 4 ciclos, registre e leve opções. Combinar corpo de uma com machado de outra conta como novo ciclo.
 
+## Ciclo 2 (23/12/2026)
+**Motivo:** o Renan recusou A, B e C: "não gostei de nenhuma, pois o machado da Bowa tem corte nas duas partes da ponta [...] o que mais se aproximou foi a Bigorna, mas ainda sim passou longe do design".
+
+**Hipótese:** com dois gumes opostos, partindo da C, a arma passa a ter a presença que ele procura sem copiar o machado da Bowa.
+
+**O que muda**
+- Onde o ciclo 1 pede "cabeça grande e assimétrica", vale: cabeça grande de **dois gumes opostos, simétrica no essencial**. Gumes curvos são permitidos. Detalhes pequenos podem variar entre os lados.
+- As direções são **D, E e F**, nesta ordem, e partem da C. O machado é a prioridade. Cabelo e roupa também variam, porque o critério 3 continua valendo.
+- Imagens em `Docs/concepts/`: `D0c2_1_silhueta.png`, `D0c2_2_cor_frente.png`, `D0c2_3_cor_costas.png`, `D0c2_4_jogo_perto.png` e `D0c2_5_jogo_longe.png`, nos formatos do ciclo 1. A imagem 6 e `origem-da-malha.md` não se repetem. Os arquivos do ciclo 1 ficam.
+- `direcoes.md` ganha D, E e F, com a lista proibida conferida de novo.
+
+**Critérios:** valem os de 2 a 10, lidos para D, E e F. O 1 vale para as 5 imagens acima; o 11 não se repete. Somam-se:
+
+| # | Critério | Como se confere |
+| --- | --- | --- |
+| 12 | Duas lâminas opostas, uma de cada lado do cabo, ambas com fio; nenhuma é martelo, picareta ou contrapeso | Imagens 1 e 2 |
+| 13 | Machado visto de frente, só a silhueta, dividido pelo eixo do cabo: área da lâmina menor ÷ maior ≥ 0,80 | Número do script |
+| 14 | As duas lâminas aparecem na imagem 1 e na 5, sem que corpo ou cabelo cubra uma delas | Imagens 1 e 5 |
+| 15 | O machado não tem a combinação da Bowa: preto e roxo, estrela, faixa com espinhos | Imagens 2 e 3 |
+
+**Parada:** a mesma do ciclo 1. Este é o ciclo 2 de 4.
+
+## Ciclo 3 (23/12/2026)
+**Motivo:** o Renan gostou da F, mas não do corpo: "gostei da cometa. porem o [corpo] da personagem achei bem basico e nao muito feminino. a bowa tem um shape mais [atlético] com cintura fina, magra e saudavel".
+
+**Hipótese:** com corpo atlético feminino, rosto próprio e roupa ajustada, a F (Cometa) pode ser aprovada.
+
+**O que muda**
+- Três colunas, nesta ordem: **F** atual, para comparar; **G**, corpo novo com o machado da F melhorado; **H**, o mesmo corpo novo com o machado da E nas cores da Cometa.
+- Imagens em `Docs/concepts/`: `D0c3_1` a `D0c3_5`, com os nomes finais e formatos do ciclo 2. Mais duas, de 1920×1080: `D0c3_6_corpo.png`, corpo antigo e novo lado a lado, de frente, perfil e costas; e `D0c3_7_rosto.png`, rosto novo de frente e em 3/4.
+
+**Critérios:** o 1 vale para as 7 imagens acima. O 3 não vale, porque G e H são a mesma pessoa; o 11 não se repete. Os demais, até o 15, valem para G e H. Somam-se:
+
+| # | Critério | Como se confere |
+| --- | --- | --- |
+| 16 | Corpo novo, de frente, sem roupa volumosa: largura da cintura ÷ quadril ≤ 0,74 e cintura ÷ ombros ≤ 0,68 | Número do script |
+| 17 | Altura de 7,5 a 8 cabeças. Adulta, magra e saudável, com músculo visível em braços, ombros e pernas; sem costela aparente nem membros finos demais | Número do script e imagem 6 |
+| 18 | A cintura continua visível com a roupa, na silhueta de frente e de costas | Imagens 1 e 3 |
+| 19 | O rosto se lê como de mulher adulta, sem depender do cabelo | Imagens 2 e 7 |
+
+**Parada:** a mesma do ciclo 1. Este é o ciclo 3 de 4.
+
+## Encerramento (23/12/2026)
+- **Resultado:** ciclos 1 a 3 recusados. Do ciclo 3, o Renan disse: "nao gostei. criei eu mesmo com uma ferramenta a parte com concept. armazenei na pasta refs". Não haverá ciclo 4.
+- **Direção:** definida pelo concept do Renan, em `Docs/concepts/heroina_escolhida.webp` e `heroina_escolhida_rosto.webp`. A descrição está no `Docs/DEMO.md`.
+- **Critérios:** os desta spec não se aplicam ao concept dele e não foram medidos nele. O D2 terá critérios próprios.
+- **Em aberto:** a origem da malha. A comparação está em `Tools/source/concepts/origem-da-malha.md` e a decisão é do Renan.
+
 ## Fora
 Malha final, rig, UV, pinceladas, expressões, inimigo, animação, efeito elétrico, nome e história da heroína.

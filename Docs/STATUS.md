@@ -3,19 +3,22 @@
 Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada etapa. É por aqui que uma conversa nova retoma o trabalho.
 
 **Marco atual:** D0 Conceito
-**Esperando o Renan:** nada por enquanto; D0 em andamento
+**Esperando o Renan:** origem da malha para o concept dele (recomendado: peças pelo Meshy sobre corpo CC0) e vistas limpas do concept
 
 ## Tarefas
 | Tarefa | Agent | Ciclo | Situação |
 | --- | --- | --- | --- |
 | D0 specs | game-director | 1 | prontas em `Docs/specs/`, conferidas pelo coordenador |
 | D0 ficha de combate | combat-designer | 1 | pronta em `Docs/combat/ficha.md`, tabelas conferidas por script; valores não testados em jogo |
-| D0 três conceitos da heroína e do machado | character-artist | 1 | em andamento |
+| D0 conceito da heroína e do machado | Renan | - | escolhido: `Docs/concepts/heroina_escolhida.webp` e `heroina_escolhida_rosto.webp`. Ciclos 1 a 3 do character-artist recusados |
 | D0 levantamento de animações | animator | 1 | pronto em `Docs/animation/clip-survey.md`; retarget não testado |
 
 ## Decisões do Renan
 - 23/12/2026: demo com uma heroína original de machado, um inimigo, combate no estilo de Wuthering Waves.
 - 23/12/2026: ferramentas externas liberadas quando os agents conseguirem operá-las. Sem gasto definido: Meshy fica parado até haver chave e teto.
+- 23/12/2026: recusou A, B e C do ciclo 1. Motivo: o machado da Bowa tem corte nos dois lados da cabeça, e os três conceitos só tinham de um. C (Bigorna) foi o que mais se aproximou, mas ainda ficou longe do design. Vale daqui em diante: machado de dois gumes, no lugar da cabeça assimétrica.
+- 23/12/2026: gostou da F (Cometa). Pediu para refazer o corpo, que achou básico e pouco feminino: atlético, cintura fina, magro e saudável, como o da Bowa. Não comentou a troca pelo machado da E.
+- 23/12/2026: recusou G e H e criou o próprio concept, em ferramenta externa: cabelo preto longo com tranças finas, casaco comprido roxo com forro magenta, traje escuro com linhas acesas, machado de dois gumes da Cometa com raios magenta. É a direção da heroína. O roxo e preto passam a valer por escolha dele.
 
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.
@@ -25,3 +28,9 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 - Falta ação para a heroína cair e aterrissar quando `H_AIR_2` não termina em `H_SLAM`.
 - Piso de 12 × 4,8 m e giro limitado da câmera: resolver antes de circular o inimigo.
 - Registrar em `Docs/LICENSES.md` os clipes gratuitos antes de importar.
+
+## Pendências para a spec do D2
+- Roxo contra roxo: na medição por cor mediana, o casaco (`#41315a`) tem contraste de só 1,10 com os prédios (`#6c1e61`) e 1,58 com o piso. Resolver com valor do casaco, forro magenta, contraluz ou cor da arena, sem mudar o desenho.
+- O concept tem detalhe demais para o shader Verse e para 260 a 430 px de altura: definir o que simplificar.
+- Casaco comprido e cabelo longo pedem ossos próprios e movimento secundário.
+- Confirmar a licença de uso comercial da ferramenta que gerou o concept.
