@@ -25,7 +25,7 @@ Arquivo: `Assets/NprLab/Data/Combat/fight.json`, UTF-8 sem BOM. A raiz é um obj
 | `heroina` | 1 | 34 | id, comando | golpe, antecipacao_ms, ativo_ms, recuperacao_ms, contato_ms, dano, energia, hitstop_ms, invulneravel_ms | alcance_m, avanco_m, empurrao_m |
 | `cancelamentos` | 2 | 110 | id_origem, id_destino | a_partir_ms | nenhum |
 | `inimigo` | 3 | 18 | id, sinal_visual, sinal_sonoro | golpe, fase, sinal_ate_ativo_ms, antecipacao_ms, ativo_ms, recuperacao_ms, contato_ms, dano, energia, hitstop_ms, invulneravel_ms, espera_ms | alcance_m, avanco_m, empurrao_m, distancia_uso_m |
-| `sistema` | 5 | 48 | parametro, unidade, regra | nenhum | valor |
+| `sistema` | 5 | 53 | parametro, unidade, regra | nenhum | valor |
 
 - `n/a` vira `-1` nos campos numéricos e `"-1"` nos de texto. Não há null nem campo ausente.
 - `heroina.energia` nunca é `n/a`: ali, negativo é sempre custo. Em `inimigo`, `energia` -1 quer dizer "não usa".
@@ -92,7 +92,7 @@ Arquivo: `Assets/NprLab/Data/Combat/fight.json`, UTF-8 sem BOM. A raiz é um obj
 - **H_HEAVY, para que serve:** muito dano e empurrão forte em troca de 30 de energia. O alvo termina a 2.7 m, e `H_LIGHT_1` ainda o alcança (2.2 mais 0.6 de avanço). Não gasta energia para nada além disso.
 - **H_HEAVY, comando:** apertar entra na pose de carga na hora. A carga mínima é `heavy_carga_min`, e o resto da antecipação da tabela é o golpe descendo. Soltar antes golpeia ao completar a carga mínima. Segurar além disso para o relógio da ação nesse ponto por até `heavy_segura_max`; depois o golpe sai sozinho. Segurar mais não aumenta o dano: serve para escolher o momento.
 - **H_LAUNCH:** se o inimigo sobe, a heroína sobe junto a partir do contato. Se erra, ou se ele está com armadura ou imune, ela fica no chão.
-- **No ar:** sem novo comando até o fim da ação, ela cai em `queda_duracao` e pode esquivar durante a queda. A esquiva no ar termina no chão.
+- **No ar:** sem novo comando até o fim da ação, ela cai em `queda_duracao` e pode esquivar durante a queda. A esquiva no ar termina no chão. Curvas e limites em "Altura", na seção 5.
 - **H_ULT:** invulnerável do início ao fim dos 2150 ms.
 - **Peso:** vem de hitstop, pose e recuperação cancelável. Nenhum comando espera de propósito.
 
@@ -421,6 +421,11 @@ Intensidade de 1 (quase nada) a 5 (toma a cena). Guia de apresentação: não va
 | combo_memoria | 700 | ms | tempo, no relógio da heroína, em que correr, esquivar ou parar não devolve o combo leve ao golpe 1 |
 | alvo_distancia_inicial | 4 | m | distância entre os dois no início da luta, centrados no piso |
 | alvo_recarga | 700 | ms | tempo com a vida do alvo de treino em 0 até ela encher de novo |
+| buffer_light_4 | 270 | ms | prazo do buffer só para Ataque dado durante H_LIGHT_4; os demais comandos seguem buffer |
+| altura_acerto_max | 1.0 | m | maior diferença de altura entre os dois para um golpe acertar, inclusive; vale para todos, menos H_ULT |
+| altura_acerto_ult | 3.0 | m | o mesmo limite, só para H_ULT; cobre o alvo suspenso |
+| slam_descida | 120 | ms | parte final da descida de H_SLAM, que termina no chão no contato_ms da linha 1; antes disso ela segura a altura |
+| esquiva_ar_descida | 200 | ms | tempo de H_DODGE iniciada no ar até tocar o chão, de qualquer altura |
 
 `energia_ganho` é n/a porque depende do golpe; `acerto_validade`, porque sai dos tempos de cada linha.
 
@@ -435,6 +440,24 @@ Problema: segurando uma direção, `H_RUN` entra em 300 ms e o clique seguinte v
 - **Contagem:** começa quando o leve termina ou é cancelado, no relógio da heroína, então para no hitstop. Correr e esquivar não reiniciam a contagem. Vale o instante em que o golpe começa, não o do clique. Aos 700 exatos, já acabou.
 - **O que zera:** o tempo acabar; sofrer golpe; começar qualquer outro ataque (`H_HEAVY`, `H_LAUNCH`, aéreos, `H_SLAM`, `H_ULT`); reiniciar a luta. Depois deles vale a tabela 2.
 - **Por que 700:** cobre duas esquivas seguidas (300 + 200 = 500 ms) e ainda sobra o tempo do buffer. Entre dois cliques correndo, o limite passa de 340 para 1040 ms depois de `H_LIGHT_1`.
+
+### Buffer em H_LIGHT_4
+O contato é em 250 e o próximo golpe abre em 520: são 270 ms, e o clique dado logo após o impacto morria. `buffer_light_4` cobre exatamente esse trecho, com o prazo parado no hitstop. O último instante conta: com idade de 270 ms o comando ainda vale, e com mais que isso, não. O mesmo critério vale para `buffer`.
+
+### Altura
+Altura é a distância dos pés ao chão, de 0 a `launched_altura`. Toda curva corre no relógio de quem se move e para no hitstop.
+- **Acerto:** alcance e arco continuam medidos no plano do chão. Além deles, a diferença de altura não pode passar de `altura_acerto_max`. Golpe do chão, portanto, só pega o alvo no começo da subida ou no fim da queda (a partir de 212 ms de `launched_cai`): causa dano e hitstop, sem empurrar nem mudar o estado dele. `H_ULT` usa `altura_acerto_ult`, para 100 de energia nunca se perderem num alvo suspenso.
+- **Subida dos dois:** começa no contato da linha 1 de `H_LAUNCH`, na mesma curva: `launched_altura` × (1 - (1 - t / `launched_sobe`)²). A dela continua mesmo se `H_AIR_1` ou `H_SLAM` começarem antes do fim.
+- **Suspensão:** depois de subir, ela mantém a altura até o fim de `H_LAUNCH`, `H_AIR_1` ou `H_AIR_2`. O alvo mantém a dele por `launched_suspenso`, apanhando ou não.
+- **Queda:** altura inicial × (1 - (t / duração)²). Duração: `launched_cai` no alvo, `queda_duracao` nela, sempre inteira. Na queda ela só esquiva; outro comando espera no buffer e sai ao tocar o chão, se o prazo ainda valer.
+- **H_SLAM:** ela segura a altura (ou termina de subir) e desce nos últimos `slam_descida` antes do contato, com a curva de queda, chegando a 0 no contato, acerte ou não.
+- **O machado leva o alvo:** se, quando a descida começa, o alvo está em `E_LAUNCHED` e dentro do alcance e do arco da linha 1, a altura dele passa a ser a menor entre a dele e a dela até o contato. Os dois chegam juntos ao chão, e o acerto o manda para o início de `launched_levanta`, mesmo que ele já estivesse nessa etapa. Sem isso, ele estaria a 2.0 m no contato e o golpe erraria.
+- **Esquiva no ar:** desce em `esquiva_ar_descida` com a curva de queda. Aos 200 ms ela já está no chão, quando abrem os ataques de `H_DODGE`.
+- **Só no chão:** `H_ULT`, `H_HEAVY`, `H_LAUNCH`, leves e `H_RUN`. No ar, o botão Pesado é `H_SLAM`, pelas linhas da tabela 2.
+- **Empurrão no ar:** não existe. Ao ser lançado, o alvo perde o empurrão que ainda faltava, e nenhum golpe o empurra em `E_LAUNCHED`. A exceção é o 1.0 m da linha 1 de `H_SLAM`, distribuído por `launched_levanta`.
+- **Borda e distância:** o alvo sobe e cai na vertical, no ponto em que foi lançado. Borda e `parada_distancia` valem em qualquer altura, medidas no plano; o empurrão que passaria da borda se perde. O alvo só volta andando ao centro depois de `E_LAUNCHED`.
+- **Imunidade:** em `E_LAUNCHED` ele não é lançado de novo; `lancamento_imunidade` conta do fim dessa ação, no relógio dele.
+- **Ritmo lento também serve:** apertando sempre no último instante, o terceiro acerto de `H_AIR_2` sai 410 + 450 + 270 = 1130 ms depois do lançamento, antes de o alvo começar a cair em 1200. `H_SLAM` ainda o pega em 1590, já no chão.
 
 **Conta de `inimigo_giro_vel` (inicial).** Quem corre em volta a 4.4 m/s pede 4.4 / distância, em radianos por segundo:
 - a 3.0 m (`distancia_uso_m` de `E_FAST`): 84 graus/s; a 2.0 m: 126; a 1.2 m (`parada_distancia`): 210. Com 240, ele acompanha a corrida em qualquer distância, com 14% de folga no pior caso.
@@ -565,6 +588,12 @@ Só o lado da heroína, contra alvo parado, com todo comando no primeiro instant
 - **Por que a cadência dos leves ficou:** 2.63 golpes por segundo já passam das seis personagens do estudo. O que faltava era densidade, e 4.6 acertos por segundo entra na faixa das que batem várias vezes (3.6 a 4.5, com pico maior).
 - **Por que `H_ULT` dobrou:** com 130, ela rendia só 52 de dano a mais que bater com leves no mesmo tempo. Agora rende 186.
 - **70 a 140 ms a mais** nas rotas com cancelamento: é o preço de o cancelamento abrir depois do último acerto.
+
+**Conferência com as regras de altura:** os totais não mudam.
+- **Martelo** (2250 ms, 10, 126): tudo no chão. O alvo está a 1.2 m no contato do pesado e a cerca de 1.8 m no último raio, que alcança 3.4.
+- **Subida** (2470 ms, 13, 106): contando do lançamento, sem hitstop, `H_LAUNCH` 2 sai em 70 ms, `H_AIR_1` em 250 e 320, `H_AIR_2` em 520, 580 e 640. Os dois sobem na mesma curva, então a diferença de altura é 0. A descida começa em 770 e o contato vem em 890, antes dos 1200; a onda o pega no chão, a cerca de 1.4 m, com alcance de 3.0.
+- **Tempestade** (4320 ms, 20, 366): `H_ULT` começa 90 ms depois do contato da descida, com ela no chão. O primeiro acerto vem 610 ms depois desse contato, quando `launched_levanta` (500) já acabou, com o alvo a cerca de 2.2 m e alcance de 4.0.
+- **Condições:** começar ao alcance de `H_LIGHT_1`, alvo sem imunidade, 30 de energia para o pesado e 100 para a explosão.
 
 ### 7.2 Energia e ciclo
 - Alternando Subida e Base, por causa de `lancamento_imunidade`: 23 de energia e 162 de dano a cada 3990 ms.

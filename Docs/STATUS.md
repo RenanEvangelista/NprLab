@@ -20,7 +20,8 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D1-A IA do inimigo | enemy-engineer | 1 | pausada a pedido do Renan: `EnemyBrain` escrito, medição não concluída. Retomar depois que o combo agradar |
 | D1-A animação provisória da heroína | animator | 1 | pronta fora da Unity: 4 golpes distintos nas tiras, contatos em 130, 140, 170 e 250 ms. Falta ligar na cena |
 | Ritmo da heroína: estudo, ficha e JSON sem postura, kit de ataque | combat-designer | 1 | pronto: 1.340 células iguais entre ficha e JSON; 4,60 acertos/s na simulação (antes 2,63). Sensação só se julga jogando |
-| D1-A2 kit completo de ataque contra o alvo | game-director | 1 | spec congelada em `Docs/specs/D1-a2-kit-ataque.md`. Próximo: combat-designer fecha `buffer_light_4` e as regras de altura |
+| D1-A2 spec e regras de altura | game-director, combat-designer | 1 | prontas: `Docs/specs/D1-a2-kit-ataque.md` e ficha, seção 5. As três rotas fecham no papel; nada simulado |
+| D1-A2 primeira leva de efeitos | vfx-artist | 1 | em andamento, numa cópia fora do projeto |
 | D1-A câmera da luta e impacto | camera-feel-designer | 2 | em andamento, numa cópia: machado sai pelo topo no golpe 4, pés cortados perto da lente, inimigo na frente da lente nos cantos |
 | D1-A montagem da cena e executável | graphics-engineer | 1 | pronta: o executável abre e a heroína bate no alvo; vazio lateral coberto; laboratório idêntico pixel a pixel, segundo o agent |
 | D1-A integração: memória de combo, reação do alvo, lados e HUD | gameplay-engineer | 1 | em andamento, com a Unity |
