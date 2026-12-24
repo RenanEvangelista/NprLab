@@ -186,6 +186,8 @@ The objective is expressive, powerful, fluid, professionally choreographed AAA-q
 - **Porta 2, no jogo:** só depois da porta 1. Mistura, inércia, trava dos pés, avanço até o alvo e cancelamentos com o graphics-engineer e o gameplay-engineer; efeitos e câmera por último.
 - Nota sem prova não vale. Diferença grande entre as duas notas vai para o Renan.
 
+- **Uma mão (Renan, 24/12/2026):** ela usa o machado só com a mão direita, para golpes mais amplos e dinâmicos. O braço esquerdo atua em todo quadro, como contrapeso ou intenção.
+
 ## Conferência (medidas nossas, iniciais)
 Medida reprova; nunca aprova. Quem aprova é o Renan, em velocidade real.
 | O que | Como se mede |

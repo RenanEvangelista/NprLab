@@ -79,6 +79,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 - 24/12/2026: jogou com a heroína: melhorou, ainda não é o ideal. Gostou do giro e do salto final. Quer velocidade, vigor de atleta com superpoder, pegada de hack and slash e câmera profissional, que reenquadre o inimigo quando ele sai de vista no meio do combo. Referência de nível, pedida pela segunda vez: Augusta e Chisa.
 - 24/12/2026: jogou a versão 6: **gostou muito do avanço, dos golpes e dos efeitos.** Falta variedade (básicos, pesados, skills e ultimate) e mais velocidade ou interpolação; no salto, ela deve baixar muito mais rápido, como em Wuthering Waves. Não comentou câmera nem cabelo. Spec: `Docs/specs/D1-a3-kit-completo.md`.
 - 24/12/2026: a animação "melhorou mas ainda tá longe dos jogos AAA". Entregou uma diretriz de animação de combate, gravada em `Docs/animation/diretriz-aaa.md` (texto completo). Consequência: qualidade antes de quantidade; os golpes da versão 8 esperam um piloto do combo leve refeito por essa diretriz.
+- 24/12/2026: jogou a versão 7: melhorou. Quer o **machado em uma mão**, para ficar mais hack and slash e dinâmico, com golpes de mais amplitude. Vale já para o piloto do combo leve e para a guarda; os outros clipes são convertidos depois que o piloto for aprovado. Encostar a segunda mão no salto final é proposta nossa, a mostrar nas duas formas.
 
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.
