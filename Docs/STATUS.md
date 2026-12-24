@@ -20,12 +20,11 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D1-A IA do inimigo | enemy-engineer | 1 | pausada a pedido do Renan: `EnemyBrain` escrito, medição não concluída. Retomar depois que o combo agradar |
 | D1-A animação provisória da heroína | animator | 1 | pronta fora da Unity: 4 golpes distintos nas tiras, contatos em 130, 140, 170 e 250 ms. Falta ligar na cena |
 | Ritmo da heroína: estudo, ficha e JSON sem postura, kit de ataque | combat-designer | 1 | pronto: 1.340 células iguais entre ficha e JSON; 4,60 acertos/s na simulação (antes 2,63). Sensação só se julga jogando |
-| Memória de combo (700 ms), F2 em `PlayerCommands`, impacto só no acerto principal | gameplay-engineer | 1 | pronto e testado numa cópia; entra no projeto quando a Unity ficar livre |
-| Reação do alvo a vários acertos seguidos | animator | 1 | pronta na cópia; entra junto com a memória de combo |
 | D1-A2 kit completo de ataque contra o alvo | game-director | 1 | spec congelada em `Docs/specs/D1-a2-kit-ataque.md`. Próximo: combat-designer fecha `buffer_light_4` e as regras de altura |
-| D1-A câmera da luta e impacto | camera-feel-designer | 1 | pronta fora da Unity: os dois no quadro em 96,9% a 98,2% do tempo. **Falha:** vazio visível nas laterais fora de 185° a 230° (critério 10); tentar cobrir com o cenário existente. F2 deve ir para `PlayerCommands` |
-| D1-A montagem da cena e executável | graphics-engineer | 1 | em andamento, com a Unity |
-| D1-A cena, integração e medição | graphics-engineer, gameplay-engineer, qa-performance | 0 | em série, com a Unity |
+| D1-A câmera da luta e impacto | camera-feel-designer | 2 | em andamento, numa cópia: machado sai pelo topo no golpe 4, pés cortados perto da lente, inimigo na frente da lente nos cantos |
+| D1-A montagem da cena e executável | graphics-engineer | 1 | pronta: o executável abre e a heroína bate no alvo; vazio lateral coberto; laboratório idêntico pixel a pixel, segundo o agent |
+| D1-A integração: memória de combo, reação do alvo, lados e HUD | gameplay-engineer | 1 | em andamento, com a Unity |
+| D1-A testes, capturas e medição | qa-performance, depois visual-critic | 0 | espera a integração e a câmera |
 
 ## Decisões do Renan
 - 23/12/2026: demo com uma heroína original de machado, um inimigo, combate no estilo de Wuthering Waves.
