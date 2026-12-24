@@ -53,6 +53,10 @@ namespace NprLab.EditorTools
             Material heroineMat = Mat("Heroine", "VerseHero"), axeMat = Mat("Axe", "VerseHero"), enemyMat = Mat("Enemy", "VerseHero"), city = Mat("City", "VerseCity"), roof = Mat("Roof", "VerseCity"), sky = Mat("Sky", "VerseSky"), smearMat = Mat("Smear", "VerseSmear");
             Paint(heroineMat, Need<Texture2D>(HeroineArt + "albedo_heroina.png"), HeroineArt + "stroke_map_heroina.png");
             Paint(axeMat, Need<Texture2D>(HeroineArt + "albedo_machado.png"), HeroineArt + "stroke_map_machado.png");
+            foreach (var m in new[] { heroineMat, axeMat })                    // her shadow keeps its colour; everyone else has the approved look as it is
+            {
+                m.SetFloat("_RimWidth", 0.42f); m.SetFloat("_RimForce", 0.9f); m.SetFloat("_Shade", 0.85f); m.SetFloat("_ShadeInk", 0.7f); m.SetFloat("_QuietFace", 0.8f);
+            }
             Paint(enemyMat, EnemyAlbedo(), HeroArt + "stroke_map.png");
             roof.SetFloat("_Roof", 1f); roof.EnableKeyword("_VERSE_ROOF");
 

@@ -6,6 +6,7 @@ TEXTURE2D(_BaseMap);    SAMPLER(sampler_BaseMap);
 TEXTURE2D(_StrokeMap);  SAMPLER(sampler_StrokeMap);
 CBUFFER_START(UnityPerMaterial)
     float4 _BaseMap_ST;
-    float _InkWidth, _InkPush, _Pad0, _Pad1;
+    float _InkWidth, _InkPush, _RimWidth, _RimForce;
+    float _Shade, _ShadeInk, _QuietFace, _Pad0;
 CBUFFER_END
 #endif

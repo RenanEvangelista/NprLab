@@ -6,6 +6,12 @@ Shader "NPR Lab/Verse Hero"
         [NoScaleOffset] _StrokeMap("Stroke map (linear)", 2D) = "grey" {}
         _InkWidth("Ink width", Range(0, 2)) = 1
         _InkPush("Ink depth push (m)", Range(0, 0.03)) = 0.004
+        [Header(The defaults are the approved look)]
+        _RimWidth("Rim light width", Range(0, 1)) = 1
+        _RimForce("Rim light force", Range(0, 1)) = 1
+        _Shade("Lighter, coloured shadow", Range(0, 1)) = 0
+        _ShadeInk("Hatching", Range(0, 1)) = 1
+        _QuietFace("No dots on the skin of the face", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -25,6 +31,7 @@ Shader "NPR Lab/Verse Hero"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "VerseHeroInput.hlsl"
             #include "VerseUnity.hlsl"
+            float4 _VfxFace;
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; };
             struct Varyings
@@ -80,8 +87,13 @@ Shader "NPR Lab/Verse Hero"
                 v.shadow = key.shadowAttenuation;
                 v.page = i.positionCS.xy - i.anchor;
                 v.U = PageScale();
+                VerseTaste taste;
+                taste.rimWidth = _RimWidth; taste.rimForce = _RimForce; taste.shade = _Shade; taste.shadeInk = _ShadeInk;
+                // _VfxFace: centre and radius of the face. Skin is redder than blue; hair and collar are not, so the reach can be generous
+                float skin = saturate((paint.r - paint.b) * 8.0) * saturate((1.75 - distance(i.positionWS, _VfxFace.xyz) / max(_VfxFace.w, 1e-3)) * 2.2);
+                taste.quietFace = _QuietFace * skin;
                 float tone;
-                return PageOut(VerseHero(v, tone), 0.0);
+                return PageOut(VerseHero(v, taste, tone), 0.0);
               #endif
             #endif
             }

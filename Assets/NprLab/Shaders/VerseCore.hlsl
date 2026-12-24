@@ -39,8 +39,20 @@ struct VerseSurface
     float  U;           // pixels per 1080p pixel
 };
 
-float3 VerseHero(VerseSurface s, out float tone)
+/// What a material may change of the approved look. The defaults are the approved look itself.
+struct VerseTaste
 {
+    float rimWidth;     // 1: the rim light goes as far in as the strokes take it; lower keeps it to the edge of the body
+    float rimForce;     // 0 to 1
+    float shade;        // 0: approved shadow; 1: lighter, and keeps more of the colour of the surface
+    float shadeInk;     // 1: full hatching in the shadow
+    float quietFace;    // 0 to 1 at this pixel: takes dots, hatching and cast shadow away, for the skin of a face
+};
+VerseTaste VerseApproved() { VerseTaste t; t.rimWidth = 1.0; t.rimForce = 1.0; t.shade = 0.0; t.shadeInk = 1.0; t.quietFace = 0.0; return t; }
+
+float3 VerseHero(VerseSurface s, VerseTaste taste, out float tone)
+{
+    s.shadow = lerp(s.shadow, 1.0, taste.quietFace);
     float gloss = step(0.25, s.cls) * step(s.cls, 0.75), emissive = step(0.75, s.cls);
     float3 n = normalize(lerp(s.N, s.S, 0.86));
     float w = dot(n, s.L) * 0.5 + 0.5 + (s.height - 0.6) * 0.13;
@@ -51,14 +63,17 @@ float3 VerseHero(VerseSurface s, out float tone)
     ramp = lerp(ramp, float3(0.74, 0.34, 0.78), saturate((k - 0.34) / 0.18));
     ramp = lerp(ramp, float3(1.02, 0.92, 1.00), saturate((k - 0.52) / 0.12));
     ramp = lerp(ramp, float3(1.28, 1.24, 1.12), saturate((k - 0.64) / 0.31));
-    float3 c = s.albedo * ramp;
+    float dusk = taste.shade * saturate((0.50 - k) / 0.12);
+    ramp = lerp(ramp, float3(0.66, 0.56, 1.02), dusk);
+    float3 c = s.albedo * ramp + dusk * float3(0.02, 0.01, 0.10);
     c += saturate(-n.z * 0.5 + 0.35) * saturate(1.0 - k * 1.4) * float3(0.30, 0.05, 0.20);
     c *= 1.0 + (s.id - 0.5) * float3(0.20, 0.16, 0.26);
 
     float rimRaw = saturate(dot(n, s.R)) * saturate(1.12 - dot(s.N, s.V));
-    float rim = VStep(0.24, 0.34, rimRaw + (s.height - 0.6) * 0.08);
+    float edge = saturate((taste.rimWidth - saturate(dot(s.N, s.V))) / 0.10 + 1.0) * taste.rimForce;
+    float rim = VStep(0.24, 0.34, rimRaw + (s.height - 0.6) * 0.08) * edge;
     c = lerp(c, VRgb(0xff8f4a) * 1.12, rim * 0.92);
-    c = lerp(c, VRgb(0xfff0b5), VStep(0.50, 0.62, rimRaw) * 0.85);
+    c = lerp(c, VRgb(0xfff0b5), VStep(0.50, 0.62, rimRaw) * 0.85 * edge);
 
     float sp = dot(n, normalize(s.L + s.V));
     c = lerp(c, clamp(s.albedo * 1.2 + 0.45, 0.0, 1.2), VStep(0.955, 0.972, sp + (s.height - 0.6) * 0.02) * gloss * s.shadow * 0.75);
@@ -66,16 +81,19 @@ float3 VerseHero(VerseSurface s, out float tone)
     // halftone lives in the terminator; hatching only in the dark
     float quiet = step(rim, 0.35);
     float band = saturate(1.0 - abs(k - 0.50) / 0.15);
-    float dots = VDots(s.page, 8.6 * s.U, 33.0, band * 0.62, 1.0) * quiet;
+    float dots = VDots(s.page, 8.6 * s.U, 33.0, band * 0.62, 1.0) * quiet * (1.0 - taste.quietFace);
     c = lerp(c, clamp(s.albedo * float3(1.55, 1.0, 1.35) + float3(0.30, 0.02, 0.16), 0.0, 1.2), dots * 0.72);
     float wobble = 5.0 * s.U * sin(s.page.y / (37.0 * s.U)) + (s.N.x * 26.0 + s.N.z * 18.0) * s.U;
+    float ink = taste.shadeInk * (1.0 - taste.quietFace);
     float broken = step(0.30, VNoise(s.page / (float2(98.0, 14.0) * s.U)));
     float h1 = VLines(dot(s.page, float2(0.6157, 0.7880)) + wobble, 9.0 * s.U, 1.25, s.U) * saturate((0.36 - k) / 0.16);
     float h2 = VLines(dot(s.page, float2(0.7880, -0.6157)) + wobble, 11.0 * s.U, 1.10, s.U) * saturate((0.22 - k) / 0.12);
-    c = lerp(c, VRgb(0x120a38), h1 * 0.72 * broken * quiet);
-    c = lerp(c, VRgb(0x120a38), h2 * 0.60 * broken * quiet);
+    c = lerp(c, VRgb(0x120a38), h1 * 0.72 * broken * quiet * ink);
+    c = lerp(c, VRgb(0x120a38), h2 * 0.60 * broken * quiet * ink);
     return VKnee(lerp(c, s.albedo * 1.12, emissive));
 }
+
+float3 VerseHero(VerseSurface s, out float tone) { return VerseHero(s, VerseApproved(), tone); }
 
 /// d: direction from the camera. sun: direction to the disc. px: size of a pixel in tangent units.
 float3 VerseSky(float3 d, float3 sun, float px)
@@ -162,6 +180,25 @@ float4 VerseSmear(float age, float r, float px)
 /// Stored in colour alpha by every material: how far the print plates slip at this pixel.
 float VerseSlip(float dist) { return (1.2 + 5.2 * saturate((dist - 9.0) / 40.0)) / 6.4; }
 static const float VerseSlipSky = (1.2 + 5.2 * 0.45) / 6.4;
+
+/// Speed lines drawn in ink, running to the middle. rush: 0 to 1 makes them longer and thicker. They stop before the middle 60% of the
+/// picture, where the fight is. No white, so it never flashes. uv: 0 to 1. px: height of a pixel.
+float3 VerseRushLines(float3 c, float2 uv, float aspect, float rush, float px)
+{
+    float grow = sqrt(rush);
+    float2 p = (uv - 0.5) * float2(aspect, 1.0), q = abs(uv * 2.0 - 1.0); q *= q; q *= q;
+    float r = length(p), box = sqrt(sqrt(q.x + q.y)), turn = atan2(p.y, p.x) / 6.2831853 + 0.5;
+    [unroll] for (int i = 0; i < 2; i++)
+    {
+        float count = i == 0 ? 74.0 : 47.0, a = turn * count, id = floor(a), h = VHash(float2(id, 3.0 + i * 11.0)), g = VHash(float2(id, 29.0 + i * 7.0));
+        float start = lerp(1.18, 0.74, grow * (0.45 + 0.55 * g)), along = saturate((box - start) / 0.34);
+        float half_ = along * lerp(0.10, 0.34, h) * lerp(0.6, 1.0, grow);                       // in widths of a cell: a point toward the middle, thick outside
+        float metres = (half_ - abs(a - id - 0.5 - (h - 0.5) * 0.25)) * 6.2831853 * r / count;
+        float ink = saturate(metres / px + 0.5) * step(i == 0 ? 0.42 : 0.62, g) * step(0.001, along) * saturate(rush * 4.0);
+        c = lerp(c, i == 0 ? VRgb(0x120a38) : (h > 0.5 ? VRgb(0xe02a86) : VRgb(0x2f9fd0)), ink * (i == 0 ? 0.92 : 0.80));
+    }
+    return c;
+}
 
 float3 VerseGrade(float3 c, float2 uv, float grain)
 {

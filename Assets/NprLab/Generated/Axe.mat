@@ -35,6 +35,11 @@ Material:
     m_Floats:
     - _InkPush: 0.004
     - _InkWidth: 1
+    - _QuietFace: 0.8
+    - _RimForce: 0.9
+    - _RimWidth: 0.42
+    - _Shade: 0.85
+    - _ShadeInk: 0.7
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

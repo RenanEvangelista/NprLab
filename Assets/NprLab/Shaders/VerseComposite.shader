@@ -16,6 +16,7 @@ Shader "Hidden/NPR Lab/VerseComposite"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             #include "VerseCore.hlsl"
             float4 _VerseGrain;     // xy offset, changed on twos
+            float _VerseRush;       // 0 to 1: speed at the border of the picture, for one big blow. 0 skips it
             half4 Frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
@@ -28,6 +29,7 @@ Shader "Hidden/NPR Lab/VerseComposite"
                 c.g = mid.g;
                 c.b = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv - k, 0).b;
                 c = LinearToSRGB(c);
+                UNITY_BRANCH if (_VerseRush > 0.0) c = VerseRushLines(c, uv, _ScreenParams.x / _ScreenParams.y, _VerseRush, 1.0 / _ScreenParams.y);
                 float2 page = float2(uv.x, 1.0 - uv.y);
                 c = VerseGrade(c, page, VHash(floor(i.positionCS.xy) + _VerseGrain.xy));
                 return half4(SRGBToLinear(c), 1.0);

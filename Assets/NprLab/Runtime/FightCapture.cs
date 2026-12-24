@@ -49,6 +49,7 @@ namespace NprLab.Combat
             bool model = !video && !hits && (i = Array.IndexOf(args, "-nprFightModel")) >= 0;
             if (!video && !hits && !model) i = Array.IndexOf(args, "-nprFightShots");
             script.CameraImpact = Array.IndexOf(args, "-nprImpactOff") < 0;
+            SetValues(args);                                                                    // also for the FightRunner
             if (i < 0 || i + 1 >= args.Length) { enabled = false; return; }
             folder = Path.GetFullPath(args[i + 1]);
             Directory.CreateDirectory(folder);
@@ -69,11 +70,28 @@ namespace NprLab.Combat
         FighterView Heroine => director.Sim.Get(FighterId.Heroine);
         FighterView Enemy => director.Sim.Get(FighterId.Enemy);
 
+        /// <summary>-nprSet _RimWidth=1,_Shade=0 changes values of her materials and global values for one run, to compare pictures.</summary>
+        void SetValues(string[] args)
+        {
+            int i = Array.IndexOf(args, "-nprSet");
+            if (i < 0) return;
+            foreach (var pair in args[i + 1].Split(','))
+            {
+                var p = pair.Split('=');
+                float value = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture);
+                if (p[0] == "shadows") { director.lab.keyLight.shadows = value > 0f ? LightShadows.Soft : LightShadows.None; continue; }
+                Shader.SetGlobalFloat(p[0], value);
+                foreach (var r in director.heroineBody.GetComponentsInChildren<Renderer>()) if (r.sharedMaterial.HasFloat(p[0])) r.sharedMaterial.SetFloat(p[0], value);
+            }
+        }
+
         /// <summary>Clean pictures of the heroine for whoever paints her, no HUD and no enemy, each view in light and in shadow: NprLabLuta.exe -nprFightModel folder</summary>
         IEnumerator Model()
         {
             GetComponent<FightHud>().enabled = false;
             foreach (var r in director.enemyBody.GetComponentsInChildren<Renderer>()) r.enabled = false;
+            var hers = director.heroineBody.GetComponentsInChildren<Renderer>();
+            bool masks = Array.IndexOf(Environment.GetCommandLineArgs(), "-nprMask") >= 0;      // also the same views without her, to measure areas
             yield return Frames(60);
             Transform Bone(string bone) => Array.Find(director.heroineBody.GetComponentsInChildren<Transform>(), t => t.name == "mixamorig:" + bone);
             Transform left = Bone("LeftArm"), right = Bone("RightArm"), head = Bone("Head");
@@ -97,7 +115,14 @@ namespace NprLab.Combat
                     var eye = rig.view.transform;
                     eye.position = aim + way * v.far + Vector3.up * (face ? v.eye : v.eye - v.aim);
                     eye.rotation = Quaternion.LookRotation(aim - eye.position);
+                    Vector3 stand = eye.position; var gaze = eye.rotation;
                     yield return Shot(v.name + (lit ? "_luz" : "_sombra"));
+                    if (!masks) continue;
+                    foreach (var r in hers) r.enabled = false;
+                    yield return null;
+                    eye.SetPositionAndRotation(stand, gaze);
+                    yield return Shot(v.name + (lit ? "_luz" : "_sombra") + "_vazio");
+                    foreach (var r in hers) r.enabled = true;
                 }
             Application.Quit(0);
         }
