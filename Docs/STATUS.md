@@ -27,7 +27,8 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D1-A montagem da cena e executável | graphics-engineer | 1 | pronta: o executável abre e a heroína bate no alvo; vazio lateral coberto; laboratório idêntico pixel a pixel, segundo o agent |
 | D1-A integração: memória de combo, reação do alvo, lados e HUD | gameplay-engineer | 1 | pronta: jogada com teclado e mouse simulados; combo de 7 acertos e 56 de dano. Arco do golpe 3 fica de perfil e quase não aparece (vfx-artist) |
 | D1-A avanço até o alvo | combat-designer, gameplay-engineer | 1 | pronto: segurando direção, 7 acertos e 56 de dano no executável |
-| D1-A desenho da investida no avanço longo | animator | 1 | pronto numa cópia, visto em tiras; entra no projeto quando a qa-performance soltar a Unity |
+| D1-A movimento contínuo (corpo em todo quadro, IK, inércia no tecido): prova com leve 3 e pesado | animator | 1 | em andamento, numa cópia. **Aprovação de animação só por vídeo em velocidade real, nunca por tira.** Investida em poses fica guardada |
+| D1-A câmera com impacto que se sente (hoje 2 a 7 px nos leves 1 a 3) | camera-feel-designer | 0 | próxima vaga |
 | D1-A2 contratos, regras, comandos e barra de energia | gameplay-engineer | 1 | em andamento, numa cópia |
 | D1-A testes, `FightRunner` e medição | qa-performance, depois visual-critic | 1 | testes e medidor em andamento; medição oficial espera investida, efeitos e nenhum outro agent rodando |
 | D1-A prévia jogável | coordenador | 1 | entregue ao Renan em `Builds/Jogar_v1_previa`, sem investida nem efeitos; **recusada pelo Renan**: animação travada e câmera sem impacto |
