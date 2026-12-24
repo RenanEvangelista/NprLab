@@ -70,8 +70,10 @@ namespace NprLab.Combat
             rig.Step(her, fight.Get(FighterId.Enemy).Position, director.Commands.Look, hips != null ? hips.position.y : her.Position.y, contactMs[(int)her.Action] > 0f ? Mathf.Max(her.ActionMs, 1) / contactMs[(int)her.Action] : 0f, dt);
             impact.Step(dt);
             Shader.SetGlobalFloat(RushId, impact.Rush);
-            // straight ahead only: it neither turns nor tilts the background
-            view.transform.SetPositionAndRotation(rig.Eye + rig.Rotation * new Vector3(0f, 0f, impact.Forward), rig.Rotation);
+            // ahead and down only: it neither turns nor tilts the background
+            var eye = rig.Eye + rig.Rotation * new Vector3(0f, 0f, impact.Forward) + Vector3.down * impact.Down;
+            eye.y = Mathf.Max(eye.y, settings.eyeMinHeight);
+            view.transform.SetPositionAndRotation(eye, rig.Rotation);
         }
     }
 }

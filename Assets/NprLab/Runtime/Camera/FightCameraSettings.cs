@@ -72,14 +72,28 @@ namespace NprLab.Combat
             new StrikeFraming { action = ActionId.H_LIGHT_1, before = -0.10f, after = -0.08f, beforePitch = -2f, afterPitch = -2f },
             new StrikeFraming { action = ActionId.H_LIGHT_2, before = -0.12f, after = -0.12f, beforePitch = -4f, afterPitch = -3f },
             new StrikeFraming { action = ActionId.H_LIGHT_3, before = 0f, after = 0.03f, beforePitch = -1f, afterPitch = 0f },
-            new StrikeFraming { action = ActionId.H_LIGHT_4, before = 0.13f, after = 0f, beforePitch = -3f, afterPitch = 0f }
+            new StrikeFraming { action = ActionId.H_LIGHT_4, before = 0.13f, after = 0f, beforePitch = -3f, afterPitch = 0f },
+            new StrikeFraming { action = ActionId.H_HEAVY, before = -0.05f, after = 0.06f, beforePitch = -2f, afterPitch = 0f },
+            new StrikeFraming { action = ActionId.H_LAUNCH, before = 0f, after = 0.04f, beforePitch = -2f, afterPitch = -3f },
+            new StrikeFraming { action = ActionId.H_AIR_1, before = 0.04f, after = 0.04f, beforePitch = -3f, afterPitch = -3f },
+            new StrikeFraming { action = ActionId.H_AIR_2, before = 0.04f, after = 0.06f, beforePitch = -3f, afterPitch = -1f },
+            new StrikeFraming { action = ActionId.H_SLAM, before = 0.08f, after = 0f, beforePitch = 0f, afterPitch = 0f },
+            new StrikeFraming { action = ActionId.H_CYCLONE, before = 0.06f, after = 0.10f, beforePitch = 1f, afterPitch = 2f },
+            new StrikeFraming { action = ActionId.H_COMET, before = -0.04f, after = 0.12f, beforePitch = 0f, afterPitch = 0f },
+            new StrikeFraming { action = ActionId.H_ULT, before = -0.08f, after = 0.15f, beforePitch = -2f, afterPitch = 0f }
         };
         [Tooltip("1/s. 6 takes about half a second.")] public float framingRate = 6f;
+        [Tooltip("Heavy: how much closer it comes, slowly, while the charge is held, and the seconds that takes.")] public float chargeClose = 0.12f;
+        public float chargeSeconds = 0.6f;
         [Tooltip("Rises and opens with her hips when she jumps.")] public bool jumpFraming = true;
         [Tooltip("Height of the hips standing, and how much more is only body swing and is ignored.")] public float hipsHeight = 0.95f;
         public float hipsIgnore = 0.2f;
         [Tooltip("1/s, of the jump only. She leaves the floor fast, so it follows closer than the strikes.")] public float jumpRate = 9f;
         [Tooltip("Share of the jump the camera rises.")] public float jumpRise = 0.6f;
+        [Tooltip("The same share while both are up after a launch: she goes higher and stays longer.")] public float launchRise = 0.74f;
+        [Tooltip("Metres it rises at most: higher, and her feet would leave the picture when she lands.")] public float mostRise = 1.2f;
+        [Tooltip("The same share for the enemy, when he is up there without her.")] public float enemyRise = 0.45f;
+        [Tooltip("Her hips falling faster than this before the contact, m/s, is a plunge: the camera holds its height, so the picture shows the whole drop, and comes down with the blow.")] public float plungeSpeed = 6f;
         [Tooltip("Part of the distance it opens for each metre the camera rises, and the most it opens with everything added.")] public float jumpOpen = 0.2f;
         public float mostOpen = 0.28f;
 

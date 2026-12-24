@@ -4,8 +4,9 @@ using UnityEngine;
 namespace NprLab.Combat
 {
     /// <summary>
-    /// Shows a fighter as held drawings, about 12 per second. It has no clock: the drawing depends only on the action and its ActionMs,
+    /// Shows a fighter as held drawings, about 12 per second. The drawing depends only on the action and its ActionMs,
     /// so it freezes in hitstop, changes at once when the action changes, and shows the contact drawing from the contact time on.
+    /// One thing has its own clock, which hitstop also stops: the reaction to a big blow, longer than E_HIT.
     /// Lives on the model, which must be a child of the body the FightDirector moves.
     /// </summary>
     [RequireComponent(typeof(ClipPlayer))]
@@ -23,6 +24,10 @@ namespace NprLab.Combat
         int started, shownStart = -1, shownDrawing = -1;                      // which start of which action is on screen
         Vector3 dodge = Vector3.back;
         float recoil = 1f, recoilTurn;
+        float blow = -1f, blowPace = 1f, sunk;                                 // ms into the reaction to a big blow, -1 when none; how low a new hit found him
+        int blows, airHits, airHitMs;
+        long getUpMs, dropMs;
+        bool slammed;
         int jolts;                                                            // extra hits of the strike that is throwing the body back
 
         /// <summary>Goes up by one at each new drawing; for tests and captures.</summary>
@@ -40,6 +45,8 @@ namespace NprLab.Combat
 
             var data = ((FightSim)view).Data;                                  // contact times have one source: fight.json
             for (var a = ActionId.H_LIGHT_1; a <= ActionId.H_LIGHT_4; a++) contactMs[(int)a] = data.Action(a, 1).Lines[0].ContactUs / 1000f;
+
+            dropMs = data.DropAtUs / 1000; getUpMs = data.GetUpAtUs / 1000;
 
             if (smear != null)                                                 // whole on the contact drawing, not 0.17 s later
             {
@@ -60,12 +67,13 @@ namespace NprLab.Combat
             fight = null;
         }
 
-        void OnReset(CombatEvent e) => started++;
+        void OnReset(CombatEvent e) { started++; blow = -1f; sunk = 0f; airHits = 0; airHitMs = -1; slammed = false; }
 
         void OnStarted(CombatEvent e)
         {
             if (e.Source != id) return;
             started++;
+            if (e.Action == ActionId.E_LAUNCHED) { airHits = 0; airHitMs = -1; slammed = false; }
             if (e.Action != ActionId.H_DODGE) return;
             var view = fight.Get(id);
             var way = Quaternion.AngleAxis(-view.FacingDeg, Vector3.up) * (e.Point - view.Position);
@@ -76,19 +84,38 @@ namespace NprLab.Combat
         void OnHit(CombatEvent e)
         {
             if (e.Target != id) return;
-            var now = fight.Get(id).Action;                                    // this event comes before the reaction restarts
+            var view = fight.Get(id);
+            var now = view.Action;                                             // this event comes before the reaction restarts
+            if (now == ActionId.E_LAUNCHED)
+            {
+                slammed |= e.Action == ActionId.H_SLAM && e.Hit == 1;
+                if (view.ActionMs > FighterPoses.Launched[2].At) { airHits++; airHitMs = view.ActionMs; started++; }
+                blow = -1f; return;
+            }
+            if (id == FighterId.Enemy && IsBlow(e)) { blow = 0f; blowPace = e.Action == ActionId.H_LIGHT_4 ? 1f : 1.2f; blows++; sunk = 0f; return; }
+            if (blow >= 0f && blow < FighterPoses.Blow[1].At + 200f && e.Hit > 1) return;       // the shock wave of the blow that is already throwing him
+            sunk = blow >= 0f ? Mathf.Max(0f, 0.80f - rig.HipsHeight) : 0f;
+            blow = -1f;
             bool reeling = now == ActionId.E_HIT || now == ActionId.H_HIT_LIGHT || now == ActionId.H_HIT_HEAVY;
             jolts = e.Hit > 1 && reeling ? jolts + 1 : 0;
             bool light = e.Action >= ActionId.H_LIGHT_1 && e.Action <= ActionId.H_LIGHT_4;
             recoil = light ? FighterPoses.Of(e.Action).Recoil : FighterPoses.HeroineRecoil;
-            recoilTurn = light ? FighterPoses.Of(e.Action).RecoilTurn : 0f;
+            recoilTurn = light ? FighterPoses.Of(e.Action).RecoilTurn : id == FighterId.Enemy ? (e.Hit & 1) == 0 ? -30f : 30f : 0f;
         }
+
+        static bool IsBlow(in CombatEvent e) => e.Hit == 1 && (e.Action == ActionId.H_LIGHT_4 || e.Action == ActionId.H_HEAVY || e.Action == ActionId.H_SLAM) || e.Action == ActionId.H_ULT && e.Hit == 6;
 
         public void Present(float dt)
         {
             var v = fight.Get(id);
+            if (blow >= 0f)
+            {
+                if (blow < FighterPoses.BlowEnd && (v.Action == ActionId.E_HIT || v.Action == ActionId.E_IDLE)) { ShowBlow(v.InHitstop ? 0f : dt * 1000f / blowPace); return; }
+                blow = -1f; started++;
+            }
             switch (v.Action)
             {
+                case ActionId.E_LAUNCHED: ShowLaunched(v.ActionMs); break;
                 case ActionId.H_LIGHT_1: case ActionId.H_LIGHT_2: case ActionId.H_LIGHT_3: case ActionId.H_LIGHT_4: ShowStrike(v); break;
                 case ActionId.H_DODGE: ShowDodge(v.ActionMs); break;
                 case ActionId.H_HIT_LIGHT: case ActionId.H_HIT_HEAVY: case ActionId.E_HIT: ShowRecoil(v.ActionMs); break;
@@ -177,7 +204,7 @@ namespace NprLab.Combat
             while (drawing > 0 && ms < set[drawing].At) drawing--;
             if (!IsNew(drawing)) return;
             ref readonly var s = ref set[drawing];
-            float back = s.Back * recoil, step = s.StepBack * recoil, turn = s.Turn * recoilTurn, drop = s.Drop * recoil;
+            float back = s.Back * recoil, step = s.StepBack * recoil, turn = s.Turn * recoilTurn, drop = s.Drop * recoil + sunk * (1f - drawing / (float)set.Length);
             if (jolts > 0 && drawing < 3)                                      // whole while held, half on the first drawing of the recovery
             {
                 ref readonly var jolt = ref FighterPoses.Jolt;
@@ -196,6 +223,36 @@ namespace NprLab.Combat
             });
         }
 
+        void ShowBlow(float step)
+        {
+            var set = FighterPoses.Blow;
+            int drawing = set.Length - 1;
+            while (drawing > 0 && blow < set[drawing].At) drawing--;
+            if (IsNew(blows * 1000 + drawing, true)) Draw(idleClip, set[drawing]);
+            blow += step;
+        }
+
+        void ShowLaunched(int ms)
+        {
+            bool folded = airHitMs >= 0 && ms < airHitMs + FighterPoses.JoltMs;
+            if (ms >= getUpMs) Pick(FighterPoses.GetUp, ms - getUpMs, 400, slammed ? -1 : 1);
+            else if (folded) { if (IsNew(300 + airHits)) Draw(idleClip, FighterPoses.AirHit[airHits % FighterPoses.AirHit.Length]); }
+            else if (ms >= dropMs) Pick(FighterPoses.Dropping, ms - dropMs, 200, -1);
+            else if (ms < FighterPoses.Launched[2].At + FighterPoses.FloatMs) Pick(FighterPoses.Launched, ms, 0, -1);
+            else
+            {
+                int drawing = (int)((ms - FighterPoses.Launched[2].At) / FighterPoses.FloatMs);
+                if (IsNew(100 + drawing)) Draw(idleClip, FighterPoses.Afloat[drawing % FighterPoses.Afloat.Length]);
+            }
+        }
+
+        void Pick(Drawing[] set, float ms, int family, int skip)
+        {
+            int drawing = set.Length - 1;
+            while (drawing > 0 && (ms < set[drawing].At || drawing == skip)) drawing--;
+            if (IsNew(family + drawing)) Draw(idleClip, set[drawing]);
+        }
+
         void ShowDeath(int ms)
         {
             var set = FighterPoses.Death;
@@ -208,9 +265,10 @@ namespace NprLab.Combat
 
         static int OnTwos(int ms) => (int)(ms * FighterPoses.DrawingsPerSecond / 1000f);
 
-        bool IsNew(int drawing)
+        /// <summary>acrossActions: the same drawing goes on although the action under it changed.</summary>
+        bool IsNew(int drawing, bool acrossActions = false)
         {
-            if (started == shownStart && drawing == shownDrawing) return false;
+            if ((acrossActions || started == shownStart) && drawing == shownDrawing) return false;
             shownStart = started; shownDrawing = drawing; DrawingCount++; ShowsContact = false;
             return true;
         }

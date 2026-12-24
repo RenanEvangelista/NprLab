@@ -63,7 +63,7 @@ namespace NprLab.Combat
                 {
                     step += dt / StepSeconds;
                     float u = Mathf.Clamp01(step);
-                    off = stepFrom * (1f - u * u * (3f - 2f * u)); lift = Mathf.Sin(u * Mathf.PI) * StepHeight;
+                    off = stepFrom * (1f - u * u * (3f - 2f * u)); lift = Mathf.Max(0f, floor + restHeight - at.y) + Mathf.Sin(u * Mathf.PI) * StepHeight;
                     if (step >= 1f) { step = -1f; locked = at; off = Vector3.zero; }
                 }
             }

@@ -17,6 +17,9 @@ namespace NprLab.Combat
         public Vector3 Hand, Blade;
         /// <summary>x, z, toe direction (degrees to the right), heel lift (degrees).</summary>
         public Vector4 FootL, FootR;
+        /// <summary>Both feet off the floor: the ankles go to AirL and AirR instead.</summary>
+        public bool Loose;
+        public Vector3 AirL, AirR;
         /// <summary>Seconds of the base clip. It drives fingers, scarf and coat, and the drawn arc reads it.</summary>
         public float Clip;
         /// <summary>One-handed drawings leave the left hand at Free.</summary>
@@ -177,6 +180,65 @@ namespace NprLab.Combat
         /// the recovery (index 2 on) only starts after the last one. Degrees and metres, not multiplied by the strength.
         /// </summary>
         public static readonly RecoilDrawing Jolt = new RecoilDrawing { Back = 6f, Turn = 7f, Drop = .045f, StepBack = .07f };
+
+        // ---- the big blows: he is crushed, thrown off his feet, lands skidding on one knee and stands up again ----
+
+        /// <summary>The first drawing is held through the hitstop. It outlives E_HIT: the rest plays while he is idle again, until BlowEnd.</summary>
+        public static readonly Drawing[] Blow =
+        {
+            new Drawing { At = 0f, Hips = V(0, .64f, -.06f), HipsTurn = V(26, 6, 0), ChestTurn = V(42, 8, 6), OneHand = true, Hand = V(.72f, .92f, -.05f), Blade = V(.85f, -.35f, -.20f), Free = V(-.68f, 1.00f, -.10f), FootL = F(-.26f, .22f, -20), FootR = F(.28f, -.26f, 45, 25), Clip = NoArc, Nod = 25f },
+            new Drawing { At = 15f, Hips = V(0, .76f, -.26f), HipsTurn = V(-36, 0, 4), ChestTurn = V(-26, 6, 4), OneHand = true, Hand = V(.50f, 1.12f, .42f), Blade = V(.60f, .30f, .70f), Free = V(-.50f, 1.18f, .46f), Loose = true, AirL = V(-.18f, .34f, .46f), AirR = V(.20f, .20f, .36f), Clip = NoArc, Nod = 24f },
+            new Drawing { At = 105f, Hips = V(0, .62f, -.44f), HipsTurn = V(-46, 0, 6), ChestTurn = V(-20, 8, 6), OneHand = true, Hand = V(.62f, 1.22f, .02f), Blade = V(.70f, .65f, .20f), Free = V(-.62f, 1.28f, .05f), Loose = true, AirL = V(-.20f, .40f, .26f), AirR = V(.22f, .11f, .10f), Clip = NoArc, Nod = 10f },
+            new Drawing { At = 200f, Hips = V(0, .46f, -.40f), HipsTurn = V(14, 14, 0), ChestTurn = V(34, 4, 0), OneHand = true, Hand = V(.66f, .52f, -.38f), Blade = V(.70f, -.30f, -.60f), Free = V(-.40f, .07f, .06f), FootL = F(-.24f, -.02f, -20), FootR = F(.26f, -.78f, 35, 55), Clip = NoArc, Nod = 8f },
+            new Drawing { At = 300f, Hips = V(0, .40f, -.36f), HipsTurn = V(18, 14, 0), ChestTurn = V(38, 4, 0), OneHand = true, Hand = V(.64f, .42f, -.30f), Blade = V(.72f, -.25f, -.62f), Free = V(-.38f, .06f, .10f), FootL = F(-.24f, .02f, -20), FootR = F(.26f, -.74f, 35, 60), Clip = NoArc, Nod = 14f },
+            new Drawing { At = 480f, Hips = V(0, .43f, -.34f), HipsTurn = V(14, 16, 0), ChestTurn = V(28, 6, 0), OneHand = true, Hand = V(.62f, .48f, -.26f), Blade = V(.72f, -.20f, -.62f), Free = V(-.36f, .10f, .12f), FootL = F(-.24f, .02f, -20), FootR = F(.26f, -.74f, 35, 60), Clip = NoArc, Nod = -18f },
+            new Drawing { At = 640f, Hips = V(0, .66f, -.22f), HipsTurn = V(18, 20, 0), ChestTurn = V(24, 8, 0), OneHand = true, Hand = V(.56f, .78f, -.05f), Blade = V(.60f, .15f, -.30f), Free = V(-.34f, .62f, .16f), FootL = F(-.22f, .12f, -12), FootR = F(.24f, -.58f, 42, 35), Clip = NoArc, Nod = -14f },
+            new Drawing { At = 750f, Hips = V(0, .84f, -.10f), HipsTurn = V(8, 24, 0), ChestTurn = V(12, 10, 0), OneHand = true, Hand = V(.38f, 1.00f, .16f), Blade = V(.30f, .62f, .40f), Free = V(-.33f, .96f, .22f), FootL = F(-.18f, .24f, -6), FootR = F(.21f, -.36f, 48, 8), Clip = NoArc, Nod = -4f },
+        };
+        public const float BlowEnd = 840f;
+
+        // ---- launched: his height comes from FightSim, the drawings only turn him around his hips ----
+
+        public static readonly Drawing[] Launched =
+        {
+            new Drawing { At = 0f, Hips = V(0, 1.00f, -.05f), HipsTurn = V(-18, 0, 0), ChestTurn = V(-34, 8, 0), OneHand = true, Hand = V(.62f, 1.00f, -.15f), Blade = V(.80f, -.30f, -.30f), Free = V(-.60f, 1.05f, -.10f), Loose = true, AirL = V(-.16f, .20f, .10f), AirR = V(.18f, .13f, -.20f), Clip = NoArc, Nod = -28f },
+            new Drawing { At = 90f, Hips = V(0, 1.02f, 0f), HipsTurn = V(-46, 0, 6), ChestTurn = V(-34, 10, 6), OneHand = true, Hand = V(.60f, .75f, -.42f), Blade = V(.55f, -.70f, -.20f), Free = V(-.58f, .80f, -.42f), Loose = true, AirL = V(-.16f, .48f, .42f), AirR = V(.20f, .24f, .22f), Clip = NoArc, Nod = -14f },
+            new Drawing { At = 200f, Hips = V(0, 1.02f, .04f), HipsTurn = V(-76, 0, 8), ChestTurn = V(-22, 12, 6), OneHand = true, Hand = V(.54f, .66f, -.66f), Blade = V(.45f, -.80f, -.10f), Free = V(-.52f, .62f, -.62f), Loose = true, AirL = V(-.15f, .98f, .74f), AirR = V(.18f, .68f, .62f), Clip = NoArc, Nod = -10f },
+        };
+
+        /// <summary>One after the other while he hangs, FloatMs each.</summary>
+        public static readonly Drawing[] Afloat =
+        {
+            new Drawing { Hips = V(0, 1.00f, .04f), HipsTurn = V(-82, 0, 4), ChestTurn = V(-18, 6, 4), OneHand = true, Hand = V(.56f, .62f, -.62f), Blade = V(.40f, -.85f, 0), Free = V(-.54f, .58f, -.66f), Loose = true, AirL = V(-.17f, .88f, .76f), AirR = V(.19f, .60f, .58f), Clip = NoArc, Nod = -14f },
+            new Drawing { Hips = V(0, 1.03f, .03f), HipsTurn = V(-86, 0, -2), ChestTurn = V(-14, -4, -2), OneHand = true, Hand = V(.60f, .68f, -.56f), Blade = V(.48f, -.80f, .08f), Free = V(-.56f, .66f, -.58f), Loose = true, AirL = V(-.18f, .80f, .72f), AirR = V(.20f, .70f, .66f), Clip = NoArc, Nod = -18f },
+            new Drawing { Hips = V(0, 1.02f, .02f), HipsTurn = V(-90, 0, -7), ChestTurn = V(-18, -10, -5), OneHand = true, Hand = V(.62f, .64f, -.60f), Blade = V(.52f, -.78f, 0), Free = V(-.52f, .72f, -.62f), Loose = true, AirL = V(-.16f, .66f, .62f), AirR = V(.18f, .84f, .74f), Clip = NoArc, Nod = -12f },
+        };
+        public const float FloatMs = 170f, JoltMs = 85f;
+
+        /// <summary>A hit up there folds him around the blade. They alternate.</summary>
+        public static readonly Drawing[] AirHit =
+        {
+            new Drawing { Hips = V(0, 1.02f, -.16f), HipsTurn = V(-52, 0, 14), ChestTurn = V(58, 22, 8), OneHand = true, Hand = V(.46f, 1.20f, .46f), Blade = V(.55f, .20f, .75f), Free = V(-.44f, 1.12f, .50f), Loose = true, AirL = V(-.16f, 1.18f, .52f), AirR = V(.20f, .98f, .58f), Clip = NoArc, Nod = 22f },
+            new Drawing { Hips = V(0, 1.00f, -.18f), HipsTurn = V(-58, 0, -16), ChestTurn = V(50, -26, -8), OneHand = true, Hand = V(.50f, 1.06f, .48f), Blade = V(.65f, -.10f, .70f), Free = V(-.40f, 1.24f, .42f), Loose = true, AirL = V(-.20f, .94f, .56f), AirR = V(.18f, 1.16f, .50f), Clip = NoArc, Nod = 18f },
+        };
+
+        /// <summary>Falling, at ms since the drop began: the limbs stay behind, above him.</summary>
+        public static readonly Drawing[] Dropping =
+        {
+            new Drawing { At = 0f, Hips = V(0, .92f, 0f), HipsTurn = V(-88, 0, 0), ChestTurn = V(-8, 0, 0), OneHand = true, Hand = V(.56f, 1.20f, -.55f), Blade = V(.45f, .75f, .10f), Free = V(-.54f, 1.24f, -.50f), Loose = true, AirL = V(-.18f, 1.18f, .60f), AirR = V(.20f, 1.02f, .66f), Clip = NoArc, Nod = 12f },
+            new Drawing { At = 120f, Hips = V(0, .66f, 0f), HipsTurn = V(-90, 0, 2), ChestTurn = V(2, 0, 0), OneHand = true, Hand = V(.54f, 1.10f, -.52f), Blade = V(.35f, .85f, .10f), Free = V(-.52f, 1.14f, -.46f), Loose = true, AirL = V(-.18f, 1.08f, .52f), AirR = V(.20f, .92f, .60f), Clip = NoArc, Nod = 18f },
+            new Drawing { At = 215f, Hips = V(0, .34f, 0f), HipsTurn = V(-90, 0, 0), ChestTurn = V(8, 0, 0), OneHand = true, Hand = V(.56f, .84f, -.50f), Blade = V(.35f, .85f, .05f), Free = V(-.54f, .88f, -.45f), Loose = true, AirL = V(-.20f, .84f, .50f), AirR = V(.22f, .68f, .58f), Clip = NoArc, Nod = 20f },
+        };
+
+        /// <summary>On the floor and up again, at ms since he landed. The slam holds the first drawing through its hitstop and bounces him; a plain landing skips the bounce, index 1.</summary>
+        public static readonly Drawing[] GetUp =
+        {
+            new Drawing { At = 0f, Hips = V(0, .12f, 0f), HipsTurn = V(-88, 0, 0), ChestTurn = V(6, 0, 0), OneHand = true, Hand = V(.72f, .40f, -.52f), Blade = V(.90f, .25f, -.10f), Free = V(-.70f, .46f, -.46f), Loose = true, AirL = V(-.26f, .56f, .52f), AirR = V(.28f, .42f, .62f), Clip = NoArc, Nod = 14f },
+            new Drawing { At = 45f, Hips = V(0, .40f, -.10f), HipsTurn = V(-72, 0, 4), ChestTurn = V(-34, 0, 4), OneHand = true, Hand = V(.66f, .22f, -.66f), Blade = V(.92f, -.10f, .10f), Free = V(-.64f, .24f, -.60f), Loose = true, AirL = V(-.24f, .20f, .56f), AirR = V(.26f, .14f, .48f), Clip = NoArc, Nod = -16f },
+            new Drawing { At = 135f, Hips = V(0, .14f, -.14f), HipsTurn = V(-86, 0, 4), ChestTurn = V(-2, 0, 0), OneHand = true, Hand = V(.66f, .14f, -.52f), Blade = V(.98f, -.03f, .20f), Free = V(-.62f, .10f, -.44f), FootL = F(-.26f, .62f, -30, -20), FootR = F(.24f, .42f, 35), Clip = NoArc },
+            new Drawing { At = 265f, Hips = V(0, .34f, -.16f), HipsTurn = V(-14, 22, 0), ChestTurn = V(50, 6, 0), OneHand = true, Hand = V(.62f, .40f, -.16f), Blade = V(.75f, -.15f, -.50f), Free = V(-.42f, .07f, -.30f), FootL = F(-.22f, .28f, -14), FootR = F(.24f, -.34f, 40, 55), Clip = NoArc, Nod = 6f },
+            new Drawing { At = 380f, Hips = V(0, .62f, -.12f), HipsTurn = V(20, 22, 0), ChestTurn = V(28, 8, 0), OneHand = true, Hand = V(.54f, .76f, 0f), Blade = V(.55f, .20f, -.10f), Free = V(-.34f, .60f, .16f), FootL = F(-.20f, .26f, -10), FootR = F(.22f, -.36f, 44, 30), Clip = NoArc, Nod = -14f },
+        };
 
         /// <summary>What an attack of the enemy does to her, while his strikes have no drawings of their own.</summary>
         public const float HeroineRecoil = 1.2f;

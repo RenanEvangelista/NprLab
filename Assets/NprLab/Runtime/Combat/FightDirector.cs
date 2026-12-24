@@ -14,6 +14,7 @@ namespace NprLab.Combat
         [Tooltip("IFightPresenter components, in order: animators, camera, HUD.")] public MonoBehaviour[] presenters = Array.Empty<MonoBehaviour>();
         public int seed = 1;
         [Tooltip("The enemy only stands there and takes hits; the fight never ends. Turn off for the real fight.")] public bool practiceTarget = true;
+        [Tooltip("Version 7: cyclone, comet and ultimate wait for their clips. Turn off to have the whole kit back, HUD included.")] public bool shortKit = true;
 
         long emptySinceMs = -1;
 
@@ -30,7 +31,7 @@ namespace NprLab.Combat
         void Awake()
         {
             var data = FightData.FromJson(fightJson.text);
-            Sim = new FightSim(data, new TargetBrain(data), seed) { EnemyCanDie = !practiceTarget };      // the real fight plugs EnemyBrain here
+            Sim = new FightSim(data, new TargetBrain(data), seed) { EnemyCanDie = !practiceTarget, ShortKit = shortKit };      // the real fight plugs EnemyBrain here
             heroineFloor = heroineBody.position.y; enemyFloor = enemyBody.position.y;
         }
 

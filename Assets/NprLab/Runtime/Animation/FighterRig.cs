@@ -27,7 +27,7 @@ namespace NprLab.Combat
         readonly Vector3[] homePosition;
         readonly Quaternion[] homeRotation;
         Limb armL, armR, legL, legR;
-        readonly Quaternion pelvisFix, chestFix, headFix, footFixL, footFixR, handFixR, handFixL;
+        readonly Quaternion pelvisFix, chestFix, headFix, footFixL, footFixR, handFixR, handFixL, looseFootL, looseFootR;
 
         public FighterRig(Transform model)
         {
@@ -53,7 +53,11 @@ namespace NprLab.Combat
             Calibrate(ref legL, Flat(At(Bone("ball_l")) - At(legL.End))); Calibrate(ref legR, Flat(At(Bone("ball_r")) - At(legR.End)));
             handFixR = Quaternion.Inverse(Turned(armR.Lower)) * Turned(armR.End);
             handFixL = Quaternion.Inverse(Turned(armL.Lower)) * Turned(armL.End);
+            looseFootL = Quaternion.Inverse(Turned(legL.Lower)) * Turned(legL.End); looseFootR = Quaternion.Inverse(Turned(legR.Lower)) * Turned(legR.End);
         }
+
+        /// <summary>Of the drawing on screen, over the floor he stands on.</summary>
+        public float HipsHeight => At(pelvis).y;
 
         /// <summary>Call before the base clip is evaluated: bones the clip does not key go back to a known place.</summary>
         public void Reset()
@@ -79,7 +83,8 @@ namespace NprLab.Combat
             neck.rotation = Quaternion.Slerp(Quaternion.identity, gaze * Quaternion.Inverse(head.rotation), 0.5f) * neck.rotation;
             head.rotation = gaze;
 
-            Plant(legL, d.FootL, footFixL); Plant(legR, d.FootR, footFixR);
+            if (d.Loose) { Dangle(legL, d.AirL, hips, looseFootL); Dangle(legR, d.AirR, hips, looseFootR); }
+            else { Plant(legL, d.FootL, footFixL); Plant(legR, d.FootR, footFixR); }
             Hold(d, body);
         }
 
@@ -166,6 +171,13 @@ namespace NprLab.Combat
             var ankle = new Vector3(foot.x, AnkleHeight + Mathf.Sin(heel) * FootLength, foot.y) + toe * new Vector3(0f, 0f, (1f - Mathf.Cos(heel)) * FootLength);
             Reach(leg, ToWorld(ankle), toe * Vector3.forward);
             leg.End.rotation = space.rotation * toe * Quaternion.AngleAxis(lift * Mathf.Rad2Deg, Vector3.right) * fix;
+        }
+
+        /// <summary>A foot off the floor: the ankle goes there, the knee to the front of the hips, and the foot hangs from the shin.</summary>
+        void Dangle(in Limb leg, Vector3 ankle, Quaternion hips, Quaternion fix)
+        {
+            Reach(leg, ToWorld(ankle), hips * new Vector3(0f, 0.15f, 1f));
+            leg.End.rotation = leg.Lower.rotation * fix;
         }
 
         Quaternion FootFix(Transform foot, Transform ball)

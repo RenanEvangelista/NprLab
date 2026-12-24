@@ -8,12 +8,25 @@ namespace NprLab.Combat
         public float Width;
         /// <summary>How far the outer edge runs past the tip of the blade.</summary>
         public float Beyond;
-        /// <summary>Milliseconds of the action before which the blade only winds up: no trail.</summary>
-        public int StartsMs;
+        /// <summary>Milliseconds of the action before which the blade only winds up, and after which it only comes back: no trail starts there.</summary>
+        public int StartsMs, UntilMs = int.MaxValue;
         /// <summary>The axis the cut turns around, in her space: x right, y up, z towards the opponent. Settles which way round a half turn in one frame went.</summary>
         public Vector3 Turns;
         /// <summary>Longest piece of the path on screen. In a spin the tail keeps running after the head.</summary>
         public float Sweep = 230f;
+        /// <summary>The whole body comes down with the blade, in two or three frames. The drawing then follows the metres of the fall as much as the turn of the blade.</summary>
+        public bool Falls;
+        /// <summary>How fast the width grows from the tail: lower gives a tail with more body.</summary>
+        public float Tail = 0.42f;
+        /// <summary>Torn like lightning: share of the width that each tooth takes from the inner edges.</summary>
+        public float Teeth;
+        /// <summary>Metres to go back in the depth test, so both bodies stand in front of the trail. Not close to the floor, which would swallow it.</summary>
+        public float Behind;
+        /// <summary>Seconds the whole trail stays after the cut.</summary>
+        public float Stays = VfxStyles.TrailStays;
+        /// <summary>For a blow against the floor: what the floor shows at MissMs of the action when nobody was hit.</summary>
+        public HitStyle Miss;
+        public int MissMs;
         public Band[] Bands;
     }
 
@@ -35,10 +48,11 @@ namespace NprLab.Combat
     public sealed class BladeTrail
     {
         const int Kept = 64, StepsPerCut = 72;
-        const float StepDegrees = 5f, WideStep = 100f;
+        const float StepDegrees = 5f, WideStep = 100f, FallStep = 0.15f;
 
         readonly Vector3[] grip = new Vector3[Kept], way = new Vector3[Kept];
         readonly float[] seconds = new float[Kept];
+        bool falls;
         int newest = -1;                                 // goes up for ever; the place in the arrays is newest % Kept
         int first, last;
         Vector3 turns;                                   // of the style, in world space
@@ -53,24 +67,32 @@ namespace NprLab.Combat
 
         /// <summary>From the right grip to the tip.</summary>
         public float Length { get; private set; }
-        /// <summary>Metres per second of the tip in the last frame.</summary>
+        /// <summary>Metres per second of the tip in the last frame. Her dash along the floor does not count, her fall does.</summary>
         public float Speed { get; private set; }
 
-        public void Forget() { newest = -1; Speed = 0f; Count = 0; }
+        public void Forget() { newest = first = last = -1; Speed = 0f; Count = 0; }
 
-        public void Note(Vector3 grip, Vector3 tip, float dt)
+        /// <summary>dash: how far her body moved along the floor since the last call.</summary>
+        public void Note(Vector3 grip, Vector3 tip, Vector3 dash, float dt)
         {
             if (dt <= 0f) return;
             Length = (tip - grip).magnitude;
             var d = (tip - grip) / Mathf.Max(Length, 1e-4f);
-            Speed = newest < 0 ? 0f : (tip - this.grip[newest % Kept] - way[newest % Kept] * Length).magnitude / dt;
+            Speed = newest < 0 ? 0f : (tip - dash - this.grip[newest % Kept] - way[newest % Kept] * Length).magnitude / dt;
             float now = newest < 0 ? 0f : seconds[newest % Kept] + dt;
             newest++;
             this.grip[newest % Kept] = grip; way[newest % Kept] = d; seconds[newest % Kept] = now;
         }
 
-        /// <summary>The cut starts at the place before this one: that is where the blade left from.</summary>
-        public void Begin(Vector3 around) { turns = around; first = Mathf.Max(newest - 1, 0); last = newest; facing = 0f; }
+        /// <summary>
+        /// The cut starts at the place before this one: that is where the blade left from. A fall has so few frames that the slow one before it counts too,
+        /// so its trail always comes from the top.
+        /// </summary>
+        public void Begin(Vector3 around, bool falls)
+        {
+            turns = around.normalized; this.falls = falls; first = Mathf.Max(newest - 1, 0); last = newest; facing = 0f;
+            for (int back = 0; falls && back < 2 && first > 0 && Has(first - 1) && Travel(first - 1) > FallStep; back++) first--;
+        }
         public void Grow() { last = newest; first = Mathf.Max(first, newest - Kept + 3); }
 
         /// <summary>Where the blade pointed this long ago, but never half a turn away: past that an arc would be drawn on the other side.</summary>
@@ -96,12 +118,12 @@ namespace NprLab.Combat
             if (newest < 1 || last <= first) return;
             float whole = 0f;
             int from = last;
-            while (from > first && whole < sweep) { from--; whole += Step(from, out _); }
+            while (from > first && whole < sweep) { from--; whole += Weight(from); }
             if (whole < 1f) return;
             float skip = Mathf.Max(whole - sweep, 0f) + Mathf.Min(whole, sweep) * drop, left = whole - skip, step = Mathf.Max(StepDegrees, left / (StepsPerCut - 2 - (last - from))), gone = 0f;
             for (int i = from; i < last; i++)
             {
-                float turn = Step(i, out _);
+                float turn = Weight(i);
                 int parts = Mathf.Max(1, Mathf.CeilToInt(turn / step));
                 for (int k = i == from ? 0 : 1; k <= parts; k++)
                 {
@@ -127,6 +149,18 @@ namespace NprLab.Combat
         }
 
         bool Has(int i) => i >= 0 && i <= newest && i > newest - Kept;
+
+        /// <summary>Metres of the tip from this frame to the next.</summary>
+        float Travel(int i) => (grip[(i + 1) % Kept] + way[(i + 1) % Kept] * Length - grip[i % Kept] - way[i % Kept] * Length).magnitude;
+
+        /// <summary>How much of the drawing a step takes: its degrees, and in a fall also the metres of the hand, as the same length on the edge.</summary>
+        float Weight(int i)
+        {
+            float turn = Step(i, out _);
+            if (!falls) return turn;
+            float fall = (grip[(i + 1) % Kept] - grip[i % Kept]).magnitude / Mathf.Max(Length, 0.1f) * Mathf.Rad2Deg;
+            return Mathf.Sqrt(turn * turn + fall * fall);
+        }
 
         Vector3 GripAt(int i, float t)
         {
@@ -155,7 +189,7 @@ namespace NprLab.Combat
             Vector3 a = way[i % Kept], b = way[(i + 1) % Kept];
             float turn = Vector3.Angle(a, b);
             axis = Vector3.Cross(a, b).normalized;
-            if (turn <= WideStep) return turn;
+            if (turn <= WideStep || turn < 170f && Vector3.Dot(axis, turns) > 0.4f) return turn;
             var chord = (b - a).normalized;
             axis = (turns - chord * Vector3.Dot(turns, chord)).normalized;      // the turn around this axis takes a to b exactly
             turn = About(axis, a, b);

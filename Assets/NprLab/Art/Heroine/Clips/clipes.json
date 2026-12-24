@@ -6,11 +6,18 @@
     {"acao": "freada",    "clipe": "FREADA",     "inicio_ms": 0, "saida_ms": -1, "entrada_ms": 100},
     {"acao": "curva_e",   "clipe": "CURVA_E",    "inicio_ms": 0, "saida_ms": -1, "entrada_ms": 80},
     {"acao": "curva_d",   "clipe": "CURVA_D",    "inicio_ms": 0, "saida_ms": -1, "entrada_ms": 80},
-    {"acao": "H_LIGHT_1", "clipe": "COMBO_LEVE", "inicio_ms": 0,    "contato_ms": 200,  "saida_ms": 400,  "entrada_ms": 90},
-    {"acao": "H_LIGHT_2", "clipe": "COMBO_LEVE", "inicio_ms": 400,  "contato_ms": 517,  "saida_ms": 717,  "entrada_ms": 70},
-    {"acao": "H_LIGHT_3", "clipe": "COMBO_LEVE", "inicio_ms": 717,  "contato_ms": 900,  "saida_ms": 1233, "entrada_ms": 70},
-    {"acao": "H_LIGHT_4", "clipe": "COMBO_LEVE", "inicio_ms": 1233, "contato_ms": 1850, "saida_ms": 2350, "entrada_ms": 70},
     {"acao": "H_DODGE",   "clipe": "ESQUIVA",    "inicio_ms": 0, "saida_ms": -1, "entrada_ms": 50},
-    {"acao": "esquiva_recuo", "clipe": "ESQUIVA_RECUO", "inicio_ms": 0, "saida_ms": -1, "entrada_ms": 50}
+    {"acao": "esquiva_recuo", "clipe": "ESQUIVA_RECUO", "inicio_ms": 0, "saida_ms": -1, "entrada_ms": 50},
+    {"acao": "H_LIGHT_1", "clipe": "COMBO_LEVE", "inicio_ms": 0,    "contato_ms": 167,  "saida_ms": 333,  "entrada_ms": 90},
+    {"acao": "H_LIGHT_2", "clipe": "COMBO_LEVE", "inicio_ms": 333,  "contato_ms": 450,  "saida_ms": 617,  "entrada_ms": 70},
+    {"acao": "H_LIGHT_3", "clipe": "COMBO_LEVE", "inicio_ms": 617,  "contato_ms": 783,  "saida_ms": 1050, "entrada_ms": 70, "entradas": [{"de": "H_SLAM", "entrada_ms": 130}]},
+    {"acao": "H_LIGHT_4", "clipe": "COMBO_LEVE", "inicio_ms": 1050, "contato_ms": 1500, "saida_ms": 1950, "entrada_ms": 70},
+    {"acao": "H_HEAVY",   "clipe": "PESADO",     "inicio_ms": 0,    "contato_ms": 317,  "saida_ms": 850,  "entrada_ms": 80},
+    {"acao": "pesado_carga", "clipe": "CARGA",   "inicio_ms": 0,    "saida_ms": -1,     "entrada_ms": 100},
+    {"acao": "H_LAUNCH",  "clipe": "LANCADOR",   "inicio_ms": 0,    "contato_ms": 167,  "saida_ms": -1,   "entrada_ms": 90},
+    {"acao": "H_AIR_1",   "clipe": "AEREO_1",    "inicio_ms": 0,    "contato_ms": 117,  "saida_ms": -1,   "entrada_ms": 50},
+    {"acao": "H_AIR_2",   "clipe": "AEREO_2",    "inicio_ms": 0,    "contato_ms": 117,  "saida_ms": -1,   "entrada_ms": 50},
+    {"acao": "H_SLAM",    "clipe": "MERGULHO",   "inicio_ms": 0,    "contato_ms": 217,  "saida_ms": -1,   "entrada_ms": 50},
+    {"acao": "queda",     "clipe": "QUEDA",      "inicio_ms": 0,    "saida_ms": -1,     "entrada_ms": 120}
   ]
 }

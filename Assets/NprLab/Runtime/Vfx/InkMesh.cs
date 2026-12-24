@@ -105,7 +105,7 @@ namespace NprLab.Combat
         /// The bands of a style along the path of the blade. The outer edge runs on the real path of the tip; the width lies on the blade and opens
         /// towards the camera only when it would be seen edge on. dry: 0 wet, the blade is cutting; 1 the cut has ended; 2 only the brush marks are left.
         /// </summary>
-        public void Ribbon(BladeTrail path, TrailStyle style, int dry, float pull)
+        public void Ribbon(BladeTrail path, TrailStyle style, int dry, float pull, float floor)
         {
             int n = path.Count, bands = style.Bands.Length;
             if (n < 2 || !Room(n * bands * 2, (n - 1) * bands * 6)) return;
@@ -117,8 +117,10 @@ namespace NprLab.Combat
             int before = 0;
             for (int i = 0; i < n; i++)
             {
-                float s = path.Along[i], w = width * Mathf.Pow(s, 0.42f);
+                float s = path.Along[i], w = width * Mathf.Pow(s, style.Tail);
+                float tooth = style.Teeth * Mathf.Repeat(s * path.Turned / ToothDegrees, 1f);              // slow out, sharp back
                 Vector3 inward = lean - path.Ways[i], edge = path.Grips[i] + path.Ways[i] * reach;
+                float back = pull - style.Behind * Mathf.Clamp01((edge.y - floor - 0.30f) / 0.50f);
                 int now = VertexCount;
                 for (int b = 0; b < bands; b++)
                 {
@@ -127,14 +129,15 @@ namespace NprLab.Combat
                     float tone = Mathf.Clamp01(0.62f * (1f - Mathf.Min(1f, own / 0.40f)) + (dry == 0 ? 0f : dry == 1 ? 0.10f : 0.34f));
                     if (band.Edge && dry < 2) tone = 2f + tone * 0.6f;                    // the shader keeps it in front of her
                     float from = w * band.From, to = w * (band.From + (band.To - band.From) * full);
-                    Add(edge + inward * from, band.Colour, s * 1.3f, from, tone, pull); Add(edge + inward * to, band.Colour, s * 1.3f, to, tone, pull);
+                    if (tooth > 0f) { from *= 1f - tooth * band.From; to *= 1f - tooth * band.To; }           // the outer edge stays a clean arc
+                    Add(edge + inward * from, band.Colour, s * 1.3f, from, tone, back); Add(edge + inward * to, band.Colour, s * 1.3f, to, tone, back);
                 }
                 if (i > 0) for (int v = 0; v < bands * 2; v += 2) Quad(before + v, before + v + 1, now + v + 1, now + v);
                 before = now;
             }
         }
 
-        const float LeastOpen = 0.62f;                                          // 0 is edge on, 1 face on
+        const float LeastOpen = 0.62f, ToothDegrees = 24f;                      // 0 is edge on, 1 face on
 
         // ---- the floor answers ----
 

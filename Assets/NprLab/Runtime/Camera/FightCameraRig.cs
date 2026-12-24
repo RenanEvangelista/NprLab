@@ -17,6 +17,8 @@ namespace NprLab.Combat
         float turnAccel, reframeLeft, reframeGoal, reframeGap, misplaced, heading;       // reframeGoal: where he should be beside her, in degrees
         float side = 1f, shoulder, shoulderSpeed;                      // which side of her he shows on: 1 right, -1 left
         float open, openSpeed, tilt, tiltSpeed, jump, jumpSpeed;      // of the combo: part of the distance, degrees, metres
+        float hipsBefore = -1f, riseTarget, charged;
+        bool plunging;
 
         public FightCameraRig(FightCameraSettings settings)
         {
@@ -46,7 +48,7 @@ namespace NprLab.Combat
             YawDeg = settings.startYaw; PitchDeg = settings.startPitch; Rotation = Turn(YawDeg, PitchDeg);
             turnSpeed = turnWay = turnAccel = misplaced = 0f; sinceMouse = 0f; reframing = false;
             side = 1f; shoulder = settings.shoulder; shoulderSpeed = 0f;
-            open = openSpeed = tilt = tiltSpeed = jump = jumpSpeed = 0f;
+            open = openSpeed = tilt = tiltSpeed = jump = jumpSpeed = riseTarget = charged = 0f; hipsBefore = -1f; plunging = false;
             pivot = pivotTarget = heroine + Vector3.up * settings.pivotHeight; pivotSpeed = Vector3.zero;
             heading = YawDeg; distance = distanceTarget = Free(); distanceSpeed = 0f;
             Place();
@@ -70,9 +72,10 @@ namespace NprLab.Combat
             YawDeg = Mathf.Repeat(YawDeg + look.x * settings.yawPerMouseUnit, 360f);
             PitchDeg = Mathf.Clamp(PitchDeg - look.y * settings.pitchPerMouseUnit, settings.minPitch, settings.maxPitch);
             Side(way.magnitude, phase > 0f, dt);
-            Frame(heroine.Action, hips, phase, dt);
+            Frame(heroine, enemy.y, hips, phase, dt);
             Rotation = Turn(YawDeg, Mathf.Clamp(PitchDeg + tilt, settings.minPitch, settings.maxPitch));
             var target = heroine.Position + Vector3.up * settings.pivotHeight;
+            if (Combo && settings.jumpFraming) target.y -= heroine.Position.y;     // the jump framing owns the height: her hips already carry it
             Damped.Follow(ref pivot.x, ref pivotSpeed.x, pivotTarget.x, target.x, settings.followRate, dt);
             Damped.Follow(ref pivot.z, ref pivotSpeed.z, pivotTarget.z, target.z, settings.followRate, dt);
             Damped.Follow(ref pivot.y, ref pivotSpeed.y, pivotTarget.y, target.y, settings.verticalRate, dt);
@@ -95,19 +98,30 @@ namespace NprLab.Combat
         }
 
         /// <summary>The small moves that go with the strike and the jump. Only targets change with the action; what is seen is one long curve.</summary>
-        void Frame(ActionId action, float hips, float phase, float dt)
+        void Frame(in FighterView heroine, float enemyHeight, float hips, float phase, float dt)
         {
             float near = 0f, lower = 0f, rise = 0f;
             if (Combo && settings.strikeFraming && phase > 0f)
                 for (int i = 0; i < settings.framing.Length; i++)
-                    if (settings.framing[i].action == action)
+                    if (settings.framing[i].action == heroine.Action)
                     {
                         ref readonly var f = ref settings.framing[i];
                         near = phase < 1f ? f.before : f.after; lower = phase < 1f ? f.beforePitch : f.afterPitch;
                     }
-            if (Combo && settings.jumpFraming) rise = Mathf.Max(0f, hips - settings.hipsHeight - settings.hipsIgnore);
+            charged = heroine.Action == ActionId.H_HEAVY && phase < 1f ? charged + (heroine.Charging ? dt : 0f) : 0f;
+            if (Combo && settings.strikeFraming && charged > 0f) near -= settings.chargeClose * Mathf.Clamp01(charged / settings.chargeSeconds);
+
+            if (Combo && settings.jumpFraming) rise = Mathf.Max(Mathf.Max(0f, hips - settings.hipsHeight - settings.hipsIgnore) * (heroine.Airborne ? settings.launchRise : settings.jumpRise), enemyHeight * settings.enemyRise);
+            rise = Mathf.Min(rise, settings.mostRise);
+            // the drop of a blow is three frames: following it would hide it, so the height waits for the contact
+            bool falling = hipsBefore >= 0f && hipsBefore - hips > settings.plungeSpeed * dt;
+            hipsBefore = hips;
+            plunging = phase > 0f && phase < 1f && (plunging || falling && jump > 0.1f);
+            if (plunging) rise = Mathf.Max(rise, riseTarget);
+            riseTarget = rise;
+
             near = Mathf.Clamp(near * settings.comboStrength, -settings.mostOpen, settings.mostOpen);
-            lower *= settings.comboStrength; rise *= settings.jumpRise * settings.comboStrength;
+            lower *= settings.comboStrength; rise *= settings.comboStrength;
             Damped.Follow(ref open, ref openSpeed, near, near, settings.framingRate, dt);
             Damped.Follow(ref tilt, ref tiltSpeed, lower, lower, settings.framingRate, dt);
             Damped.Follow(ref jump, ref jumpSpeed, rise, rise, settings.jumpRate, dt);

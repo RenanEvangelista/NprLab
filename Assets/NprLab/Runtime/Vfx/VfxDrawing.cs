@@ -127,10 +127,19 @@ namespace NprLab.Combat
                     break;
                 }
 
+                case Shape.FloorBolts:                                         // like Bolt, flat, all around
+                    for (int i = 0; i < m.Count; i++)
+                    {
+                        float turn = (i + (InkMesh.Random(seed, i) - 0.5f) * 0.6f) / m.Count * 2f * Mathf.PI, length = m.Size * Mathf.Lerp(0.6f, 1f, InkMesh.Random(seed, i + 40));
+                        var d = new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn));
+                        var start = at + Vector3.up * AboveFloor + d * (length * 0.22f * k);
+                        ink.Bolt(start, at + Vector3.up * AboveFloor + d * (length * (k == 0 ? 0.75f : 1f)), m.Width * (1f - 0.6f * old), length * 0.16f, 5, seed + i * 7 + k * 31, k > 1 ? 0.25f : 0f, true, look, m.Pull);
+                    }
+                    break;
+
                 case Shape.Column:
                     ink.Column(at, m.Size * (1f + 0.12f * k), m.Width * (k == 0 ? 1f : k == 1 ? 0.72f : 0.40f), seed, k == 0 ? 0f : k == 1 ? 0.35f : 0.6f, k < 2 ? 0f : 0.35f, look, m.Pull);
                     break;
-
                 case Shape.Wave:                                               // stands at the full radius on its last drawings
                 {
                     float grown = m.Life > 1 ? Mathf.Min(1f, 0.55f + 0.56f * k / (m.Life - 1f)) : 1f;
@@ -175,24 +184,33 @@ namespace NprLab.Combat
             paint == Paint.Scar ? InkLook.Scar : paint == Paint.Dust ? InkLook.Dust : paint == Paint.Stone ? InkLook.Stone : InkLook.Hot;
 
         /// <summary>
-        /// Electricity around the head of the axe, in its own space: y along the handle. state: 0 under 30 of energy, 1 from 30, 2 at 100.
+        /// Electricity of the axe, in its own space: y along the handle, the head at the origin. ready: the ultimate can be used. charge: 0, or how far H_HEAVY
+        /// has gathered, 1 to ChargeLevels. The two never look alike: a closed ring is a promise, lightning is a blow on its way.
         /// </summary>
-        public static void DrawAxe(InkMesh ink, int state, int drawing)
+        public static void DrawAxe(InkMesh ink, bool ready, int charge, int drawing)
         {
-            if (state <= 0) return;
-            int bolts = state == 1 ? 2 : 5;
+            var view = ink.Eye.normalized;
+            var right = Vector3.Cross(Vector3.up, view).normalized;
+            var up = Vector3.Cross(view, right);
+            if (ready)
+            {
+                // the gap of the ring runs round it, and the star beats with the drawings
+                float gap = drawing * 40f * Mathf.Deg2Rad;
+                ink.Arc(Vector3.zero, right * Mathf.Cos(gap) + up * Mathf.Sin(gap), view, 0.40f, 0.085f, 0f, 330f, 0f, false, InkLook.Cool, 0.12f);
+                if (charge == 0) ink.Burst(Vector3.zero, right, up, (drawing & 1) == 0 ? 0.25f : 0.20f, 4, 5, 0f, 0f, 0f, InkLook.Hot, 0.3f);
+            }
+            if (charge <= 0) return;
+            float grown = charge / (float)VfxStyles.ChargeLevels;
+            int bolts = 1 + charge;
             for (int i = 0; i < bolts; i++)
             {
                 int seed = drawing * 13 + i * 101;
-                float turn = (i + InkMesh.Random(seed, 1)) / bolts * 2f * Mathf.PI, reach = (state == 1 ? 0.30f : 0.48f) * Mathf.Lerp(0.7f, 1f, InkMesh.Random(seed, 2));
-                var d = new Vector3(Mathf.Cos(turn), Mathf.Sin(turn), 0.5f * (InkMesh.Random(seed, 3) - 0.5f));
-                ink.Bolt(d * 0.10f, d * (0.10f + reach), state == 1 ? 0.075f : 0.12f, 0.08f, 3, seed, 0f, false, InkLook.Hot, 0.12f);
+                float turn = (i + 0.8f * InkMesh.Random(seed, 1)) / bolts * 2f * Mathf.PI, reach = Mathf.Lerp(0.22f, 0.72f, grown) * Mathf.Lerp(0.7f, 1f, InkMesh.Random(seed, 2));
+                var d = right * Mathf.Cos(turn) + up * Mathf.Sin(turn) + view * (0.5f * (InkMesh.Random(seed, 3) - 0.5f));
+                ink.Bolt(d * 0.08f, d * (0.08f + reach), Mathf.Lerp(0.07f, 0.17f, grown), 0.10f, 3, seed, 0f, false, InkLook.Hot, 0.12f);
             }
-            if (state < 2) return;
-            // full: a four-pointed star sits on the core and beats with the drawings
-            var view = ink.Eye.normalized;
-            var right = Vector3.Cross(Vector3.up, view).normalized;
-            ink.Burst(Vector3.zero, right, Vector3.Cross(view, right), (drawing & 1) == 0 ? 0.24f : 0.19f, 4, 5, 0f, 0f, 0f, InkLook.Hot, 0.3f);
+            if (charge < 3) return;
+            ink.Burst(Vector3.zero, right, up, Mathf.Lerp(0.10f, 0.30f, grown) * ((drawing & 1) == 0 ? 1f : 0.8f), 7, drawing, 0f, 0f, 0f, InkLook.Hot, 0.3f);
         }
     }
 }

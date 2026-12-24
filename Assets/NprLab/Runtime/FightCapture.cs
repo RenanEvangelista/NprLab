@@ -10,6 +10,7 @@ namespace NprLab.Combat
     /// Without the argument it does nothing. It measures nothing; the FightRunner will.
     /// Every frame of a played sequence, for a video at real speed: NprLabLuta.exe -nprFightVideo folder [-nprImpactOff] [-nprNoFrames] [-nprCombo]
     /// -nprCombo plays the other script: run, combo, dodge, half turn, a combo with him lost from view in the middle, and the dodge through him.
+    /// -nprKit plays the routes of version 7: Base, Martelo, a held heavy, Mergulho, Subida and a launch without the dive. -nprFps 120 records more pictures per second.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class FightCapture : MonoBehaviour
@@ -38,6 +39,7 @@ namespace NprLab.Combat
         public FightVfx vfx;
 
         readonly Script script = new Script();
+        int fps = 60;
         string folder;
 
         void Awake()
@@ -55,7 +57,9 @@ namespace NprLab.Combat
             folder = Path.GetFullPath(args[i + 1]);
             Directory.CreateDirectory(folder);
             Screen.SetResolution(1280, 720, FullScreenMode.Windowed);
-            Time.captureDeltaTime = 1f / 60f; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;      // same pictures, sooner
+            int rate = Array.IndexOf(args, "-nprFps");
+            if (rate >= 0) fps = int.Parse(args[rate + 1]);
+            Time.captureDeltaTime = 1f / fps; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;      // same pictures, sooner
             Application.logMessageReceived += OnLog;
             director.Commands = script;
             StartCoroutine(video ? Video() : hits ? Hits() : model ? Model() : Run());
@@ -221,14 +225,15 @@ namespace NprLab.Combat
             bool other = Array.IndexOf(Environment.GetCommandLineArgs(), "-nprCombo") >= 0;
             var head = Array.Find(director.heroineBody.GetComponentsInChildren<Transform>(), h => h.name.EndsWith("Head", StringComparison.OrdinalIgnoreCase));
             var clips = director.heroineBody.GetComponentInChildren<ClipFighter>();
-            var moves = new System.Text.StringBuilder("frame,action,hit,clip,palm,holdL,holdR,lx,lz,rx,rz,hips,ahead,distance,ly,ry\n");
+            var moves = new System.Text.StringBuilder("frame,action,hit,clip,palm,holdL,holdR,lx,lz,rx,rz,hips,ahead,distance,ly,ry,ms,stop,himAction,himY\n");
+            bool kit = Array.IndexOf(Environment.GetCommandLineArgs(), "-nprKit") >= 0;
             Seen her = new Seen(director.heroineBody), him = new Seen(director.enemyBody);
             yield return Frames(30);
             director.Sim.HitLanded += e => last = e.Action + ":" + e.Hit;
             Vector3 through = Vector3.zero; float inside = 0f, his = 0f, seen = 0f, shown = 0f;
-            for (int f = 0; f < (other ? 1800 : 1140) && stage < Parts.Length; f++)
+            for (int f = 0; f < (kit ? 40 * fps : other ? 1800 : 1140) && stage < (kit ? Kit.Length : Parts.Length); f++)
             {
-                float t = f / 60f;
+                float t = f / (float)fps;
                 Vector3 way = Enemy.Position - Heroine.Position; way.y = 0f;
                 string part = t < 0.8f ? "parada" : t < 1.9f ? "corrida" : t < 5f ? "combo" : t < 5.9f ? "mouse" : t < 9f ? "volta ao inimigo" : t < 9.6f ? "pausa" : t < 12.6f ? "da a volta" : t < 13.6f ? "pausa 2" : t < 14.2f ? "atravessa" : "combo 2";
                 script.Keys = Vector2.zero; script.Next.Move = Vector3.zero;
@@ -241,6 +246,7 @@ namespace NprLab.Combat
                 float turning = part == "mouse" ? Mathf.Sin((t - 5f) / 0.9f * Mathf.PI) : 0f;     // about 85 degrees to the left, while she strikes
                 script.NextLook = new Vector2(-turning, turning * 0.1f);
                 if (other) { part = Parts[stage]; turning = Play(way); }
+                else if (kit) { part = Kit[stage].name; turning = 0f; PlayKit(way); }
                 last = "";
                 yield return new WaitForEndOfFrame();
 
@@ -254,8 +260,8 @@ namespace NprLab.Combat
                 track.Append(string.Format(numbers, "{0},{1},{2},{3},{4:0.000},{5:0.00},{6:0.0000},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000},{11:0.0000},{12:0.00},{13:0.00},{14:0.0},{15:0.000},{16:0.000},{17:0.000},{18:0.000},{19},{20:0.00},{21:0.000},{22:0.000}\n",
                     f, part, Heroine.Action, last, way.magnitude, Mathf.Abs(turning), turn.y, turn.x, turn.z, eye.position.x, eye.position.y, eye.position.z, rig.view.fieldOfView, rig.AssistSpeed, beside, inside, his, seen, shown,
                     rig.Reframing ? 1 : 0, Shader.GetGlobalFloat("_VerseRush"), rig.view.WorldToViewportPoint(head.position).x, rig.view.WorldToViewportPoint(head.position).y));
-                if (clips != null) moves.Append(string.Format(numbers, "{0},{1},{2},{3:0.0000},{4:0.0000},{5},{6},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000},{11:0.000},{12:0.000},{13:0.000},{14:0.000},{15:0.000}\n",
-                    f, Heroine.Action, last, clips.ClipSeconds, clips.PalmGap, clips.Holds(true) ? 1 : 0, clips.Holds(false) ? 1 : 0, clips.ToeAt(true).x, clips.ToeAt(true).z, clips.ToeAt(false).x, clips.ToeAt(false).z, clips.HipsHeight, clips.Ahead, way.magnitude, clips.ToeAt(true).y, clips.ToeAt(false).y));
+                if (clips != null) moves.Append(string.Format(numbers, "{0},{1},{2},{3:0.0000},{4:0.0000},{5},{6},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000},{11:0.000},{12:0.000},{13:0.000},{14:0.000},{15:0.000},{16},{17},{18},{19:0.000}\n",
+                    f, Heroine.Action, last, clips.ClipSeconds, clips.PalmGap, clips.Holds(true) ? 1 : 0, clips.Holds(false) ? 1 : 0, clips.ToeAt(true).x, clips.ToeAt(true).z, clips.ToeAt(false).x, clips.ToeAt(false).z, clips.HipsHeight, clips.Ahead, way.magnitude, clips.ToeAt(true).y, clips.ToeAt(false).y, Heroine.ActionMs, Heroine.InHitstop ? 1 : 0, Enemy.Action, Enemy.Position.y));
                 if (!pictures) continue;
                 var full = ScreenCapture.CaptureScreenshotAsTexture();
                 File.WriteAllBytes(Path.Combine(folder, $"f{recorded++:0000}.jpg"), full.EncodeToJPG(95));
@@ -301,6 +307,56 @@ namespace NprLab.Combat
             since++;
             if (next) { stage++; since = 0; }
             return mouse;
+        }
+
+        // ---- the routes of version 7 ----
+
+        const int EarlyMs = 60;                                        // presses this long before the cancel opens, as a player who knows the route
+        static readonly (string name, ActionId[] route)[] Kit =
+        {
+            ("parada", null), ("aproxima", null),
+            ("Base", new[] { ActionId.H_LIGHT_1, ActionId.H_LIGHT_2, ActionId.H_LIGHT_3, ActionId.H_LIGHT_4 }), ("aproxima", null),
+            ("Martelo", new[] { ActionId.H_LIGHT_1, ActionId.H_LIGHT_2, ActionId.H_LIGHT_3, ActionId.H_LIGHT_4, ActionId.H_HEAVY }), ("aproxima", null),
+            ("Pesado carregado", new[] { ActionId.H_HEAVY }), ("aproxima", null),
+            ("Mergulho", new[] { ActionId.H_LIGHT_1, ActionId.H_LAUNCH, ActionId.H_SLAM }), ("aproxima", null),
+            ("Subida", new[] { ActionId.H_LIGHT_1, ActionId.H_LIGHT_2, ActionId.H_LAUNCH, ActionId.H_AIR_1, ActionId.H_AIR_2, ActionId.H_SLAM, ActionId.H_LIGHT_3, ActionId.H_LIGHT_4 }), ("aproxima", null),
+            ("Queda", new[] { ActionId.H_LAUNCH }), ("fim", null)
+        };
+        int strike; bool pressed;
+
+        void PlayKit(Vector3 way)
+        {
+            script.Keys = Vector2.zero; script.Next = default;
+            var sim = director.Sim;
+            var route = Kit[stage].route;
+            bool next, free = Heroine.Action == ActionId.H_IDLE && !Heroine.Airborne || Heroine.Action == ActionId.H_RUN;
+            if (since == 0) { strike = 0; pressed = false; }
+            if (route == null)
+            {
+                bool launches = stage + 1 < Kit.Length && Kit[stage + 1].route != null && Array.IndexOf(Kit[stage + 1].route, ActionId.H_LAUNCH) >= 0;
+                next = since > fps * (Kit[stage].name == "aproxima" ? 0.9f : 0.7f) && (!launches || sim.CooldownMs(ActionId.H_LAUNCH) == 0);
+                if (Kit[stage].name == "aproxima" && since > fps * 0.5f && way.magnitude > 2.2f) { script.Next.Move = way.normalized; next = false; }
+            }
+            else
+            {
+                if (pressed && Heroine.Action == route[strike]) { strike++; pressed = false; }
+                script.Next.HeavyHeld = Kit[stage].name == "Pesado carregado" && since < fps * 0.65f;
+                if (strike < route.Length && !pressed)
+                {
+                    int wait = sim.CancelInMs(route[strike]);
+                    if (wait >= 0 && wait <= EarlyMs)
+                    {
+                        pressed = true;
+                        var a = route[strike];
+                        script.Next.LaunchDown = a == ActionId.H_LAUNCH;
+                        script.Next.HeavyDown = a == ActionId.H_HEAVY || a == ActionId.H_SLAM;
+                        script.Next.AttackDown = !script.Next.LaunchDown && !script.Next.HeavyDown;
+                    }
+                }
+                next = strike >= route.Length && free;
+            }
+            since++;
+            if (next) { stage++; since = 0; }
         }
 
         /// <summary>What the picture shows of a body: coat and all, without scarf and weapon. The mesh is dense, so its vertices fill a grid of 8 pixel squares.</summary>

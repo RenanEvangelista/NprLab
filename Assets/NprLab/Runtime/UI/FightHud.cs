@@ -16,6 +16,7 @@ namespace NprLab.Combat
             ActionId.H_LIGHT_1, ActionId.H_LIGHT_2, ActionId.H_LIGHT_3, ActionId.H_LIGHT_4, ActionId.H_RUN };
 
         const string Keys = "Clique golpe   ·   Clique direito pesado   ·   E lançador   ·   Q cometa   ·   R ultimate   ·   Espaço esquiva";
+        const string ShortKeys = "Clique golpe   ·   Clique direito pesado (segure para carregar)   ·   E lançador   ·   Espaço esquiva";
         const string HelpKeys = "WASD correr   ·   Mouse câmera   ·   F4 encher energia   ·   F5 reiniciar   ·   Esc cursor   ·   F1 painel   ·   F2 impacto da câmera   ·   F3 efeitos";
         const string Won = "Venceu\n<size=22>F5 para lutar de novo</size>", Lost = "Perdeu\n<size=22>F5 para tentar de novo</size>";
 
@@ -90,7 +91,7 @@ namespace NprLab.Combat
         void OnRefused(CombatEvent e)
         {
             if (e.Action == launch.Action) launch.SinceRefused = 0f;
-            else if (e.Action == comet.Action) comet.SinceRefused = 0f;
+            else if (comet != null && e.Action == comet.Action) comet.SinceRefused = 0f;
             else sinceRefused = 0f;
         }
 
@@ -118,7 +119,7 @@ namespace NprLab.Combat
             enemyBar.Show(enemy.Health / (float)sim.Data.EnemyHealth, EnemyColor);
             energyBar.Show(heroine.Energy / (float)sim.Data.EnergyMax, heroine.Energy >= sim.Data.UltCost ? FullEnergy : LowEnergy);
             Show(energyFlash, sinceRefused < RefusedSeconds);
-            Refresh(launch, dt); Refresh(comet, dt);
+            Refresh(launch, dt); if (comet != null) Refresh(comet, dt);
 
             bool debug = director != null && director.Commands.DebugPanel;
             Show(help, played < HelpSeconds || debug || director != null && director.Commands.ShowKeys);
@@ -200,12 +201,12 @@ namespace NprLab.Combat
             energyFlash = Box(all, "EnergyRefused", left, 18f, 64f, EnergyWidth + 12f, 21f, Refused).gameObject;
             energyBar = Bar(all, "Energy", left, 24f, 70f, EnergyWidth, 9f);
             Box(all, "EnergyMark", left, 24f + EnergyWidth * sim.Data.UltCost / sim.Data.EnergyMax - 2f, 65f, 2f, 19f, Color.white);
-            Label(Box(all, "EnergyKey", left, 24f + EnergyWidth + 8f, 63f, 104f, 23f, Ink), "R ultimate", 13, TextAnchor.MiddleCenter);
+            if (!sim.ShortKit) Label(Box(all, "EnergyKey", left, 24f + EnergyWidth + 8f, 63f, 104f, 23f, Ink), "R ultimate", 13, TextAnchor.MiddleCenter);
 
             launch = MakeSkill(all, ActionId.H_LAUNCH, "E lançador", 24f);
-            comet = MakeSkill(all, ActionId.H_COMET, "Q cometa", 24f + SkillWidth + 12f);
+            if (!sim.ShortKit) comet = MakeSkill(all, ActionId.H_COMET, "Q cometa", 24f + SkillWidth + 12f);
 
-            Label(Box(all, "Keys", bottom, 0f, 6f, 740f, 23f, Ink), Keys, 13, TextAnchor.MiddleCenter);
+            Label(Box(all, "Keys", bottom, 0f, 6f, 740f, 23f, Ink), sim.ShortKit ? ShortKeys : Keys, 13, TextAnchor.MiddleCenter);
             var helpBox = Box(all, "Help", bottom, 0f, 32f, 900f, 23f, Ink);
             Label(helpBox, HelpKeys, 13, TextAnchor.MiddleCenter);
             help = helpBox.gameObject;

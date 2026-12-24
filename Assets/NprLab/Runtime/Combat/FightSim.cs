@@ -55,6 +55,12 @@ namespace NprLab.Combat
         /// <summary>Off for practice: at zero health he keeps taking hits until RefillEnemy.</summary>
         public bool EnemyCanDie { get; set; } = true;
 
+        /// <summary>
+        /// For a version without the clips of H_CYCLONE, H_COMET and H_ULT: those commands do nothing, and Heavy during lights 1 to 3 is H_HEAVY, open when H_CYCLONE would be.
+        /// The rules stay whole; turning it off brings everything back.
+        /// </summary>
+        public bool ShortKit { get; set; }
+
         public void RefillEnemy() { if (enemy.Action != ActionId.E_DEATH) enemy.Health = data.EnemyHealth; }
 
         /// <summary>Practice and tests only.</summary>
@@ -126,9 +132,9 @@ namespace NprLab.Combat
             if (heroine.Done) RememberCombo();       // before an attack given at this very instant
             if (bufferAgeUs > bufferLimitUs) buffered = Command.None;
 
-            var fresh = input.DodgeDown ? Command.Dodge : input.UltDown && Affords(Command.Ult) ? Command.Ult     // the losers are dropped
+            var fresh = input.DodgeDown ? Command.Dodge : input.UltDown && !ShortKit && Affords(Command.Ult) ? Command.Ult     // the losers are dropped
                 : input.HeavyDown && Affords(Command.Heavy) ? Command.Heavy : input.LaunchDown && Affords(Command.Launch) ? Command.Launch
-                : input.CometDown && Affords(Command.Comet) ? Command.Comet : input.AttackDown ? Command.Attack : Command.None;
+                : input.CometDown && !ShortKit && Affords(Command.Comet) ? Command.Comet : input.AttackDown ? Command.Attack : Command.None;
             bool freshOpen = IsOpen(fresh), bufferedOpen = IsOpen(buffered);
             if (freshOpen && (!bufferedOpen || fresh <= buffered))
             {
@@ -161,6 +167,7 @@ namespace NprLab.Combat
         {
             // only a dodge may cut the hitstop, and only the hitstop of her own strike
             if (heroine.HitstopUs > 0 && !(heroine.OwnHitstop && to == ActionId.H_DODGE)) return -1;
+            if (ShortKit && (to == ActionId.H_CYCLONE || to == ActionId.H_COMET || to == ActionId.H_ULT)) return -1;
             // B: H_PARRY and H_COUNTER only inside their windows
             if (to != ActionId.H_DODGE && (IsAirStrike(to) ? !CanStrikeInAir : airborne)) return -1;
             bool done = heroine.Done && heroine.Action != ActionId.H_DEATH;
@@ -169,7 +176,8 @@ namespace NprLab.Combat
                 if (to != NextLight()) return -1;
                 if (KeepsCombo(Origin)) to = ActionId.H_LIGHT_1;               // the remembered strike uses its row
             }
-            long from = data.CancelUs(Origin, to);
+            bool instead = ShortKit && to == ActionId.H_HEAVY && IsLight(Origin) && Origin != ActionId.H_LIGHT_4;
+            long from = data.CancelUs(Origin, instead ? ActionId.H_CYCLONE : to);
             return from < 0 ? -1 : Math.Max(CooldownMs(to), done ? 0 : (int)((Math.Max(0, from - heroine.ActionUs) + 999) / 1000));
         }
 
@@ -186,7 +194,7 @@ namespace NprLab.Combat
                 case Command.Comet: return ActionId.H_COMET;
                 case Command.Heavy:
                     bool inCombo = heroine.Action >= ActionId.H_LIGHT_1 && heroine.Action <= ActionId.H_LIGHT_3 && !heroine.Done;
-                    return CanStrikeInAir ? ActionId.H_SLAM : inCombo ? ActionId.H_CYCLONE : ActionId.H_HEAVY;
+                    return CanStrikeInAir ? ActionId.H_SLAM : inCombo && !ShortKit ? ActionId.H_CYCLONE : ActionId.H_HEAVY;
             }
             if (!CanStrikeInAir) return NextLight();
             return heroine.Action == ActionId.H_LAUNCH ? ActionId.H_AIR_1 : heroine.Action == ActionId.H_AIR_1 ? ActionId.H_AIR_2 : ActionId.H_SLAM;
