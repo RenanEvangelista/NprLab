@@ -172,6 +172,12 @@ namespace NprLab.Combat
             new RecoilDrawing { At = 230f, Back = 4f, Turn = .2f, Drop = .05f, StepBack = .10f, Open = .15f },
         };
 
+        /// <summary>
+        /// An extra hit of the same strike. It adds this to the deepest drawing (index 1), as many times as there were extra hits, and holds it;
+        /// the recovery (index 2 on) only starts after the last one. Degrees and metres, not multiplied by the strength.
+        /// </summary>
+        public static readonly RecoilDrawing Jolt = new RecoilDrawing { Back = 6f, Turn = 7f, Drop = .045f, StepBack = .07f };
+
         /// <summary>What an attack of the enemy does to her, while his strikes have no drawings of their own.</summary>
         public const float HeroineRecoil = 1.2f;
 

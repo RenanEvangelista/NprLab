@@ -23,6 +23,7 @@ namespace NprLab.Combat
         int started, shownStart = -1, shownDrawing = -1;                      // which start of which action is on screen
         Vector3 dodge = Vector3.back;
         float recoil = 1f, recoilTurn;
+        int jolts;                                                            // extra hits of the strike that is throwing the body back
 
         /// <summary>Goes up by one at each new drawing; for tests and captures.</summary>
         public int DrawingCount { get; private set; }
@@ -75,6 +76,9 @@ namespace NprLab.Combat
         void OnHit(CombatEvent e)
         {
             if (e.Target != id) return;
+            var now = fight.Get(id).Action;                                    // this event comes before the reaction restarts
+            bool reeling = now == ActionId.E_HIT || now == ActionId.H_HIT_LIGHT || now == ActionId.H_HIT_HEAVY;
+            jolts = e.Hit > 1 && reeling ? jolts + 1 : 0;
             bool light = e.Action >= ActionId.H_LIGHT_1 && e.Action <= ActionId.H_LIGHT_4;
             recoil = light ? FighterPoses.Of(e.Action).Recoil : FighterPoses.HeroineRecoil;
             recoilTurn = light ? FighterPoses.Of(e.Action).RecoilTurn : 0f;
@@ -168,14 +172,22 @@ namespace NprLab.Combat
         void ShowRecoil(int ms)
         {
             var set = FighterPoses.Recoil;
+            if (jolts > 0) ms += (int)set[1].At;                               // an extra hit goes on from the deepest drawing, never back to the first
             int drawing = set.Length - 1;
             while (drawing > 0 && ms < set[drawing].At) drawing--;
             if (!IsNew(drawing)) return;
             ref readonly var s = ref set[drawing];
-            float back = s.Back * recoil, step = s.StepBack * recoil, turn = s.Turn * recoilTurn;
+            float back = s.Back * recoil, step = s.StepBack * recoil, turn = s.Turn * recoilTurn, drop = s.Drop * recoil;
+            if (jolts > 0 && drawing < 3)                                      // whole while held, half on the first drawing of the recovery
+            {
+                ref readonly var jolt = ref FighterPoses.Jolt;
+                float sum = drawing == 1 ? jolts : jolts * 0.5f;
+                back += sum * jolt.Back; step += sum * jolt.StepBack; drop += sum * jolt.Drop;
+                turn += sum * jolt.Turn * (recoilTurn < 0f ? -1f : 1f);
+            }
             Draw(idleClip, new Drawing
             {
-                Hips = new Vector3(0f, 0.93f - s.Drop * recoil, -step * 0.6f), HipsTurn = new Vector3(-back * 0.35f, turn * 0.4f, -turn * 0.15f),
+                Hips = new Vector3(0f, 0.93f - drop, -step * 0.6f), HipsTurn = new Vector3(-back * 0.35f, turn * 0.4f, -turn * 0.15f),
                 ChestTurn = new Vector3(-back * 0.85f, turn * 0.8f, -turn * 0.3f), Nod = -back * 0.4f,
                 Hand = Vector3.Lerp(new Vector3(0.36f, 1.02f, 0.20f), new Vector3(0.68f, 1.24f, -0.10f - step), s.Open),
                 Blade = Vector3.Lerp(FighterPoses.Guard.Blade, new Vector3(0.90f, 0.25f, 0.10f), s.Open),

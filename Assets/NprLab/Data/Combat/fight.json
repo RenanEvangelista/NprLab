@@ -215,6 +215,11 @@
     {"parametro": "fase2_par_espera", "valor": 300, "unidade": "ms", "regra": "espera entre os dois ataques de um par da fase 2, no lugar da espera_ms do primeiro"},
     {"parametro": "combo_memoria", "valor": 700, "unidade": "ms", "regra": "tempo, no relógio da heroína, em que correr, esquivar ou parar não devolve o combo leve ao golpe 1"},
     {"parametro": "alvo_distancia_inicial", "valor": 4, "unidade": "m", "regra": "distância entre os dois no início da luta, centrados no piso"},
-    {"parametro": "alvo_recarga", "valor": 700, "unidade": "ms", "regra": "tempo com a vida do alvo de treino em 0 até ela encher de novo"}
+    {"parametro": "alvo_recarga", "valor": 700, "unidade": "ms", "regra": "tempo com a vida do alvo de treino em 0 até ela encher de novo"},
+    {"parametro": "buffer_light_4", "valor": 270, "unidade": "ms", "regra": "prazo do buffer só para Ataque dado durante H_LIGHT_4; os demais comandos seguem buffer"},
+    {"parametro": "altura_acerto_max", "valor": 1.0, "unidade": "m", "regra": "maior diferença de altura entre os dois para um golpe acertar, inclusive; vale para todos, menos H_ULT"},
+    {"parametro": "altura_acerto_ult", "valor": 3.0, "unidade": "m", "regra": "o mesmo limite, só para H_ULT; cobre o alvo suspenso"},
+    {"parametro": "slam_descida", "valor": 120, "unidade": "ms", "regra": "parte final da descida de H_SLAM, que termina no chão no contato_ms da linha 1; antes disso ela segura a altura"},
+    {"parametro": "esquiva_ar_descida", "valor": 200, "unidade": "ms", "regra": "tempo de H_DODGE iniciada no ar até tocar o chão, de qualquer altura"}
   ]
 }

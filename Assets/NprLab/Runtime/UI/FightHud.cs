@@ -13,9 +13,9 @@ namespace NprLab.Combat
         [Tooltip("Needed only for the F1 panel.")] public FightDirector director;
 
         readonly GUIContent heroineName = new GUIContent("Heroína"), enemyName = new GUIContent("Inimigo");
-        readonly GUIContent keys = new GUIContent("WASD  correr\nMouse  câmera\nClique  atacar\nEspaço  esquivar\nR  reiniciar\nEsc  soltar o cursor\nF1  painel");
+        readonly GUIContent keys = new GUIContent("WASD  correr\nMouse  câmera\nClique  atacar\nEspaço  esquivar\nR  reiniciar\nEsc  soltar o cursor\nF1  painel\nF2  impacto da câmera");
         readonly GUIContent won = new GUIContent("Venceu\n<size=22>R para lutar de novo</size>"), lost = new GUIContent("Perdeu\n<size=22>R para tentar de novo</size>");
-        readonly GUIContent comboCaption = new GUIContent("golpes"), lastCaption = new GUIContent("último golpe"), totalCaption = new GUIContent("dano do combo");
+        readonly GUIContent comboCaption = new GUIContent("acertos"), lastCaption = new GUIContent("último golpe"), totalCaption = new GUIContent("dano do combo");
         readonly GUIContent comboText = new GUIContent(), lastText = new GUIContent(), totalText = new GUIContent();
         readonly string[] numbers = new string[1000];                        // ready-made, so a hit creates no garbage
         readonly GUIContent panel = new GUIContent();
@@ -25,7 +25,8 @@ namespace NprLab.Combat
         FighterView heroine, enemy;
         GUIStyle label, right, title, big;
         float sinceHit;
-        int combo, comboDamage;
+        int combo, comboDamage, strikeDamage;
+        ActionId strike;
         bool showPanel;
 
         void Awake()
@@ -55,8 +56,10 @@ namespace NprLab.Combat
         {
             if (e.Target == FighterId.Heroine) { combo = 0; return; }
             if (combo == 0) comboDamage = 0;
+            if (e.Hit <= 1 || e.Action != strike) strikeDamage = 0;          // the contacts of one attack add up
+            strike = e.Action; strikeDamage += e.Damage;
             combo++; comboDamage += e.Damage; sinceHit = 0f;
-            comboText.text = Number(combo); lastText.text = Number(e.Damage); totalText.text = Number(comboDamage);
+            comboText.text = Number(combo); lastText.text = Number(strikeDamage); totalText.text = Number(comboDamage);
         }
 
         string Number(int n) => n < numbers.Length ? numbers[n] : n.ToString();
@@ -118,8 +121,8 @@ namespace NprLab.Combat
             Text(new Rect(24f, 40f, bar, 24f), heroineName, label);
             Text(new Rect(width - 24f - bar, 40f, bar, 24f), enemyName, right);
 
-            Fill(new Rect(16f, DesignHeight - 172f, 190f, 156f), Ink);
-            Text(new Rect(26f, DesignHeight - 166f, 180f, 150f), keys, label);
+            Fill(new Rect(16f, DesignHeight - 192f, 200f, 176f), Ink);
+            Text(new Rect(26f, DesignHeight - 186f, 190f, 170f), keys, label);
 
             if (combo > 0)
             {

@@ -15,7 +15,6 @@ namespace NprLab.Combat
         public int seed = 1;
         [Tooltip("The enemy only stands there and takes hits; the fight never ends. Turn off for the real fight.")] public bool practiceTarget = true;
 
-        const long RefillMs = 700;                       // how long the empty bar shows
         long emptySinceMs = -1;
 
         IFightPresenter[] bound;
@@ -64,7 +63,7 @@ namespace NprLab.Combat
         {
             if (Sim.Get(FighterId.Enemy).Health > 0 || Sim.TimeMs < emptySinceMs) emptySinceMs = -1;
             else if (emptySinceMs < 0) emptySinceMs = Sim.TimeMs;
-            else if (Sim.TimeMs - emptySinceMs >= RefillMs) Sim.RefillEnemy();
+            else if (Sim.TimeMs - emptySinceMs >= Sim.Data.TargetRefillMs) Sim.RefillEnemy();
         }
 
         void Place(Transform body, FighterId id, float floor)

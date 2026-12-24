@@ -33,6 +33,7 @@ namespace NprLab.Combat
         public void Hit(in CombatEvent hit, float attackerFacingDeg)
         {
             if (!Enabled) return;
+            if (hit.Hit > 1 && hit.Action >= ActionId.H_LIGHT_1 && hit.Action <= ActionId.H_LIGHT_4) return;      // extra contacts of a light attack: ficha 4b
             var feel = settings.For(hit.Action);
             if (settings.pushLayer) newPushSpeed += FightCameraRig.Turn(attackerFacingDeg) * feel.swing.normalized * Damped.SpeedForPeak(feel.push, settings.pushPeakSeconds);
             if (settings.zoomLayer) newZoomSpeed += Damped.SpeedForPeak(feel.zoom, settings.zoomPeakSeconds);

@@ -9,6 +9,7 @@ namespace NprLab.Combat
 
         public Vector2 Look { get; private set; }
         public bool DebugPanel { get; private set; }
+        public bool CameraImpact { get; private set; } = true;
 
         public FightInput Read(float cameraYawDeg)
         {
@@ -17,6 +18,7 @@ namespace NprLab.Combat
             if (!started) { started = true; Capture(true); }
             if (Input.GetKeyDown(KeyCode.Escape)) Capture(false);
             if (Input.GetKeyDown(KeyCode.F1)) DebugPanel = !DebugPanel;
+            if (Input.GetKeyDown(KeyCode.F2)) CameraImpact = !CameraImpact;
 
             bool click = Input.GetMouseButtonDown(0);
             if (click && !captured) { Capture(true); click = false; }        // this click only takes the cursor back

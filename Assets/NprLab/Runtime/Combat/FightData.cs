@@ -17,8 +17,8 @@ namespace NprLab.Combat
         readonly Dictionary<string, float> system = new Dictionary<string, float>();
 
         public readonly int HeroineHealth, EnemyHealth;
-        public readonly long BufferUs, AimLockUs;
-        public readonly float HeroineSpeed, EnemySpeed, EnemyTurnSpeed, FloorHalfX, FloorHalfZ, FloorCenterZ, StopDistance;
+        public readonly long BufferUs, AimLockUs, ComboMemoryUs, TargetRefillMs;
+        public readonly float HeroineSpeed, EnemySpeed, EnemyTurnSpeed, FloorHalfX, FloorHalfZ, FloorCenterZ, StopDistance, StartDistance;
 
         public static FightData FromJson(string json) => new FightData(JsonUtility.FromJson<FightFile>(json));
 
@@ -33,7 +33,8 @@ namespace NprLab.Combat
             BufferUs = Us(Param("buffer")); AimLockUs = Us(Param("inimigo_giro_trava"));
             HeroineSpeed = Param("velocidade_heroina"); EnemySpeed = Param("velocidade_inimigo"); EnemyTurnSpeed = Param("inimigo_giro_vel");
             FloorHalfX = Param("piso_x") / 2f; FloorHalfZ = Param("piso_z") / 2f; FloorCenterZ = Param("piso_centro_z");
-            StopDistance = Param("parada_distancia");
+            StopDistance = Param("parada_distancia"); StartDistance = Param("alvo_distancia_inicial");
+            ComboMemoryUs = Us(Param("combo_memoria")); TargetRefillMs = (long)Param("alvo_recarga");
 
             float heroineArc = Param("arco_heroina") / 2f, enemyArc = Param("arco_inimigo") / 2f, areaArc = Param("arco_e_area") / 2f;
             foreach (var row in file.heroina)

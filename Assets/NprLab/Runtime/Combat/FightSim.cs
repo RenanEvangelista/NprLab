@@ -12,7 +12,6 @@ namespace NprLab.Combat
     {
         public const long StepUs = 5000;
         const long DecideUs = 100000;                    // contract in Docs/specs/D1-visao.md
-        const float StartDistance = 4f;                  // stage setup, not in the ficha
         const float ImpactHeight = 1.1f;                 // where effects are drawn; no rule reads it
 
         enum Command { None, Attack, Dodge }             // B: Launch, Heavy, Ult
@@ -22,8 +21,9 @@ namespace NprLab.Combat
         readonly Fighter heroine = new Fighter(FighterId.Heroine), enemy = new Fighter(FighterId.Enemy);
 
         int seed;
-        long timeUs, carryUs, nextDecideUs, bufferAgeUs;
+        long timeUs, carryUs, nextDecideUs, bufferAgeUs, memoryEndUs;       // memoryEndUs is on her clock, so hitstop holds it
         Command buffered;
+        ActionId memory;                                 // light attack kept while she runs, dodges or stops
         FightInput pending;
         Vector3 enemyMove;
 
@@ -86,10 +86,10 @@ namespace NprLab.Combat
         void Restart(int newSeed)
         {
             seed = newSeed;
-            timeUs = nextDecideUs = bufferAgeUs = 0; buffered = Command.None; enemyMove = Vector3.zero;
+            timeUs = nextDecideUs = bufferAgeUs = 0; buffered = Command.None; enemyMove = Vector3.zero; memoryEndUs = 0;
             State = FightState.Fighting; Phase = 1;
-            heroine.Spawn(new Vector3(-StartDistance / 2f, 0f, data.FloorCenterZ), 90f, data.HeroineHealth);
-            enemy.Spawn(new Vector3(StartDistance / 2f, 0f, data.FloorCenterZ), -90f, data.EnemyHealth);
+            heroine.Spawn(new Vector3(-data.StartDistance / 2f, 0f, data.FloorCenterZ), 90f, data.HeroineHealth);
+            enemy.Spawn(new Vector3(data.StartDistance / 2f, 0f, data.FloorCenterZ), -90f, data.EnemyHealth);
             heroine.Set(ActionId.H_IDLE, data.Action(ActionId.H_IDLE, Phase));
             enemy.Set(ActionId.E_IDLE, data.Action(ActionId.E_IDLE, Phase));
             brain?.Reset(seed);
@@ -101,6 +101,7 @@ namespace NprLab.Combat
         void CommandHeroine(in FightInput input)
         {
             if (heroine.Action == ActionId.H_DEATH) return;
+            if (IsLight(heroine.Action) && heroine.Done) RememberCombo();       // before an attack given at this very instant
             if (bufferAgeUs > data.BufferUs) buffered = Command.None;
 
             var fresh = input.DodgeDown ? Command.Dodge : input.AttackDown ? Command.Attack : Command.None;   // the loser is dropped
@@ -135,7 +136,12 @@ namespace NprLab.Combat
             if (heroine.HitstopUs > 0 && !(heroine.OwnHitstop && to == ActionId.H_DODGE)) return -1;
             // B: H_PARRY and H_COUNTER only inside their windows. C: air branches of H_LAUNCH
             bool done = heroine.Done && heroine.Action != ActionId.H_DEATH;
-            long from = data.CancelUs(done ? ActionId.H_IDLE : heroine.Action, to);
+            if (IsLight(to))
+            {
+                if (to != NextLight()) return -1;
+                if (KeepsCombo(Origin)) to = ActionId.H_LIGHT_1;               // the remembered strike uses its row
+            }
+            long from = data.CancelUs(Origin, to);
             return from < 0 ? -1 : done ? 0 : (int)((Math.Max(0, from - heroine.ActionUs) + 999) / 1000);
         }
 
@@ -143,7 +149,28 @@ namespace NprLab.Combat
 
         // B: Attack becomes H_COUNTER or H_PARRY here
         ActionId Target(Command c) =>
-            c == Command.Dodge ? ActionId.H_DODGE : data.NextLight(heroine.Done ? ActionId.H_IDLE : heroine.Action);
+            c == Command.Dodge ? ActionId.H_DODGE : NextLight();
+
+        // ---- combo memory ----
+
+        static bool IsLight(ActionId a) => a >= ActionId.H_LIGHT_1 && a <= ActionId.H_LIGHT_4;
+        static bool KeepsCombo(ActionId a) => a == ActionId.H_IDLE || a == ActionId.H_RUN || a == ActionId.H_DODGE;
+
+        /// <summary>Row of the cancel table that applies now: a finished action counts as idle.</summary>
+        ActionId Origin => heroine.Done && heroine.Action != ActionId.H_DEATH ? ActionId.H_IDLE : heroine.Action;
+
+        ActionId NextLight()
+        {
+            var origin = Origin;
+            return KeepsCombo(origin) && heroine.ClockUs < memoryEndUs ? memory : data.NextLight(origin);
+        }
+
+        /// <summary>The next strike when this one reached its first contact time, hit or miss; the same one when it was cut before.</summary>
+        void RememberCombo()
+        {
+            memory = heroine.ActionUs >= heroine.Data.Lines[0].ContactUs ? data.NextLight(heroine.Action) : heroine.Action;
+            memoryEndUs = heroine.ClockUs + data.ComboMemoryUs;
+        }
 
         /// <summary>Place in the priority list of the ficha; lower wins.</summary>
         static int Rank(Command c) => c == Command.Dodge ? 0 : 6;
@@ -297,6 +324,11 @@ namespace NprLab.Combat
 
         void Begin(Fighter f, ActionId action, Vector3 heading = default)
         {
+            if (f == heroine)
+            {
+                if (!KeepsCombo(action)) memoryEndUs = 0;                      // any strike uses it up; so do a hit taken and death
+                else if (IsLight(f.Action)) RememberCombo();
+            }
             f.Set(action, data.Action(action, Phase));
             f.Heading = heading;
             ActionStarted?.Invoke(Event(f, f == heroine ? enemy : heroine, action, action == ActionId.H_DODGE ? f.Position + heading : f.Position));

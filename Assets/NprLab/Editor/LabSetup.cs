@@ -12,9 +12,9 @@ using UnityEngine.Rendering.Universal;
 namespace NprLab.EditorTools
 {
     /// <summary>Creates the pipeline asset, materials, scene and player from code. Safe to run again.</summary>
-    public static class LabSetup
+    public static partial class LabSetup
     {
-        const string Root = "Assets/NprLab/", Generated = Root + "Generated/", Scene = Generated + "Lab.unity";
+        const string Root = "Assets/NprLab/", Generated = Root + "Generated/", Scene = Generated + "Lab.unity", HeroArt = Root + "Art/Hero/";
 
         [MenuItem("NPR Lab/1. Set up project")]
         public static void SetUp()
@@ -130,45 +130,17 @@ namespace NprLab.EditorTools
         static void BuildScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            string hero = Root + "Art/Hero/";
             Material heroMat = Mat("Hero", "VerseHero"), city = Mat("City", "VerseCity"), roof = Mat("Roof", "VerseCity"), sky = Mat("Sky", "VerseSky"), smearMat = Mat("Smear", "VerseSmear");
-            heroMat.SetTexture("_BaseMap", Need<Texture2D>(hero + "albedo.png"));
-            heroMat.SetTexture("_StrokeMap", Need<Texture2D>(hero + "stroke_map.png"));
+            heroMat.SetTexture("_BaseMap", Need<Texture2D>(HeroArt + "albedo.png"));
+            heroMat.SetTexture("_StrokeMap", Need<Texture2D>(HeroArt + "stroke_map.png"));
             roof.SetFloat("_Roof", 1f); roof.EnableKeyword("_VERSE_ROOF");
 
-            var set = (GameObject)PrefabUtility.InstantiatePrefab(Need<GameObject>(Root + "Art/City/city.fbx"));
-            foreach (var r in set.GetComponentsInChildren<Renderer>())
-            {
-                Assign(r.gameObject, r.name.StartsWith("Roof") ? roof : city);
-                r.shadowCastingMode = ShadowCastingMode.Off;                     // only the character needs the shadow map
-                GameObjectUtility.SetStaticEditorFlags(r.gameObject, StaticEditorFlags.BatchingStatic);
-            }
-
-            var model = (GameObject)PrefabUtility.InstantiatePrefab(Need<GameObject>(hero + "mesh.fbx"));
-            model.name = "Hero"; Assign(model, heroMat);
-            if (model.GetComponent<Animator>() == null) model.AddComponent<Animator>();
-            var player = model.AddComponent<ClipPlayer>();
-            player.clips = AssetDatabase.LoadAllAssetsAtPath(hero + "mesh.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")).OrderBy(c => c.name).ToArray();
-            foreach (var need in new[] { "Idle", "Walk", "Run", "Slash" })
-                if (!player.clips.Any(c => c.name.EndsWith(need))) throw new InvalidOperationException("The hero FBX imported without the clip " + need);
-            foreach (var r in model.GetComponentsInChildren<SkinnedMeshRenderer>()) { r.updateWhenOffscreen = true; r.quality = SkinQuality.Bone4; }
-
-            var light = new GameObject("Key light").AddComponent<Light>();
-            light.type = LightType.Directional; light.shadows = LightShadows.Soft; light.intensity = 1.2f;
-            light.transform.rotation = Quaternion.LookRotation(-LabController.KeyDirection);
-            light.shadowBias = 0.02f; light.shadowNormalBias = 0.2f;
-            RenderSettings.skybox = sky; RenderSettings.fog = false;
-            RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = new Color(0.30f, 0.24f, 0.42f);
-
-            var cam = new GameObject("Lab camera") { tag = "MainCamera" }.AddComponent<Camera>();
-            cam.fieldOfView = 46f; cam.nearClipPlane = 0.1f; cam.farClipPlane = 160f; cam.allowMSAA = true; cam.allowHDR = false;
-            cam.clearFlags = CameraClearFlags.Skybox;
-            cam.GetUniversalAdditionalCameraData().renderPostProcessing = false;
+            AddCity(city, roof);
+            var player = AddCharacter("Hero", heroMat);
+            var light = AddLight(sky);
+            var cam = AddCamera("Lab camera");
             LabPath.Camera(31f, Vector3.zero, cam.transform);
-
-            var smear = new GameObject("Sword smear").AddComponent<SwordSmear>();
-            smear.GetComponent<MeshRenderer>().sharedMaterial = smearMat;
-            smear.player = player; smear.bladeBase = Find(model, "blade_base"); smear.bladeTip = Find(model, "blade_tip");
+            var smear = AddSmear(player, smearMat);
 
             var lab = new GameObject("Lab").AddComponent<LabController>();
             lab.materials = new[] { heroMat, city, roof }; lab.character = player; lab.labCamera = cam; lab.keyLight = light; lab.smear = smear;
@@ -177,6 +149,61 @@ namespace NprLab.EditorTools
 
             EditorSceneManager.SaveScene(scene, Scene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
+        }
+
+        // ---- scene parts, shared with the fight (FightSetup.cs) ----
+
+        static GameObject AddCity(Material city, Material roof)
+        {
+            var set = (GameObject)PrefabUtility.InstantiatePrefab(Need<GameObject>(Root + "Art/City/city.fbx"));
+            foreach (var r in set.GetComponentsInChildren<Renderer>())
+            {
+                Assign(r.gameObject, r.name.StartsWith("Roof") ? roof : city);
+                r.shadowCastingMode = ShadowCastingMode.Off;                     // only the character needs the shadow map
+                GameObjectUtility.SetStaticEditorFlags(r.gameObject, StaticEditorFlags.BatchingStatic);
+            }
+            return set;
+        }
+
+        static ClipPlayer AddCharacter(string name, Material material)
+        {
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(Need<GameObject>(HeroArt + "mesh.fbx"));
+            model.name = name; Assign(model, material);
+            if (model.GetComponent<Animator>() == null) model.AddComponent<Animator>();
+            var player = model.AddComponent<ClipPlayer>();
+            player.clips = AssetDatabase.LoadAllAssetsAtPath(HeroArt + "mesh.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")).OrderBy(c => c.name).ToArray();
+            foreach (var need in new[] { "Idle", "Walk", "Run", "Slash" })
+                if (!player.clips.Any(c => c.name.EndsWith(need))) throw new InvalidOperationException("The hero FBX imported without the clip " + need);
+            foreach (var r in model.GetComponentsInChildren<SkinnedMeshRenderer>()) { r.updateWhenOffscreen = true; r.quality = SkinQuality.Bone4; }
+            return player;
+        }
+
+        static Light AddLight(Material sky)
+        {
+            var light = new GameObject("Key light").AddComponent<Light>();
+            light.type = LightType.Directional; light.shadows = LightShadows.Soft; light.intensity = 1.2f;
+            light.transform.rotation = Quaternion.LookRotation(-LabController.KeyDirection);
+            light.shadowBias = 0.02f; light.shadowNormalBias = 0.2f;
+            RenderSettings.skybox = sky; RenderSettings.fog = false;
+            RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = new Color(0.30f, 0.24f, 0.42f);
+            return light;
+        }
+
+        static Camera AddCamera(string name)
+        {
+            var cam = new GameObject(name) { tag = "MainCamera" }.AddComponent<Camera>();
+            cam.fieldOfView = 46f; cam.nearClipPlane = 0.1f; cam.farClipPlane = 160f; cam.allowMSAA = true; cam.allowHDR = false;
+            cam.clearFlags = CameraClearFlags.Skybox;
+            cam.GetUniversalAdditionalCameraData().renderPostProcessing = false;
+            return cam;
+        }
+
+        static SwordSmear AddSmear(ClipPlayer player, Material material)
+        {
+            var smear = new GameObject("Sword smear").AddComponent<SwordSmear>();
+            smear.GetComponent<MeshRenderer>().sharedMaterial = material;
+            smear.player = player; smear.bladeBase = Find(player.gameObject, "blade_base"); smear.bladeTip = Find(player.gameObject, "blade_tip");
+            return smear;
         }
 
         static Transform Find(GameObject root, string bone) =>
@@ -188,16 +215,17 @@ namespace NprLab.EditorTools
                 r.sharedMaterials = Enumerable.Repeat(m, Mathf.Max(1, r.sharedMaterials.Length)).ToArray();
         }
 
-        static bool BuildPlayer(bool development)
+        static bool BuildPlayer(bool development) => BuildPlayer(Scene, (development ? "Builds/Development" : "Builds/Release") + "/NprLab.exe", development);
+
+        static bool BuildPlayer(string scene, string exe, bool development)
         {
-            string dir = development ? "Builds/Development" : "Builds/Release";
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { Scene }, locationPathName = dir + "/NprLab.exe", target = BuildTarget.StandaloneWindows64,
+                scenes = new[] { scene }, locationPathName = exe, target = BuildTarget.StandaloneWindows64,
                 options = development ? BuildOptions.Development : BuildOptions.None
             });
             bool ok = report.summary.result == BuildResult.Succeeded;
-            if (ok) Debug.Log($"NPR Lab: built {dir}"); else Debug.LogError($"NPR Lab: build failed with {report.summary.totalErrors} errors");
+            if (ok) Debug.Log($"NPR Lab: built {exe}"); else Debug.LogError($"NPR Lab: build failed with {report.summary.totalErrors} errors");
             return ok;
         }
     }

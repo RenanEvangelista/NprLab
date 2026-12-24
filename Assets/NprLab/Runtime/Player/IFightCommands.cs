@@ -12,5 +12,8 @@ namespace NprLab.Combat
         Vector2 Look { get; }
 
         bool DebugPanel { get; }
+
+        /// <summary>Camera reaction to the hits. Scripts keep it on.</summary>
+        bool CameraImpact => true;
     }
 }

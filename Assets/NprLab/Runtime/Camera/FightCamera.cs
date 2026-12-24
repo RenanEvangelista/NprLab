@@ -16,7 +16,7 @@ namespace NprLab.Combat
 
         public float YawDeg => rig != null ? rig.YawDeg : settings.startYaw;
 
-        /// <summary>F2 turns it on and off. Off, the camera only follows.</summary>
+        /// <summary>Follows IFightCommands.CameraImpact (F2). Off, the camera only follows.</summary>
         public bool ImpactEnabled
         {
             get => impact.Enabled;
@@ -50,9 +50,7 @@ namespace NprLab.Combat
 
         public void Present(float dt)
         {
-#if ENABLE_LEGACY_INPUT_MANAGER
-            if (Input.GetKeyDown(KeyCode.F2)) ImpactEnabled = !ImpactEnabled;
-#endif
+            if (ImpactEnabled != director.Commands.CameraImpact) ImpactEnabled = director.Commands.CameraImpact;
             Vector3 heroine = fight.Get(FighterId.Heroine).Position, enemy = fight.Get(FighterId.Enemy).Position;
             rig.VerticalFovDeg = view.fieldOfView; rig.Aspect = view.aspect;
             if (snap) { snap = false; rig.Snap(heroine, enemy); impact.Clear(); }
