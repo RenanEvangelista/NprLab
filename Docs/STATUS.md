@@ -37,6 +37,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 - 24/12/2026: removeu o sistema de postura e quebra (barra, `E_BREAK` e recompensas em postura). Vale sobre a ficha, o DEMO.md e as specs até serem corrigidos.
 - 24/12/2026: aprovou adiantar o resto do ataque da heroína (pesado, lançador, aéreo 1 e 2, descida e explosão) contra o alvo parado, como segunda versão jogável. Aparo, esquiva perfeita, contra-ataque e IA ficam para depois.
 - 24/12/2026: reforçou que os ataques do inimigo não entram agora. Nenhum agent trabalha em ataque, IA ou defesa contra ataque (aparo, esquiva perfeita, contra-ataque) até o Renan liberar.
+- 24/12/2026: quer animações bem frenéticas e efeitos de grande impacto, como em Wuthering Waves. Entra na spec da D1-A2: referência de ritmo estudada pelo combat-designer antes de mexer na ficha, e uma primeira leva de efeitos de impacto do vfx-artist já nessa versão, sem esperar o D4. Limites: ação legível, nenhum passe novo de tela cheia, p99 de 33,33 ms.
 
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.
