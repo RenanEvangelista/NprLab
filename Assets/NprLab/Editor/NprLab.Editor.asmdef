@@ -1,0 +1,2 @@
+{ "name": "NprLab.Editor", "rootNamespace": "NprLab.EditorTools", "includePlatforms": ["Editor"],
+  "references": ["NprLab.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"] }

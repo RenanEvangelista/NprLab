@@ -1,0 +1,12 @@
+Library/
+Temp/
+Obj/
+Logs/
+UserSettings/
+Builds/
+Results/
+Tools/source/build/
+__pycache__/
+*.csproj
+*.sln
+*.slnx
