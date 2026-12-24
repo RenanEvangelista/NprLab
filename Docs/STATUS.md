@@ -13,7 +13,8 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D0 conceito da heroína e do machado | Renan | - | escolhido: `Docs/concepts/heroina_escolhida.webp` e `heroina_escolhida_rosto.webp`. Ciclos 1 a 3 do character-artist recusados |
 | D0 levantamento de animações | animator | 1 | pronto em `Docs/animation/clip-survey.md`; retarget não testado |
 | D2 spec do refino do modelo | game-director | 1 | pronta em `Docs/specs/D2-refino-modelo.md`, conferida pelo coordenador |
-| D2 refino do modelo, etapas 1 e 2 (malha e rig) | character-artist | 1 | **Parada 1: espera o Renan aprovar forma e poses.** Malha fechada, 36.056 e 8.858 triângulos, pesos conferidos pelo coordenador. Ressalvas: emenda do cabelo no ombro esquerdo, axila amassa com braços erguidos |
+| D2 refino do modelo, etapas 1 e 2 (malha e rig) | character-artist | 1 | **aprovado pelo Renan em 24/12/2026** (forma e poses). 36.056 e 8.858 triângulos. Ressalvas: emenda do cabelo no ombro esquerdo, axila amassa com braços erguidos |
+| D2 UV e cor, até a Parada 2 | character-artist | 0 | próxima vaga (máximo de 3 agents) |
 | D1 specs | game-director | 1 | prontas em `Docs/specs/D1-*.md`, conferidas pelo coordenador. Fatias A, B e C; só a A está congelada |
 | D1-A dados (`fight.json`) e lacunas da ficha | combat-designer | 1 | pronto: ficha e JSON iguais, conferidos por script |
 | D1-A contratos, simulação, comandos e HUD, com inimigo parado como alvo | gameplay-engineer | 1 | pronto fora da Unity: critérios 1 a 6 passam em programa de console, refeito pelo coordenador. HUD e mouse não vistos |
@@ -44,6 +45,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 - 24/12/2026: aprovou adiantar o resto do ataque da heroína (pesado, lançador, aéreo 1 e 2, descida e explosão) contra o alvo parado, como segunda versão jogável. Aparo, esquiva perfeita, contra-ataque e IA ficam para depois.
 - 24/12/2026: reforçou que os ataques do inimigo não entram agora. Nenhum agent trabalha em ataque, IA ou defesa contra ataque (aparo, esquiva perfeita, contra-ataque) até o Renan liberar.
 - 24/12/2026: quer animações bem frenéticas e efeitos de grande impacto, como em Wuthering Waves. Entra na spec da D1-A2: referência de ritmo estudada pelo combat-designer antes de mexer na ficha, e uma primeira leva de efeitos de impacto do vfx-artist já nessa versão, sem esperar o D4. Limites: ação legível, nenhum passe novo de tela cheia, p99 de 33,33 ms.
+- 24/12/2026: respondeu "ok" ao pedido de aprovação da forma e das poses da heroína; o artista segue para a cor (Parada 2).
 
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.
