@@ -20,6 +20,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D1-A IA do inimigo | enemy-engineer | 1 | pausada a pedido do Renan: `EnemyBrain` escrito, medição não concluída. Retomar depois que o combo agradar |
 | D1-A animação provisória da heroína | animator | 1 | em andamento |
 | Ficha, JSON, DEMO.md e specs: tirar postura; nova função do pesado e do aparo; conta da luta; **memória de combo** (hoje segurar direção zera o combo se o clique demora mais de 340 ms) | combat-designer, depois gameplay-engineer e game-director | 0 | espera uma vaga; a memória de combo deve entrar antes do executável |
+| D1-A2 kit completo de ataque contra o alvo: spec, depois simulação, animação e efeitos | game-director primeiro | 0 | espera uma vaga; entra depois da ficha sem postura |
 | D1-A câmera da luta | camera-feel-designer | 1 | em andamento |
 | D1-A cena, integração e medição | graphics-engineer, gameplay-engineer, qa-performance | 0 | em série, com a Unity |
 
@@ -34,13 +35,13 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 - 24/12/2026: D1 liberado, em paralelo com o refino. Lembrou que os modelos ainda passam pela revisão do agent especialista e que as animações ainda não existem: o D1 não depende de nenhum dos dois.
 - 24/12/2026: na primeira entrega do D1 o inimigo fica parado como alvo; o foco é a personagem principal batendo nele. Vale sobre o texto da D1-a: `E_FAST` e a IA entram na entrega seguinte.
 - 24/12/2026: removeu o sistema de postura e quebra (barra, `E_BREAK` e recompensas em postura). Vale sobre a ficha, o DEMO.md e as specs até serem corrigidos.
+- 24/12/2026: aprovou adiantar o resto do ataque da heroína (pesado, lançador, aéreo 1 e 2, descida e explosão) contra o alvo parado, como segunda versão jogável. Aparo, esquiva perfeita, contra-ataque e IA ficam para depois.
 
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.
 
 ## Perguntas ao Renan, sem pressa
 - Mirar 60 FPS na luta, se a resposta não couber em 50 ms a 30 FPS? Decidir com a medição da fatia A.
-- Adiantar pesado, lançador, aéreo, descida e explosão contra o alvo parado, logo depois do combo leve? (sugerido em 24/12, sem resposta)
 - Tem controle para testar a fatia B?
 
 ## Pendências para a spec do D2
