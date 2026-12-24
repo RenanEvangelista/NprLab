@@ -88,8 +88,9 @@ namespace NprLab.Combat
             seed = newSeed;
             timeUs = nextDecideUs = bufferAgeUs = 0; buffered = Command.None; enemyMove = Vector3.zero; memoryEndUs = 0;
             State = FightState.Fighting; Phase = 1;
-            heroine.Spawn(new Vector3(-data.StartDistance / 2f, 0f, data.FloorCenterZ), 90f, data.HeroineHealth);
-            enemy.Spawn(new Vector3(data.StartDistance / 2f, 0f, data.FloorCenterZ), -90f, data.EnemyHealth);
+            // the camera looks towards -z, so +x is the left of the screen: her side, under her health bar
+            heroine.Spawn(new Vector3(data.StartDistance / 2f, 0f, data.FloorCenterZ), -90f, data.HeroineHealth);
+            enemy.Spawn(new Vector3(-data.StartDistance / 2f, 0f, data.FloorCenterZ), 90f, data.EnemyHealth);
             heroine.Set(ActionId.H_IDLE, data.Action(ActionId.H_IDLE, Phase));
             enemy.Set(ActionId.E_IDLE, data.Action(ActionId.E_IDLE, Phase));
             brain?.Reset(seed);

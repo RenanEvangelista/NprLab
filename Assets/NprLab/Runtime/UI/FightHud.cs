@@ -6,14 +6,14 @@ namespace NprLab.Combat
     /// <summary>Two health bars, the key list, the combo counter, the result and the F1 panel. Text is cached; only the F1 panel builds strings.</summary>
     public sealed class FightHud : MonoBehaviour, IFightPresenter
     {
-        const float DesignHeight = 720f, ComboSeconds = 1f;
+        const float DesignHeight = 720f, ComboSeconds = 1f, KeysSeconds = 10f;
         static readonly Color Ink = new Color(0.06f, 0.04f, 0.12f, 0.85f), HeroineColor = new Color(0.93f, 0.22f, 0.66f), EnemyColor = new Color(1f, 0.62f, 0.2f);
         static readonly ActionId[] Watched = { ActionId.H_DODGE, ActionId.H_LIGHT_1, ActionId.H_LIGHT_2, ActionId.H_LIGHT_3, ActionId.H_LIGHT_4, ActionId.H_RUN };
 
         [Tooltip("Needed only for the F1 panel.")] public FightDirector director;
 
         readonly GUIContent heroineName = new GUIContent("Heroína"), enemyName = new GUIContent("Inimigo");
-        readonly GUIContent keys = new GUIContent("WASD  correr\nMouse  câmera\nClique  atacar\nEspaço  esquivar\nR  reiniciar\nEsc  soltar o cursor\nF1  painel\nF2  impacto da câmera");
+        readonly GUIContent keys = new GUIContent("WASD correr   ·   Mouse câmera   ·   Clique atacar   ·   Espaço esquivar   ·   R reiniciar   ·   Esc cursor   ·   F1 painel   ·   F2 impacto da câmera");
         readonly GUIContent won = new GUIContent("Venceu\n<size=22>R para lutar de novo</size>"), lost = new GUIContent("Perdeu\n<size=22>R para tentar de novo</size>");
         readonly GUIContent comboCaption = new GUIContent("acertos"), lastCaption = new GUIContent("último golpe"), totalCaption = new GUIContent("dano do combo");
         readonly GUIContent comboText = new GUIContent(), lastText = new GUIContent(), totalText = new GUIContent();
@@ -23,11 +23,11 @@ namespace NprLab.Combat
 
         FightSim sim;
         FighterView heroine, enemy;
-        GUIStyle label, right, title, big;
-        float sinceHit;
+        GUIStyle label, right, title, big, small, line;
+        float sinceHit, played;
         int combo, comboDamage, strikeDamage;
         ActionId strike;
-        bool showPanel;
+        bool showPanel, showKeys;
 
         void Awake()
         {
@@ -70,6 +70,8 @@ namespace NprLab.Combat
             sinceHit += dt;
             if (sinceHit > ComboSeconds) combo = 0;
             showPanel = director != null && director.Commands.DebugPanel;
+            played += dt;
+            showKeys = played < KeysSeconds || showPanel || director != null && director.Commands.ShowKeys;
             if (showPanel) WritePanel();
         }
 
@@ -79,7 +81,9 @@ namespace NprLab.Combat
             Line(heroine); Line(enemy);
             var gap = enemy.Position - heroine.Position;
             gap.y = 0f;
-            text.Append("distância ").Append(gap.magnitude.ToString("0.00")).Append(" m   tempo ").Append(sim.TimeMs).Append(" ms\nabertas:");
+            text.Append("distância ").Append(gap.magnitude.ToString("0.00")).Append(" m   tempo ").Append(sim.TimeMs).Append(" ms");
+            if (sim.EnemyCanAct) text.Append("   inimigo pode agir");
+            text.Append("\nabertas:");
             int soonest = int.MaxValue;
             var next = ActionId.H_IDLE;
             foreach (var a in Watched)
@@ -89,7 +93,6 @@ namespace NprLab.Combat
                 else if (wait > 0 && wait < soonest) { soonest = wait; next = a; }
             }
             if (soonest < int.MaxValue) text.Append("\npróximo: ").Append(next.ToString()).Append(" em ").Append(soonest).Append(" ms");
-            if (sim.EnemyCanAct) text.Append("\ninimigo pode agir");
             panel.text = text.ToString();
         }
 
@@ -109,6 +112,8 @@ namespace NprLab.Combat
                 label = new GUIStyle(GUI.skin.label) { fontSize = 16, wordWrap = false, richText = true };
                 label.normal.textColor = Color.white;
                 right = new GUIStyle(label) { alignment = TextAnchor.UpperRight };
+                small = new GUIStyle(label) { fontSize = 13 };
+                line = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter };
                 big = new GUIStyle(right) { fontSize = 44 };
                 title = new GUIStyle(label) { fontSize = 56, alignment = TextAnchor.MiddleCenter };
             }
@@ -118,11 +123,16 @@ namespace NprLab.Combat
             float bar = Mathf.Min(420f, width * 0.4f);
             Bar(new Rect(24f, 20f, bar, 16f), heroine.Health / (float)sim.Data.HeroineHealth, HeroineColor, false);
             Bar(new Rect(width - 24f - bar, 20f, bar, 16f), enemy.Health / (float)sim.Data.EnemyHealth, EnemyColor, true);
-            Text(new Rect(24f, 40f, bar, 24f), heroineName, label);
-            Text(new Rect(width - 24f - bar, 40f, bar, 24f), enemyName, right);
+            Fill(new Rect(21f, 39f, 78f, 24f), Ink); Fill(new Rect(width - 99f, 39f, 78f, 24f), Ink);
+            Text(new Rect(28f, 40f, bar, 24f), heroineName, label);
+            Text(new Rect(width - 28f - bar, 40f, bar, 24f), enemyName, right);
 
-            Fill(new Rect(16f, DesignHeight - 192f, 200f, 176f), Ink);
-            Text(new Rect(26f, DesignHeight - 186f, 190f, 170f), keys, label);
+            if (showKeys)
+            {
+                var foot = new Rect(0f, DesignHeight - 24f, width, 24f);
+                Fill(foot, Ink);
+                Text(foot, keys, line);
+            }
 
             if (combo > 0)
             {
@@ -142,8 +152,9 @@ namespace NprLab.Combat
                 Text(banner, sim.State == FightState.Won ? won : lost, title);
             }
             if (!showPanel) return;
-            Fill(new Rect(24f, 70f, 560f, 142f), Ink);
-            Text(new Rect(34f, 76f, 550f, 132f), panel, label);
+            float free = width - 2f * (bar + 34f);                           // between the health bars, above every head
+            Fill(new Rect((width - free) * 0.5f, 4f, free, 90f), Ink);
+            Text(new Rect((width - free) * 0.5f + 8f, 6f, free - 12f, 86f), panel, small);
         }
 
         static void Text(Rect r, GUIContent content, GUIStyle style) => style.Draw(r, content, false, false, false, false);

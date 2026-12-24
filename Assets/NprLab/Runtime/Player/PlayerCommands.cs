@@ -10,6 +10,7 @@ namespace NprLab.Combat
         public Vector2 Look { get; private set; }
         public bool DebugPanel { get; private set; }
         public bool CameraImpact { get; private set; } = true;
+        public bool ShowKeys => started && !captured;                        // Esc freed the cursor
 
         public FightInput Read(float cameraYawDeg)
         {

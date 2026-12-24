@@ -13,7 +13,7 @@ namespace NprLab.EditorTools
     /// <summary>The fight scene and its player. The lab scene, its player and the build settings are not touched.</summary>
     public static partial class LabSetup
     {
-        const string FightScene = Generated + "Fight.unity", FightExe = "Builds/Fight/NprLabLuta.exe", FightJson = Root + "Data/Combat/fight.json";
+        const string FightScene = Generated + "Fight.unity", FightExe = "Builds/Fight/NprLabLuta.exe", FightTitle = "NprLab Luta", FightJson = Root + "Data/Combat/fight.json";
 
         [MenuItem("NPR Lab/4. Set up fight scene")]
         public static void SetUpFight()
@@ -29,13 +29,22 @@ namespace NprLab.EditorTools
         }
 
         [MenuItem("NPR Lab/5. Build fight player")]
-        public static void BuildFight() => BuildPlayer(FightScene, FightExe, false);
+        public static void BuildFight() => BuildFightPlayer();
 
         /// <summary>For -executeMethod: sets up and builds the fight, and fails the process on any error.</summary>
         public static void SetUpAndBuildFight()
         {
             SetUpFight();
-            if (!BuildPlayer(FightScene, FightExe, false)) EditorApplication.Exit(1);
+            if (!BuildFightPlayer()) EditorApplication.Exit(1);
+        }
+
+        /// <summary>The window title is the product name, which belongs to the project: it changes only while this player is built.</summary>
+        static bool BuildFightPlayer()
+        {
+            string lab = PlayerSettings.productName;
+            PlayerSettings.productName = FightTitle;
+            try { return BuildPlayer(FightScene, FightExe, false); }
+            finally { PlayerSettings.productName = lab; AssetDatabase.SaveAssets(); }
         }
 
         static void BuildFightScene()
@@ -50,7 +59,7 @@ namespace NprLab.EditorTools
             AddSurroundings(AddCity(city, roof), city, roof);
             var heroine = AddCharacter("Heroine model", heroMat);
             var enemy = AddCharacter("Enemy model", enemyMat);
-            Transform heroineBody = Body("Heroine", heroine, new Vector3(-2f, 0f, 1.5f), 90f), enemyBody = Body("Enemy", enemy, new Vector3(2f, 0f, 1.5f), -90f);
+            Transform heroineBody = Body("Heroine", heroine, new Vector3(2f, 0f, 1.5f), -90f), enemyBody = Body("Enemy", enemy, new Vector3(-2f, 0f, 1.5f), 90f);
             AddAxe(heroine.gameObject, heroMat);
 
             var light = AddLight(sky);

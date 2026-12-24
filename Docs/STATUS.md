@@ -24,7 +24,8 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D1-A2 primeira leva de efeitos | vfx-artist | 1 | em andamento, numa cópia fora do projeto |
 | D1-A câmera da luta e impacto | camera-feel-designer | 2 | em andamento, numa cópia: machado sai pelo topo no golpe 4, pés cortados perto da lente, inimigo na frente da lente nos cantos |
 | D1-A montagem da cena e executável | graphics-engineer | 1 | pronta: o executável abre e a heroína bate no alvo; vazio lateral coberto; laboratório idêntico pixel a pixel, segundo o agent |
-| D1-A integração: memória de combo, reação do alvo, lados e HUD | gameplay-engineer | 1 | em andamento, com a Unity |
+| D1-A integração: memória de combo, reação do alvo, lados e HUD | gameplay-engineer | 1 | pronta: jogada com teclado e mouse simulados; combo de 7 acertos e 56 de dano. Arco do golpe 3 fica de perfil e quase não aparece (vfx-artist) |
+| D1-A avanço até o alvo: segurando direção, o golpe 4 saiu a 3,4 m e errou o acerto principal | combat-designer, depois gameplay-engineer | 1 | em andamento |
 | D1-A testes, capturas e medição | qa-performance, depois visual-critic | 0 | espera a integração e a câmera |
 
 ## Decisões do Renan
