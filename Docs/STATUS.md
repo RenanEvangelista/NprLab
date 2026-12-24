@@ -13,7 +13,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D0 conceito da heroína e do machado | Renan | - | escolhido: `Docs/concepts/heroina_escolhida.webp` e `heroina_escolhida_rosto.webp`. Ciclos 1 a 3 do character-artist recusados |
 | D0 levantamento de animações | animator | 1 | pronto em `Docs/animation/clip-survey.md`; retarget não testado |
 | D2 spec do refino do modelo | game-director | 1 | pronta em `Docs/specs/D2-refino-modelo.md`, conferida pelo coordenador |
-| D2 refino da heroína e do machado | character-artist | 1 | em andamento: etapas 1 e 2, até a Parada 1 |
+| D2 refino do modelo, etapas 1 e 2 (malha e rig) | character-artist | 1 | **Parada 1: espera o Renan aprovar forma e poses.** Malha fechada, 36.056 e 8.858 triângulos, pesos conferidos pelo coordenador. Ressalvas: emenda do cabelo no ombro esquerdo, axila amassa com braços erguidos |
 | D1 specs | game-director | 1 | prontas em `Docs/specs/D1-*.md`, conferidas pelo coordenador. Fatias A, B e C; só a A está congelada |
 | D1-A dados (`fight.json`) e lacunas da ficha | combat-designer | 1 | pronto: ficha e JSON iguais, conferidos por script |
 | D1-A contratos, simulação, comandos e HUD, com inimigo parado como alvo | gameplay-engineer | 1 | pronto fora da Unity: critérios 1 a 6 passam em programa de console, refeito pelo coordenador. HUD e mouse não vistos |
@@ -21,7 +21,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D1-A animação provisória da heroína | animator | 1 | pronta fora da Unity: 4 golpes distintos nas tiras, contatos em 130, 140, 170 e 250 ms. Falta ligar na cena |
 | Ritmo da heroína: estudo, ficha e JSON sem postura, kit de ataque | combat-designer | 1 | pronto: 1.340 células iguais entre ficha e JSON; 4,60 acertos/s na simulação (antes 2,63). Sensação só se julga jogando |
 | Memória de combo (700 ms), F2 em `PlayerCommands`, impacto só no acerto principal | gameplay-engineer | 1 | pronto e testado numa cópia; entra no projeto quando a Unity ficar livre |
-| Reação do alvo a vários acertos seguidos, sem parecer tremor | animator | 1 | em andamento, na mesma cópia |
+| Reação do alvo a vários acertos seguidos | animator | 1 | pronta na cópia; entra junto com a memória de combo |
 | D1-A2 kit completo de ataque contra o alvo | game-director | 1 | spec congelada em `Docs/specs/D1-a2-kit-ataque.md`. Próximo: combat-designer fecha `buffer_light_4` e as regras de altura |
 | D1-A câmera da luta e impacto | camera-feel-designer | 1 | pronta fora da Unity: os dois no quadro em 96,9% a 98,2% do tempo. **Falha:** vazio visível nas laterais fora de 185° a 230° (critério 10); tentar cobrir com o cenário existente. F2 deve ir para `PlayerCommands` |
 | D1-A montagem da cena e executável | graphics-engineer | 1 | em andamento, com a Unity |
