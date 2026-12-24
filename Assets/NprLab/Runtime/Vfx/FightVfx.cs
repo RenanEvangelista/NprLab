@@ -4,13 +4,12 @@ using UnityEngine.Rendering;
 namespace NprLab.Combat
 {
     /// <summary>
-    /// Draws the effect of every hit of the heroine and the electricity of her axe. Goes in the presenters of FightDirector after the animators and the camera.
+    /// Draws the trail of her blade, the effect of every hit and the electricity of the axe. Goes in the presenters of FightDirector after the animators and the camera.
     /// It only reads the fight. Everything is two meshes, rebuilt at most once per drawing or hit; nothing is created during the fight.
     /// </summary>
     public sealed class FightVfx : MonoBehaviour, IFightPresenter
     {
-        const int Trail = 32;                            // frames of the blade kept to know where a strike came from
-        const float SwingSeconds = 0.05f;
+        const float SwingSeconds = 0.05f, TrailPull = -0.12f;      // the trail lies just behind the axe
         const int MaxHits = 12, HitTriangles = 5000, AxeTriangles = 300;
 
         struct Active
@@ -30,18 +29,21 @@ namespace NprLab.Combat
         [Tooltip("Metres from the tip of the blade to the middle of the axe head.")] public float axeHead = 0.24f;
         public float floorHeight;
 
-        static readonly int DimId = Shader.PropertyToID("_VerseDim"), FaceId = Shader.PropertyToID("_VfxFace");
+        static readonly int DimId = Shader.PropertyToID("_VerseDim"), FaceId = Shader.PropertyToID("_VfxFace"), BodyId = Shader.PropertyToID("_VfxBody");
 
         IFightView fight;
-        Transform bladeBase, bladeTip, head;
+        Transform bladeBase, bladeTip, head, hips, footL, footR;
         Sheet hits, axe;
         readonly Active[] active = new Active[MaxHits];
         readonly long[] flashes = new long[VfxStyles.FlashesPerSecond];
         int count, serial, flash, axeDrawing, axeState;
         float dark, clock, darkClock;
-        readonly Vector3[] bladeWas = new Vector3[Trail];
-        readonly float[] bladeAt = new float[Trail];
-        int bladeNow;
+        readonly BladeTrail blade = new BladeTrail();
+        readonly Vector4[] body = new Vector4[4];
+        TrailStyle trail;                                // null: no trail on screen
+        bool cutting, wasStopped;
+        float sinceCut;
+        int dry;
         bool dirty, wasVisible = true;
 
         /// <summary>F3. Off, nothing of the effects is drawn, so the cost can be compared.</summary>
@@ -55,6 +57,7 @@ namespace NprLab.Combat
         {
             Unbind();
             bladeBase = handleBase != null ? handleBase : Find(heroine, "blade_base"); bladeTip = handleTip != null ? handleTip : Find(heroine, "blade_tip"); head = headBone != null ? headBone : Find(heroine, "head");
+            hips = Find(heroine, "mixamorig:Hips"); footL = Find(heroine, "mixamorig:LeftFoot"); footR = Find(heroine, "mixamorig:RightFoot");
             hits ??= new Sheet("Fight ink", transform, ink, HitTriangles);
             axe ??= new Sheet("Axe ink", transform, ink, AxeTriangles);
             this.fight = fight;
@@ -81,7 +84,7 @@ namespace NprLab.Combat
 
         void Clear()
         {
-            count = 0; dark = 0f; dirty = true;
+            count = 0; dark = 0f; dirty = true; trail = null; cutting = false; blade.Forget();
             for (int i = 0; i < flashes.Length; i++) flashes[i] = -1000;
         }
 
@@ -116,11 +119,8 @@ namespace NprLab.Combat
             clock = (clock + dt) % 600f;
             var her = fight.Get(FighterId.Heroine);
             StepDark(her, dt);
-            if (bladeBase != null && bladeTip != null && !her.InHitstop)
-            {
-                bladeNow = (bladeNow + 1) % Trail;
-                bladeWas[bladeNow] = (bladeTip.position - bladeBase.position).normalized; bladeAt[bladeNow] = clock;
-            }
+            if (bladeBase != null && bladeTip != null && (!her.InHitstop || !wasStopped)) StepTrail(her, dt);      // the contact pose counts, then the trail waits with her
+            wasStopped = her.InHitstop;
 
             for (int i = 0; i < count; i++)
             {
@@ -135,16 +135,51 @@ namespace NprLab.Combat
 
             var face = head != null ? head.position + Vector3.up * 0.09f : her.Position + Vector3.up * (floorHeight + 1.6f);
             Shader.SetGlobalVector(FaceId, new Vector4(face.x, face.y, face.z, VfxStyles.FaceRadius));
+            ShowBody(face);
             if (dirty)
             {
                 dirty = false;
                 hits.Ink.Clear(); hits.Ink.Eye = view.transform.position;
+                if (trail != null)
+                {
+                    blade.Build(trail.Sweep, dry == 2 ? 0.30f : 0f);
+                    hits.Ink.Ribbon(blade, trail, dry, TrailPull);
+                }
                 for (int i = 0; i < count; i++) VfxDrawing.Draw(hits.Ink, active[i].Style, active[i].Pose, active[i].Drawing, active[i].Muted);
                 if (hits.Ink.IndexCount > 0) hits.Upload();
             }
             hits.Show(hits.Ink.IndexCount > 0);
             ShowAxe(her);
         }
+
+        /// <summary>
+        /// Notes where the blade is and decides when a cut starts and ends, by the real speed of the tip. The trail grows every frame, glued to the
+        /// blade; after the cut it stays whole for one drawing, then dries. The steps into and out of a hitstop are short: they do not end a cut.
+        /// </summary>
+        void StepTrail(in FighterView her, float dt)
+        {
+            blade.Note(bladeBase.position, bladeTip.position, dt);
+            var style = VfxStyles.TrailOf(her.Action);
+            if (cutting && (style != trail || blade.Speed < VfxStyles.CutEnds && !wasStopped && !her.InHitstop)) { cutting = false; sinceCut = 0f; }
+            else if (!cutting && style != null && her.ActionMs >= style.StartsMs && blade.Speed > VfxStyles.CutStarts) { cutting = true; trail = style; blade.Begin(Quaternion.AngleAxis(her.FacingDeg, Vector3.up) * style.Turns); }
+            else if (cutting) blade.Grow();
+            if (trail == null) return;
+            if (!cutting) sinceCut += dt;
+            int now = cutting ? 0 : sinceCut <= VfxStyles.TrailStays ? 1 : 2;
+            if (sinceCut > VfxStyles.TrailStays + VfxStyles.TrailDries && !cutting) { trail = null; dirty = true; }
+            else if (cutting || now != dry) dirty = true;
+            dry = now;
+        }
+
+        /// <summary>Head, hips and feet for the shader, which keeps the ink off her.</summary>
+        void ShowBody(Vector3 face)
+        {
+            if (hips == null || footL == null || footR == null) return;
+            body[0] = Round(face, 0.16f); body[1] = Round(hips.position, 0.25f); body[2] = Round(footL.position, 0.14f); body[3] = Round(footR.position, 0.14f);
+            Shader.SetGlobalVectorArray(BodyId, body);
+        }
+
+        static Vector4 Round(Vector3 p, float radius) => new Vector4(p.x, p.y, p.z, radius);
 
         void Hold(ref HitPose pose, in FighterView her)
         {
@@ -158,19 +193,7 @@ namespace NprLab.Combat
             pose.Blade = (bladeTip.position - bladeBase.position).normalized;
             pose.Grip = bladeBase.position - pose.Blade * 0.07f;
             pose.Axe = bladeTip.position - pose.Blade * axeHead;
-            // back along the path, and never half a turn: past that the arc would be drawn on the other side
-            var last = pose.Blade;
-            float turn = 0f;
-            for (int i = 0; i < Trail; i++)
-            {
-                int k = (bladeNow + Trail - i) % Trail;
-                float age = clock - bladeAt[k];
-                if (age < 0f || age > 0.25f) break;
-                turn += Vector3.Angle(last, bladeWas[k]);
-                if (turn > 160f) break;
-                pose.Before = last = bladeWas[k];
-                if (age >= SwingSeconds) break;
-            }
+            pose.Before = blade.Before(SwingSeconds);
             pose.HasSwing = Vector3.Angle(pose.Before, pose.Blade) > 12f && pose.Before != Vector3.zero;
         }
 

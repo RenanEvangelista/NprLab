@@ -23,6 +23,12 @@ namespace NprLab.Combat
         /// <summary>No white either, but it stands out against the magenta city: the bursts of the quick hits.</summary>
         public static readonly InkLook Cool = new InkLook { Line = Ink, Rim = Magenta, Core = Cyan, Fill = Cyan };
         public static readonly InkLook Crack = new InkLook { Line = Ink, Rim = Ink, Core = Magenta, Fill = Ink };
+        /// <summary>What a blow leaves on the floor.</summary>
+        public static readonly InkLook Scar = new InkLook { Line = Hex(0x24104a), Rim = Ink, Core = Ink, Fill = Ink };
+        /// <summary>Floor dust: lit on top, shaded below.</summary>
+        public static readonly InkLook Dust = new InkLook { Line = Ink, Rim = Hex(0x7a55b8), Core = Hex(0xd9c2f2), Fill = Hex(0xd9c2f2) };
+        /// <summary>Splinters of the floor: one side takes the orange light.</summary>
+        public static readonly InkLook Stone = new InkLook { Line = Ink, Rim = Hex(0x5a3f9e), Core = Hex(0xff9a52), Fill = Hex(0xff9a52) };
         public static readonly InkLook Dead = new InkLook { Line = Ink, Rim = Hex(0x3b2a6e), Core = Ash, Fill = Ash };
 
         static Color32 Hex(uint h) => new Color32((byte)(h >> 16), (byte)(h >> 8), (byte)h, 255);
@@ -55,7 +61,7 @@ namespace NprLab.Combat
 
         /// <summary>
         /// The path of an edge. It runs around axis from the direction start: lead degrees ahead of it, sweep degrees behind.
-        /// width is a share of nothing: metres at the thickest place, inwards from radius. wear 0 is wet ink, 1 is gone.
+        /// width: metres at the thickest place, inwards from radius. wear 0 is wet ink, 1 is gone.
         /// </summary>
         public void Arc(Vector3 centre, Vector3 start, Vector3 axis, float radius, float width, float lead, float sweep, float wear, bool filled, in InkLook look, float pull)
         {
@@ -91,6 +97,93 @@ namespace NprLab.Combat
         {
             float a = radius - width * from, b = radius - width * to;
             Add(centre + d * a, colour, along, a, tone, pull); Add(centre + d * b, colour, along, b, tone, pull);
+        }
+
+        // ---- the trail of the blade ----
+
+        /// <summary>
+        /// The bands of a style along the path of the blade. The outer edge runs on the real path of the tip; the width lies on the blade and opens
+        /// towards the camera only when it would be seen edge on. dry: 0 wet, the blade is cutting; 1 the cut has ended; 2 only the brush marks are left.
+        /// </summary>
+        public void Ribbon(BladeTrail path, TrailStyle style, int dry, float pull)
+        {
+            int n = path.Count, bands = style.Bands.Length;
+            if (n < 2 || !Room(n * bands * 2, (n - 1) * bands * 6)) return;
+            float reach = path.Length + style.Beyond;
+            // one direction for the whole trail, so it never twists: a flat ring becomes a cone, and what is behind her opens the most
+            Vector3 lean = path.Axis(Eye), toEye = (Eye - path.Grips[n / 2]).normalized;
+            lean *= -Mathf.Max(0f, LeastOpen - Mathf.Abs(Vector3.Dot(lean, toEye)));
+            float width = style.Width * (dry == 2 ? 0.55f : 1f) * Mathf.Min(1f, 0.35f + path.Turned / 90f);
+            int before = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float s = path.Along[i], w = width * Mathf.Pow(s, 0.42f);
+                Vector3 inward = lean - path.Ways[i], edge = path.Grips[i] + path.Ways[i] * reach;
+                int now = VertexCount;
+                for (int b = 0; b < bands; b++)
+                {
+                    ref readonly var band = ref style.Bands[b];
+                    float own = Mathf.Clamp01((s - band.Begins) / (1f - band.Begins)), full = dry == 2 && band.Wet ? 0f : Mathf.Min(1f, own * 3.5f);
+                    float tone = Mathf.Clamp01(0.62f * (1f - Mathf.Min(1f, own / 0.40f)) + (dry == 0 ? 0f : dry == 1 ? 0.10f : 0.34f));
+                    if (band.Edge && dry < 2) tone = 2f + tone * 0.6f;                    // the shader keeps it in front of her
+                    float from = w * band.From, to = w * (band.From + (band.To - band.From) * full);
+                    Add(edge + inward * from, band.Colour, s * 1.3f, from, tone, pull); Add(edge + inward * to, band.Colour, s * 1.3f, to, tone, pull);
+                }
+                if (i > 0) for (int v = 0; v < bands * 2; v += 2) Quad(before + v, before + v + 1, now + v + 1, now + v);
+                before = now;
+            }
+        }
+
+        const float LeastOpen = 0.62f;                                          // 0 is edge on, 1 face on
+
+        // ---- the floor answers ----
+
+        /// <summary>One splinter: a chip with an ink line, two flat sides and a turn of its own.</summary>
+        public void Chip(Vector3 at, float size, float turn, int seed, in InkLook look, float pull)
+        {
+            const int Corners = 5;
+            if (!Room(Corners * 7, Corners * 9)) return;
+            Vector3 view = (Eye - at).normalized, right = Vector3.Cross(Vector3.up, view).normalized, up = Vector3.Cross(view, right);
+            for (int i = 0; i < Corners; i++)
+            {
+                Vector3 a = Corner(i), b = Corner((i + 1) % Corners);
+                var fill = i < 2 ? look.Core : look.Rim;
+                int v = VertexCount;
+                Add(at, fill, 0f, 0f, 0f, pull); Add(at + a * 0.70f, fill, 0f, 0f, 0f, pull); Add(at + b * 0.70f, fill, 0f, 0f, 0f, pull);
+                Indices[IndexCount++] = (ushort)v; Indices[IndexCount++] = (ushort)(v + 1); Indices[IndexCount++] = (ushort)(v + 2);
+                Add(at + a * 0.70f, look.Line, 0f, 0f, 0f, pull); Add(at + a, look.Line, 0f, 0f, 0f, pull); Add(at + b, look.Line, 0f, 0f, 0f, pull); Add(at + b * 0.70f, look.Line, 0f, 0f, 0f, pull);
+                Quad(v + 3, v + 4, v + 5, v + 6);
+            }
+
+            Vector3 Corner(int i)
+            {
+                float angle = (i + 0.5f * Random(seed, i)) * 360f / Corners * Degrees, r = size * Mathf.Lerp(0.55f, 1f, Random(seed, i + 9));
+                float x = Mathf.Cos(angle) * r, y = Mathf.Sin(angle) * r * 0.55f, c = Mathf.Cos(turn), s = Mathf.Sin(turn);      // long, not round
+                return right * (x * c - y * s) + up * (x * s + y * c);
+            }
+        }
+
+        /// <summary>A puff of dust: round lobes above, flat on the floor. hollow opens it from the middle of the bottom.</summary>
+        public void Puff(Vector3 foot, float size, int seed, float hollow, float wear, in InkLook look, float pull)
+        {
+            const int Steps = 18, Lobes = 4;
+            if (!Room((Steps + 1) * 6, Steps * 18)) return;
+            Vector3 side = Side(foot, Vector3.up);
+            float phase = Random(seed, 3);
+            int before = 0;
+            for (int i = 0; i <= Steps; i++)
+            {
+                float s = i / (float)Steps, angle = s * Mathf.PI, lobe = Mathf.Abs(Mathf.Sin((s * Lobes + phase) * Mathf.PI));
+                float r = size * (0.74f + 0.26f * Mathf.Sqrt(lobe)) * Mathf.Lerp(0.88f, 1.08f, Random(seed, (int)(s * Lobes + phase) + 20));
+                Vector3 d = side * Mathf.Cos(angle) + Vector3.up * (Mathf.Sin(angle) * 0.72f);
+                float line = Mathf.Max(1f - 0.035f / size, hollow), shade = Mathf.Max(0.58f, hollow);
+                int now = VertexCount;
+                Add(foot + d * r, look.Line, s, r, wear, pull); Add(foot + d * (r * line), look.Line, s, r * line, wear, pull);
+                Add(foot + d * (r * line), look.Core, s, r * line, wear, pull); Add(foot + d * (r * shade), look.Core, s, r * shade, wear, pull);
+                Add(foot + d * (r * shade), look.Rim, s, r * shade, wear, pull); Add(foot + d * (r * hollow), look.Rim, s, r * hollow, wear, pull);
+                if (i > 0) for (int v = 0; v < 6; v += 2) Quad(before + v, before + v + 1, now + v + 1, now + v);
+                before = now;
+            }
         }
 
         // ---- star bursts ----

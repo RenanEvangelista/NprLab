@@ -22,6 +22,7 @@ namespace NprLab.Combat
     public static class VfxDrawing
     {
         const float AboveFloor = 0.012f;
+        const float WidestBurst = 0.24f;                 // radius of a star, share of its distance: right in front of the camera it is drawn smaller
 
         public static void Draw(InkMesh ink, HitStyle style, in HitPose pose, int drawing, bool muted)
         {
@@ -46,6 +47,8 @@ namespace NprLab.Combat
                 {
                     // solid at the contact, then a hole opens and the outline breaks
                     float size = m.Size * (k == 0 ? 0.92f : 1f + 0.10f * k), hollow = k == 0 ? 0f : k == 1 ? 0.60f : 0.82f, wear = k < 2 ? 0f : 0.34f;
+                    if (m.Shape == Shape.Burst) size = Mathf.Min(size, (ink.Eye - at).magnitude * WidestBurst);
+                    if (m.Paint == Paint.Scar) { size = m.Size * (k == 0 ? 0.8f : 1f); hollow = 0f; wear = Mathf.Max(0f, old - 0.5f); }      // a stain: it stays and wears off
                     if (m.Shape == Shape.GroundBurst) ink.Burst(at + Vector3.up * AboveFloor, Vector3.right, Vector3.forward, size, m.Count, seed, hollow, wear, 0f, look, m.Pull);
                     else
                     {
@@ -56,11 +59,6 @@ namespace NprLab.Combat
                 }
 
                 case Shape.Flick:                                              // the tail catches up with the point
-                    if (m.FollowsBlade && pose.HasSwing)
-                    {
-                        var run = Vector3.ProjectOnPlane(pose.Blade - pose.Before, (ink.Eye - at).normalized);
-                        if (run.sqrMagnitude > 0.01f) { way = run.normalized * way.magnitude; at = At(m.At, pose) - way * 0.5f; }
-                    }
                     ink.Flick(at + way * (k * 0.45f), at + way * (1f + k * 0.12f), m.Width * (1f - k * 0.45f), k * 0.15f, look, m.Pull);
                     break;
 
@@ -93,15 +91,38 @@ namespace NprLab.Combat
                     ink.Bolt(at + way * (k * 0.22f), at + way, m.Width * (1f - 0.55f * old), m.Spread, m.Count, seed + k * 31, k > 1 ? 0.25f : 0f, false, look, m.Pull);
                     break;
 
+                case Shape.Chips:                                              // thrown up and out, they fall and turn a step per drawing
+                    for (int i = 0; i < m.Count; i++)
+                    {
+                        float turn = (i + InkMesh.Random(seed, i)) / m.Count * 2f * Mathf.PI, high = Mathf.Lerp(0.45f, 1f, InkMesh.Random(seed, i + 40)), wide = m.Spread * Mathf.Lerp(0.5f, 1f, InkMesh.Random(seed, i + 80));
+                        float t = seconds + 0.035f, up = m.Size * high * 4f;
+                        float height = up * t - 0.5f * m.Fall * t * t;
+                        if (height < 0f && k > 1) continue;
+                        var p = at + new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn)) * (0.15f + wide * t * 4f) + Vector3.up * height;
+                        ink.Chip(p, m.Width * Mathf.Lerp(0.5f, 1f, InkMesh.Random(seed, i + 120)) * (1f - 0.4f * old), turn * 3f + k * 1.1f, seed + i, look, m.Pull);
+                    }
+                    break;
+
+                case Shape.Dust:                                               // a ring of puffs that opens along the floor
+                    for (int i = 0; i < m.Count; i++)
+                    {
+                        float turn = (i + 0.5f * InkMesh.Random(seed, i)) / m.Count * 2f * Mathf.PI, big = Mathf.Lerp(0.6f, 1f, InkMesh.Random(seed, i + 40));
+                        float far = m.Spread * (k == 0 ? 0.45f : 1f - 0.45f / (k + 0.6f)) * Mathf.Lerp(0.8f, 1.1f, InkMesh.Random(seed, i + 80));
+                        var foot = at + new Vector3(Mathf.Cos(turn) * far, 0.02f + 0.03f * k, Mathf.Sin(turn) * far);
+                        ink.Puff(foot, m.Size * big * (k == 0 ? 0.6f : 1f + 0.06f * k), seed + i * 5, Mathf.Clamp01(old * 1.25f - 0.25f), k < 2 ? 0f : 0.42f * old, look, m.Pull);
+                    }
+                    break;
+
                 case Shape.Cracks:                                             // glow while new, then only ink
                 {
+                    float fade = m.Life > 6 ? Mathf.Max(0f, old - 0.5f) : k == m.Life - 1 ? 0.35f : 0f;
                     var paint = k < 3 ? look : new InkLook { Line = look.Line, Rim = look.Line, Core = look.Line };
                     for (int i = 0; i < m.Count; i++)
                     {
                         float turn = (i + (InkMesh.Random(seed, i) - 0.5f) * 0.7f) / m.Count * 2f * Mathf.PI, length = m.Size * Mathf.Lerp(0.5f, 1f, InkMesh.Random(seed, i + 40));
                         var d = new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn));
                         var start = at + Vector3.up * (AboveFloor * 0.5f) + d * (0.10f * m.Size);
-                        ink.Bolt(start, start + d * (length * (k == 0 ? 0.8f : 1f)), m.Width * (1f - 0.35f * old), length * 0.08f, 3, seed + i * 7, k == m.Life - 1 ? 0.35f : 0f, true, paint, m.Pull);
+                        ink.Bolt(start, start + d * (length * (k == 0 ? 0.8f : 1f)), m.Width * (1f - 0.35f * old), length * 0.08f, 3, seed + i * 7, fade, true, paint, m.Pull);
                     }
                     break;
                 }
@@ -144,12 +165,14 @@ namespace NprLab.Combat
                 case Place.Ground: return new Vector3(pose.Target.x, pose.Floor, pose.Target.z);
                 case Place.HerGround: return new Vector3(pose.Her.x, pose.Floor, pose.Her.z);
                 case Place.Axe: return pose.Axe;
+                case Place.UnderAxe: return new Vector3(pose.Axe.x, pose.Floor, pose.Axe.z);
                 default: return pose.Her;                                      // Grip: the offset is the grip in the contact pose
             }
         }
 
         static InkLook Look(Paint paint) =>
-            paint == Paint.Flat ? InkLook.Flat : paint == Paint.Cool ? InkLook.Cool : paint == Paint.Crack ? InkLook.Crack : paint == Paint.Dead ? InkLook.Dead : InkLook.Hot;
+            paint == Paint.Flat ? InkLook.Flat : paint == Paint.Cool ? InkLook.Cool : paint == Paint.Crack ? InkLook.Crack : paint == Paint.Dead ? InkLook.Dead :
+            paint == Paint.Scar ? InkLook.Scar : paint == Paint.Dust ? InkLook.Dust : paint == Paint.Stone ? InkLook.Stone : InkLook.Hot;
 
         /// <summary>
         /// Electricity around the head of the axe, in its own space: y along the handle. state: 0 under 30 of energy, 1 from 30, 2 at 100.

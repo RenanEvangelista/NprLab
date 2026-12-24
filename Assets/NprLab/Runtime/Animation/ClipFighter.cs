@@ -21,7 +21,7 @@ namespace NprLab.Combat
         const float SimStepMs = 5f, TurnRate = 14f, StrikeTurnRate = 26f, ExitMs = 220f, SharpTurn = 120f;
         const float StartSpeed = 2.5f, StopSpeed = 1.2f, TurnSpeed = 2.5f;      // m/s: starts only from below, stops and turns only from above
         const float LongestAhead = 1f, RestAhead = 0.25f;
-        const float GlideRate = 11f, MostLean = 14f;                            // a change of direction while running: how fast the hips follow, 1/s, and degrees into the turn
+        const float GlideRate = 11f, MostLean = 14f, CarryRate = 25f;                            // a change of direction while running: how fast the hips follow, 1/s, and degrees into the turn
         const int Phases = 16;
 
         ClipPlayer player;
@@ -45,6 +45,9 @@ namespace NprLab.Combat
         Vector3 place, moved, ahead, carried, went, offset, toeSeenL, toeSeenR;                       // world space
         Quaternion parentWas;
         Vector3 slide, slideSpeed, dodgeWay;             // slide: the part of ahead that comes from a change of direction
+        Vector3 carry, carrySpeed, hipsWere, hipsSpeed, aimedAt;                // carry: the hips go on as they went when an action cuts another
+        float stretch = 1f;                   // stretch: real way of the action over the way of its clip
+        int carryFrame;
         bool placed, backing;
         Vector3[][] strideL, strideR;                    // toes from the hips at some phases of each gait
 
@@ -215,7 +218,7 @@ namespace NprLab.Combat
         void Forget()
         {
             inertia.Forget(); footL.Forget(); footR.Forget();
-            placed = braking = backing = false; lag = speed = lean = 0f; slide = slideSpeed = Vector3.zero; ahead = carried = offset = Vector3.zero; clock = 0f; now = guard; strike = false; shown = ActionId.H_IDLE; shownStart = -1;
+            placed = braking = backing = false; lag = speed = lean = 0f; slide = slideSpeed = carry = carrySpeed = hipsSpeed = Vector3.zero; carryFrame = 0; stretch = 1f; ahead = carried = offset = Vector3.zero; clock = 0f; now = guard; strike = false; shown = ActionId.H_IDLE; shownStart = -1;
         }
 
         // ---- every frame ----
@@ -232,7 +235,7 @@ namespace NprLab.Combat
 
             var before = now;
             begun = joined = blocked = false;
-            bool struck = strike;
+            bool struck = strike, dodged = struck && shown == ActionId.H_DODGE;
             float seconds = Choose(v, step, restarted);
             var handed = Vector3.zero;
             if (struck && (restarted || !strike)) { handed = offset - ahead; ahead = !strike && now.Clip == guard.Clip ? offset - moved : offset; }        // what the clip walked after its contact goes on from there
@@ -253,6 +256,7 @@ namespace NprLab.Combat
             toeL += under; toeR += under;
             if (now.Clip >= 0) hips.position -= transform.TransformVector(now.Travel(seconds) - under);
             offset = hips.position - transform.position + ahead; offset.y = 0f;
+            Vector3 warpL = Warp(footL, seconds), warpR = Warp(footR, seconds);
             Vector3 goalL = footL.Toe.position + ahead, goalR = footR.Toe.position + ahead;
 
             // where the left hand is on the handle in the clip
@@ -263,11 +267,15 @@ namespace NprLab.Combat
 
             inertia.Apply(step);
             hips.position += ahead;
+            Carry(changed && (strike ? before.Loop || before.Path != null || dodged : dodged), step, dt);
+            hips.position += carry; goalL += carry; goalR += carry;
 
             bool free = now.Loop && speed > 1.5f && (blocked || now.Clip == guard.Clip), mixing = inertia.Settling && !joined, turning = slide.sqrMagnitude > 0.0025f;      // in a turn the body pivots over the foot
+            float air = now.Loop && now.Clip != guard.Clip && !mixing && !turning ? 0f : 1f, hit = strike ? contactMs[(int)shown] : 0f;
+            if (hit > 0f && ms < hit + SimStepMs) air = Mathf.Clamp01((hit - ms) / 20f);             // the feet are down when the blade arrives
             float floor = transform.position.y;
-            footL.Plant(toeL, goalL, seconds, step, changed, free, mixing, floor, !footR.Stepping, turning);
-            footR.Plant(toeR, goalR, seconds, step, changed, free, mixing, floor, !footL.Stepping, turning);
+            footL.Plant(toeL, goalL, seconds, step, changed, free, mixing, floor, !footR.Stepping, turning, warpL, air);
+            footR.Plant(toeR, goalR, seconds, step, changed, free, mixing, floor, !footL.Stepping, turning, warpR, air);
 
             handHold = Mathf.MoveTowards(handHold, holds ? 1f : 0f, step / 0.08f);
             if (handHold > 0f)
@@ -278,9 +286,9 @@ namespace NprLab.Combat
                 TwoBones.Reach(leftArm, leftForeArm, leftHand, Vector3.Lerp(leftHand.position, goal, handHold), transform.right);
                 leftHand.rotation = goalTurn;
             }
-            hips.position -= ahead;
+            hips.position -= ahead + carry;
             inertia.Record(step);
-            hips.position += ahead;
+            hips.position += ahead + carry;
             parentWas = hips.parent.rotation; toeSeenL = footL.Toe.position - hips.position; toeSeenR = footR.Toe.position - hips.position;
 
             if (step > 0f || changed) DrawingCount++;
@@ -377,7 +385,43 @@ namespace NprLab.Combat
             float end = contactMs[(int)shown] > 0f ? contactMs[(int)shown] : actionMs[(int)shown], part = end > 0f ? Mathf.Clamp01(ms / end) : 1f, done = now.Done(seconds), gone = now.Gone(seconds);
             if (part < 1f || went == Vector3.zero) went += moved;
             var way = part > 0.02f ? went / part : Vector3.zero;
+            stretch = now.Shape != null && contactMs[(int)shown] <= 0f && part > 0.02f ? Mathf.Clamp(way.magnitude / now.Way.magnitude, 0.5f, 1.5f) : 1f;
             return Vector3.ClampMagnitude(carried * (1f - done) + way * (gone - part) - transform.TransformVector(now.Way) * (gone - done), LongestAhead * 1.5f);
+        }
+
+        /// <summary>A dodge may be longer or shorter than its clip: the steps grow with it, so a foot that rests in the clip rests on the floor too.</summary>
+        Vector3 Warp(PlantedFoot foot, float seconds)
+        {
+            if (!strike || stretch == 1f) return Vector3.zero;
+            var way = transform.TransformVector(now.Way).normalized;
+            return way * (Vector3.Dot(foot.Toe.position - hips.position, way) * (stretch - 1f) * Mathf.Clamp01((seconds - now.Start) / 0.08f));
+        }
+
+        /// <summary>
+        /// FightSim changes the speed of the body at once. The hips go on for two frames as they went, then a spring brings them to where the new action has them,
+        /// always before its contact.
+        /// </summary>
+        void Carry(bool cut, float step, float dt)
+        {
+            var target = hips.position; target.y = 0f;
+            if (cut) carryFrame = 1;
+            if (step > 0f)
+            {
+                if (carryFrame == 1) { carry = hipsWere + hipsSpeed * dt - target; carrySpeed = Vector3.zero; carryFrame = 2; }
+                else if (carryFrame > 1 || carry != Vector3.zero)
+                {
+                    if (carryFrame == 2) { carrySpeed = hipsSpeed - (target - aimedAt) / dt; carryFrame = 0; }
+                    float fade = Mathf.Exp(-CarryRate * dt);
+                    var pull = carrySpeed + carry * CarryRate;
+                    carry = (carry + pull * dt) * fade; carrySpeed = (carrySpeed - pull * (CarryRate * dt)) * fade;
+                }
+                carry = Vector3.ClampMagnitude(carry, 0.45f);
+                float contact = strike ? contactMs[(int)shown] : 0f;
+                if (contact > 0f) carry *= 1f - Mathf.SmoothStep(0f, 1f, (ms / contact - 0.5f) * 2f) ;
+                if (carry.sqrMagnitude < 1e-7f && carrySpeed.sqrMagnitude < 1e-4f) carry = carrySpeed = Vector3.zero;
+                hipsSpeed = (target + carry - hipsWere) / dt;
+            }
+            aimedAt = target; hipsWere = target + carry;
         }
 
         // ---- running: the feet hold the floor, so the clip decides where the hips are and its pace follows the body ----

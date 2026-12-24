@@ -2,15 +2,15 @@ using UnityEngine;
 
 namespace NprLab.Combat
 {
-    public enum Shape { Arc, Burst, GroundBurst, Flick, Sparks, Lines, Bolt, Cracks, Column, Wave }
+    public enum Shape { Arc, Burst, GroundBurst, Flick, Sparks, Lines, Bolt, Cracks, Column, Wave, Chips, Dust }
 
     /// <summary>
     /// Where a shape starts. Target and Contact are where the target was at that hit. Ground: under the target.
-    /// Middle: her waist. Axe: the head of the axe.
+    /// Middle: her waist. Axe: the head of the axe. UnderAxe: the floor below it.
     /// </summary>
-    public enum Place { Grip, Middle, Contact, Target, Ground, HerGround, Axe }
+    public enum Place { Grip, Middle, Contact, Target, Ground, HerGround, Axe, UnderAxe }
 
-    public enum Paint { Hot, Flat, Cool, Crack, Dead }
+    public enum Paint { Hot, Flat, Cool, Crack, Dead, Scar, Dust, Stone }
 
     /// <summary>One drawn shape of a hit. Vectors are in her space: x to her right, y up, z towards the opponent. Metres, degrees.</summary>
     public struct Mark
@@ -30,9 +30,9 @@ namespace NprLab.Combat
         public float Sweep, Lead;
         /// <summary>Spikes, sparks, lines, cracks, or corners of a bolt.</summary>
         public int Count;
-        /// <summary>Sideways throw of a bolt, spread of sparks (0 to 1), radius of lines, teeth of a wave.</summary>
+        /// <summary>Sideways throw of a bolt, spread of sparks (0 to 1), radius of lines and dust, teeth of a wave, reach of chips.</summary>
         public float Spread;
-        /// <summary>Sparks only, metres per second squared.</summary>
+        /// <summary>Sparks and chips, metres per second squared.</summary>
         public float Fall;
         /// <summary>Halftone rim of a burst, share of the radius.</summary>
         public float Dots;
@@ -40,8 +40,6 @@ namespace NprLab.Combat
         public int Delay, Life;
         /// <summary>Metres towards the camera, in the depth test only. Negative puts it behind the bodies, which keep their silhouette.</summary>
         public float Pull;
-        /// <summary>Flick: it runs where the blade really went, not along Way.</summary>
-        public bool FollowsBlade;
         /// <summary>Arc: the wide version, with the cyan inside of the approved picture.</summary>
         public bool Filled;
     }
@@ -96,59 +94,57 @@ namespace NprLab.Combat
 
         static VfxStyles()
         {
-            // ---- light combo: cut, cut, wide, full ----
-            // The camera is behind her, so each hit has two parts that read from there: a burst behind both bodies, whose points
-            // come out around them, and a cut across the target in the direction of the swing. She stays in front of both.
-            Set(ActionId.H_LIGHT_1, 1, new HitStyle
+            // ---- light combo ----
+            // The cut itself is the trail of the blade (see Trails below). A hit adds what the blow does: a burst behind both bodies, whose points come
+            // out around them, and sparks thrown the way the axe goes. She stays in front of all of it.
+            Set(ActionId.H_LIGHT_1, 1, new HitStyle                        // low sweep: everything flies to her left, close to the floor
             {
                 Strength = 2, EndMs = 230, Marks = new[]
                 {
-                    Behind(Paint.Cool, 1.05f, 9), Cut(V(.80f, .72f, 0), V(-1.55f, -1.30f, 0), .24f),
-                    new Mark { Shape = Shape.Arc, At = Place.Grip, Offset = V(.02f, 1.18f, .74f), Blade = V(-.34f, -.22f, .91f), From = V(.52f, .84f, -.15f), Size = 1.50f, Width = .40f, Sweep = 150, Lead = 40, Life = 3, Filled = true },
-                    new Mark { Shape = Shape.Sparks, At = Place.Contact, Way = V(-.8f, .1f, .1f), Size = 1.05f, Width = .12f, Count = 7, Spread = .75f, Fall = 2f, Life = 2, Pull = .9f },
+                    Behind(Paint.Cool, .85f, 9),
+                    new Mark { Shape = Shape.Sparks, At = Place.Contact, Offset = V(0, -.2f, 0), Way = V(-1f, .05f, .1f), Size = 1.15f, Width = .12f, Count = 7, Spread = .45f, Fall = 2f, Life = 2, Pull = .9f },
                 }
             });
-            Set(ActionId.H_LIGHT_2, 1, new HitStyle
+            Set(ActionId.H_LIGHT_2, 1, new HitStyle                        // rising cut: everything goes up with it
             {
-                Strength = 2, EndMs = 230, Marks = new[]
+                Strength = 2, EndMs = 250, Marks = new[]
                 {
-                    Behind(Paint.Cool, 1.10f, 10), Cut(V(-.80f, -.62f, 0), V(1.65f, 1.40f, 0), .24f),
-                    new Mark { Shape = Shape.Arc, At = Place.Grip, Offset = V(.24f, 1.36f, .70f), Blade = V(.36f, .26f, .90f), From = V(-.80f, -.50f, -.30f), Size = 1.50f, Width = .42f, Sweep = 150, Lead = 40, Life = 3, Filled = true },
-                    new Mark { Shape = Shape.Sparks, At = Place.Contact, Way = V(.7f, 1f, .1f), Size = 1.10f, Width = .12f, Count = 7, Spread = .6f, Life = 2, Pull = .9f },
+                    Behind(Paint.Cool, .90f, 10),
+                    new Mark { Shape = Shape.Sparks, At = Place.Contact, Way = V(.5f, 1f, .1f), Size = 1.15f, Width = .12f, Count = 7, Spread = .45f, Life = 2, Pull = .9f },
                 }
             });
-            // one spin, two hits: the first opens, the second is the strong one and wipes it. The axe goes from her left to her right
+            // one spin, two hits: the first opens, the second is the strong one and wipes it
             Set(ActionId.H_LIGHT_3, 1, new HitStyle
             {
-                Strength = 2, EndMs = 230, Marks = new[]
+                Strength = 2, EndMs = 200, Marks = new[]
                 {
-                    Behind(Paint.Cool, 1.00f, 9), Cut(V(-.90f, .04f, 0), V(1.80f, .08f, 0), .22f),
-                    new Mark { Shape = Shape.Arc, At = Place.Grip, Offset = V(.04f, 1.14f, .74f), Blade = V(.42f, .04f, .91f), From = V(-.90f, .10f, -.42f), Size = 1.50f, Width = .38f, Sweep = 150, Lead = 62, Life = 3, Filled = true },
-                    new Mark { Shape = Shape.Sparks, At = Place.Contact, Way = V(1f, .1f, .5f), Size = .7f, Width = .07f, Count = 4, Spread = .35f, Life = 2, Pull = .35f },
+                    Behind(Paint.Cool, .95f, 9),
+                    new Mark { Shape = Shape.Sparks, At = Place.Contact, Way = V(1f, .1f, .5f), Size = .8f, Width = .08f, Count = 5, Spread = .35f, Life = 2, Pull = .35f },
                 }
             });
             Set(ActionId.H_LIGHT_3, 2, new HitStyle
             {
-                Strength = 3, Flash = true, EndMs = 300, Marks = new[]
+                Strength = 3, Flash = true, EndMs = 280, Marks = new[]
                 {
-                    Behind(Paint.Hot, 1.25f, 12), Cut(V(-1.05f, .10f, 0), V(2.15f, -.12f, 0), .30f),
-                    new Mark { Shape = Shape.Arc, At = Place.Grip, Offset = V(.04f, 1.08f, .74f), Blade = V(.42f, 0, .91f), From = V(-.90f, .12f, -.42f), Size = 1.60f, Width = .56f, Sweep = 170, Lead = 50, Life = 3, Filled = true },
-                    new Mark { Shape = Shape.Sparks, At = Place.Contact, Way = V(1f, .25f, .5f), Size = 1.15f, Width = .12f, Count = 8, Spread = .65f, Fall = 2f, Life = 3, Pull = .9f },
+                    Behind(Paint.Hot, 1.20f, 12),
+                    new Mark { Shape = Shape.Sparks, At = Place.Contact, Way = V(1f, .25f, .5f), Size = 1.2f, Width = .12f, Count = 8, Spread = .65f, Fall = 2f, Life = 3, Pull = .9f },
                 }
             });
+            // the slam: the floor takes it. The mark stays about a second, after everything else is gone
             Set(ActionId.H_LIGHT_4, 1, new HitStyle
             {
-                Strength = 3, Flash = true, EndMs = 340, Marks = new[]
+                Strength = 3, Flash = true, EndMs = 1100, Marks = new[]
                 {
-                    Behind(Paint.Hot, 1.40f, 13), Cut(V(.06f, 1.10f, 0), V(-.12f, -2.05f, 0), .32f),
-                    new Mark { Shape = Shape.Cracks, At = Place.Ground, Offset = V(0, 0, -.25f), Paint = Paint.Crack, Size = 1.0f, Width = .10f, Count = 6, Life = 4 },
-                    new Mark { Shape = Shape.GroundBurst, At = Place.Ground, Offset = V(0, 0, -.25f), Size = 1.05f, Count = 11, Life = 3 },
-                    new Mark { Shape = Shape.Arc, At = Place.Grip, Offset = V(.05f, .96f, .86f), Blade = V(0, -.20f, .98f), From = V(0, .80f, -.60f), Size = 1.60f, Width = .60f, Sweep = 172, Lead = 28, Life = 3, Filled = true },
-                    new Mark { Shape = Shape.Sparks, At = Place.Ground, Offset = V(0, .1f, -.1f), Way = V(0, 1f, .35f), Size = .95f, Width = .09f, Count = 6, Spread = .7f, Fall = 3f, Life = 3, Pull = .2f },
+                    Behind(Paint.Hot, 1.45f, 13),
+                    new Mark { Shape = Shape.GroundBurst, At = Place.UnderAxe, Paint = Paint.Scar, Size = .80f, Count = 12, Life = 13 },
+                    new Mark { Shape = Shape.Cracks, At = Place.UnderAxe, Paint = Paint.Crack, Size = 1.9f, Width = .15f, Count = 8, Life = 13 },
+                    new Mark { Shape = Shape.GroundBurst, At = Place.UnderAxe, Size = 1.25f, Count = 12, Life = 2 },
+                    new Mark { Shape = Shape.Dust, At = Place.UnderAxe, Delay = 1, Paint = Paint.Dust, Size = .42f, Spread = 1.75f, Count = 11, Life = 6 },
+                    new Mark { Shape = Shape.Chips, At = Place.UnderAxe, Paint = Paint.Stone, Size = 1.15f, Width = .19f, Spread = .55f, Count = 14, Fall = 11f, Life = 8, Pull = .1f },
                 }
             });
-            // the ground answers 80 ms later: a ring from where the axe fell. No white, so it is not one more flash
-            Set(ActionId.H_LIGHT_4, 2, new HitStyle { Strength = 2, EndMs = 300, Marks = new[] { new Mark { Shape = Shape.Wave, At = Place.HerGround, Offset = V(0, 0, 1.5f), Paint = Paint.Flat, Size = 2.3f, Width = .32f, Spread = .40f, Life = 4 } } });
+            // the ground answers a moment later: a ring from where the axe fell. No white, so it is not one more flash
+            Set(ActionId.H_LIGHT_4, 2, new HitStyle { Strength = 2, EndMs = 300, Marks = new[] { new Mark { Shape = Shape.Wave, At = Place.UnderAxe, Paint = Paint.Flat, Size = 2.5f, Width = .32f, Spread = .40f, Life = 4 } } });
 
             // ---- heavy: the target is a silhouette on a pale plate ----
             Set(ActionId.H_HEAVY, 1, new HitStyle
@@ -248,15 +244,67 @@ namespace NprLab.Combat
             });
         }
 
+        // ---- the trail of each strike: the same inks, four drawings ----
+
+        /// <summary>Metres per second of the tip: a cut starts over the first and ends under the second.</summary>
+        public const float CutStarts = 20f, CutEnds = 12f;
+        /// <summary>Seconds after the cut: how long the whole trail stays, and then only its brush marks.</summary>
+        public const float TrailStays = 0.075f, TrailDries = 0.065f;
+
+        static readonly Color32 Ink = C(0x0d0730), Magenta = C(0xff2f9a), Paper = C(0xfff8ee), Cyan = C(0x5cecff), Blue = C(0x2a8fd8);
+
+        /// <summary>Null when the action has no trail of its own.</summary>
+        public static TrailStyle TrailOf(ActionId action) =>
+            action == ActionId.H_LIGHT_1 ? Sweep : action == ActionId.H_LIGHT_2 ? Rise : action == ActionId.H_LIGHT_3 ? Spin : action == ActionId.H_LIGHT_4 ? Drop : null;
+
+        /// <summary>Low sweep: a long cold blade of ink, mostly cyan.</summary>
+        static readonly TrailStyle Sweep = new TrailStyle
+        {
+            Width = .86f, Beyond = .08f, StartsMs = 145, Turns = V(0, -1f, 0), Bands = new[]
+            {
+                B(0, .05f, 0, Ink, true), B(.05f, .24f, 0, Paper, true), B(.24f, .30f, .10f, Magenta), B(.30f, .60f, .12f, Cyan, false, true),
+                B(.60f, .64f, .34f, Ink), B(.64f, .82f, .30f, Blue, false, true), B(.82f, .87f, .45f, Paper), B(.90f, 1f, .52f, Cyan, false, true),
+            }
+        };
+
+        /// <summary>Rising cut: hot, and its tail splits into three tongues.</summary>
+        static readonly TrailStyle Rise = new TrailStyle
+        {
+            Width = .82f, Beyond = .08f, StartsMs = 80, Turns = V(0, 1f, 0), Bands = new[]
+            {
+                B(0, .05f, 0, Ink, true), B(.05f, .24f, 0, Magenta, true), B(.24f, .46f, .06f, Paper), B(.46f, .50f, .22f, Ink),
+                B(.52f, .68f, .30f, Magenta, false, true), B(.68f, .72f, .30f, Ink), B(.75f, .88f, .46f, Cyan, false, true), B(.92f, 1f, .58f, Paper),
+            }
+        };
+
+        /// <summary>Spin: two rings with air between them, most of a turn long.</summary>
+        static readonly TrailStyle Spin = new TrailStyle
+        {
+            Width = .98f, Beyond = .08f, StartsMs = 85, Turns = V(0, 1f, 0), Sweep = 320f, Bands = new[]
+            {
+                B(0, .045f, 0, Ink, true), B(.045f, .15f, 0, Magenta, true), B(.15f, .33f, .05f, Paper), B(.33f, .37f, .10f, Ink),
+                B(.62f, .66f, .12f, Ink), B(.66f, .86f, .16f, Cyan, false, true), B(.86f, .94f, .24f, Paper), B(.94f, 1f, .24f, Ink),
+            }
+        };
+
+        /// <summary>The drop: the widest, with every band of the approved picture.</summary>
+        static readonly TrailStyle Drop = new TrailStyle
+        {
+            Width = 1.15f, Beyond = .16f, StartsMs = 500, Turns = V(1f, 0, 0), Bands = new[]
+            {
+                B(0, .035f, 0, Ink, true), B(.035f, .11f, 0, Magenta, true), B(.11f, .30f, 0, Paper), B(.30f, .35f, .08f, Magenta), B(.35f, .43f, .10f, Paper),
+                B(.43f, .62f, .14f, Cyan, false, true), B(.62f, .65f, .32f, Ink), B(.65f, .80f, .24f, Cyan, false, true), B(.80f, .84f, .42f, Paper), B(.84f, .95f, .36f, Blue, false, true), B(.95f, 1f, .50f, Paper),
+            }
+        };
+
+        static Band B(float from, float to, float begins, Color32 colour, bool edge = false, bool wet = false) => new Band { From = from, To = to, Begins = begins, Colour = colour, Edge = edge, Wet = wet };
+        static Color32 C(uint h) => new Color32((byte)(h >> 16), (byte)(h >> 8), (byte)h, 255);
+
         // ---- shapes that repeat ----
 
         /// <summary>A star behind both bodies, seen around their outlines.</summary>
         static Mark Behind(Paint paint, float size, int points) =>
             new Mark { Shape = Shape.Burst, At = Place.Target, Offset = V(0, 1.15f, .1f), Paint = paint, Size = size, Count = points, Dots = .28f, Life = 2, Pull = -1.1f };
-
-        /// <summary>One stroke across the target, where the edge went. from is measured from the contact; it stays behind her body.</summary>
-        static Mark Cut(Vector3 from, Vector3 way, float width) =>
-            new Mark { Shape = Shape.Flick, At = Place.Contact, Offset = from, Way = way, Width = width, Life = 2, Pull = .45f, FollowsBlade = true };
 
         /// <summary>The second edge of the axe: one flick, no flash. from is measured from the contact.</summary>
         static HitStyle SecondEdge(Vector3 from, Vector3 way, float width) => new HitStyle
