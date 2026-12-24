@@ -201,12 +201,11 @@ namespace NprLab.Combat
         /// <summary>Strikes whose first line stretches to reach the enemy. The air ones and H_ULT keep their fixed advance.</summary>
         static bool Approaches(ActionId a) => IsLight(a) || a == ActionId.H_HEAVY || a == ActionId.H_LAUNCH;
 
-        /// <summary>Stretched advance of this step: whatever is missing to arrive at the goal exactly on the contact, never slower than the table.</summary>
+        /// <summary>Stretched advance of this step: whatever is missing to arrive at the goal exactly on the contact. Already closer, she stays.</summary>
         float ApproachStep(in ActionLine line, long wasUs, long movedUs)
         {
             float missing = Flat(enemy.Position - heroine.Position).magnitude - data.ApproachGoal;
-            float speed = Mathf.Min(missing / ((line.ContactUs - wasUs) * 1e-6f), data.ApproachMaxSpeed);
-            return Mathf.Max(speed, line.Advance / ((line.ContactUs - line.StartUs) * 1e-6f)) * movedUs * 1e-6f;
+            return Mathf.Clamp(missing / ((line.ContactUs - wasUs) * 1e-6f), 0f, data.ApproachMaxSpeed) * movedUs * 1e-6f;
         }
 
         // ---- enemy ----
@@ -279,7 +278,10 @@ namespace NprLab.Combat
 
             var next = f.Position + step;
             if (keepOut) next = KeepOut(f.Position, next, other.Position);
-            f.Position = OnFloor(next);
+            next = OnFloor(next);
+            // the border may push the slide back into the other one: then there is no room to go this way
+            if (keepOut && Flat(next - other.Position).magnitude < Mathf.Min(data.StopDistance, Flat(f.Position - other.Position).magnitude) - 1e-4f) return;
+            f.Position = next;
         }
 
         Vector3 OnFloor(Vector3 p)
@@ -306,24 +308,29 @@ namespace NprLab.Combat
         bool TooClose => Flat(enemy.Position - heroine.Position).magnitude < data.StopDistance - 1e-4f;
 
         /// <summary>
-        /// A dodge may leave her inside him. A strike takes her back to the stop distance exactly on the contact, anything else at running speed.
-        /// Where the border holds her, he gives way.
+        /// A dodge may leave her inside him. A strike opens the stop distance exactly on the contact, anything else at running speed.
+        /// She never goes back faster than a dodge. What the speed or the border takes from her, he gives way.
         /// </summary>
         void Separate(long deltaUs)
         {
             if (deltaUs <= 0 || State != FightState.Fighting || heroine.Action == ActionId.H_DODGE || !TooClose) return;
             var gap = Flat(enemy.Position - heroine.Position);
             float distance = gap.magnitude, missing = data.StopDistance - distance;
-            float walked = distance - Flat(enemy.Position - heroine.Previous).magnitude, back = data.HeroineSpeed * deltaUs * 1e-6f - walked;
+            float walked = distance - Flat(enemy.Position - heroine.Previous).magnitude, back = data.HeroineSpeed * deltaUs * 1e-6f - walked, most = float.MaxValue;
             if (heroine.Data.Lines.Length > 0)
             {
                 ref readonly var line = ref heroine.Data.Lines[heroine.Line];
                 long was = heroine.ActionUs - deltaUs;
-                if (line.Strikes && was < line.ContactUs) back = missing * Math.Min(1f, deltaUs / (float)(line.ContactUs - was));
+                if (line.Strikes && was < line.ContactUs)
+                {
+                    back = missing * Math.Min(1f, deltaUs / (float)(line.ContactUs - was));
+                    ref readonly var dodge = ref data.Action(ActionId.H_DODGE, Phase).Lines[0];
+                    most = dodge.Advance * deltaUs / dodge.EndUs;
+                }
             }
             back = Mathf.Clamp(back, 0f, missing);
             var toHim = distance > 1e-4f ? gap / distance : heroine.Forward;
-            heroine.Position = OnFloor(heroine.Position - toHim * back);
+            heroine.Position = OnFloor(heroine.Position - toHim * Mathf.Min(back, most));
             float lost = distance + back - Flat(enemy.Position - heroine.Position).magnitude;
             if (lost > 1e-4f) enemy.Position = OnFloor(enemy.Position + toHim * lost);
         }

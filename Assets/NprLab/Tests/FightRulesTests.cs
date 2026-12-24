@@ -15,7 +15,9 @@ namespace NprLab.Tests
 
         static bool IsLight(ActionId a) => a >= H_LIGHT_1 && a <= H_LIGHT_4;
         static ActionId After(ActionId light) => light == H_LIGHT_4 ? H_LIGHT_1 : light + 1;
-        static int Contact(ActionId light) => (int)Ficha.Number(Ficha.Heroine.First(r => r["id"] == light.ToString())["contato_ms"]);
+        static int Contact(ActionId light) => (int)Row(light, "contato_ms");
+        /// <summary>A cell of the first row of an action.</summary>
+        static float Row(ActionId a, string column) => Ficha.Number(Ficha.Heroine.First(r => r["id"] == a.ToString())[column]);
         static int Duration(ActionId a) => Ficha.Heroine.Where(r => r["id"] == a.ToString())
             .Sum(r => Math.Max(0, (int)Ficha.Number(r["antecipacao_ms"])) + Math.Max(0, (int)Ficha.Number(r["ativo_ms"])) + (int)Ficha.Number(r["recuperacao_ms"]));
 
@@ -48,19 +50,20 @@ namespace NprLab.Tests
 
         // ---- 2: contacts ----
 
-        [TestCase(H_LIGHT_1, 130)]
-        [TestCase(H_LIGHT_2, 140)]
-        [TestCase(H_LIGHT_3, 170, 240)]
-        [TestCase(H_LIGHT_4, 250, 320, 390)]
+        [TestCase(H_LIGHT_1, 200)]
+        [TestCase(H_LIGHT_2, 120)]
+        [TestCase(H_LIGHT_3, 185, 370)]
+        [TestCase(H_LIGHT_4, 620, 700)]
         public void C02_Contacts_land_on_time(ActionId light, params int[] expected)
         {
+            var hitstops = Ficha.Heroine.Where(r => r["id"] == light.ToString()).Select(r => (int)Ficha.Number(r["hitstop_ms"])).ToArray();
             var b = Bout.In(light, near: true);
             b.At(Duration(light) - StepMs);
             Assert.That(b.HitActionMs, Has.Count.EqualTo(expected.Length), string.Join(" ", b.HitActionMs));
             for (int i = 0; i < expected.Length; i++)
             {
                 Assert.That(b.HitActionMs[i], Is.EqualTo(expected[i]).Within(StepMs), $"hit {i + 1}");
-                Assert.That(b.Hits[i].HitstopMs > 0, Is.EqualTo(i == 0), $"hitstop of hit {i + 1}");
+                Assert.That(b.Hits[i].HitstopMs, Is.EqualTo(hitstops[i]), $"hitstop of hit {i + 1}");
             }
         }
 
@@ -73,10 +76,10 @@ namespace NprLab.Tests
             return b.Starts.Count > before && b.Action == next;
         }
 
-        [TestCase(H_LIGHT_1, 150)]
-        [TestCase(H_LIGHT_2, 150)]
-        [TestCase(H_LIGHT_3, 150)]
-        [TestCase(H_LIGHT_4, 270)]                                              // buffer_light_4
+        [TestCase(H_LIGHT_1, 200)]
+        [TestCase(H_LIGHT_2, 200)]
+        [TestCase(H_LIGHT_3, 200)]
+        [TestCase(H_LIGHT_4, 350)]                                              // buffer_light_4
         public void C03_Buffer_keeps_an_attack_for(ActionId from, int limitMs)
         {
             Assert.That(limitMs, Is.EqualTo((int)Ficha.Param(from == H_LIGHT_4 ? "buffer_light_4" : "buffer")), "the test and the ficha disagree");
@@ -92,11 +95,12 @@ namespace NprLab.Tests
         [Test]
         public void C03_Buffer_waits_during_the_hitstop()
         {
-            var b = Bout.In(H_LIGHT_1, near: true).At(Bout.Opens(H_LIGHT_1, H_LIGHT_2) - 150);
+            int buffer = (int)Ficha.Param("buffer"), hitstop = (int)Row(H_LIGHT_1, "hitstop_ms");
+            var b = Bout.In(H_LIGHT_1, near: true).At(Bout.Opens(H_LIGHT_1, H_LIGHT_2) - buffer);
             long pressed = b.Sim.TimeMs;
             b.Step(Bout.Attack).Until(() => b.Action != H_LIGHT_1);
             Assert.That(b.Action, Is.EqualTo(H_LIGHT_2));
-            Assert.That(b.Starts.Last().TimeMs - pressed, Is.EqualTo(150 + 40).Within(StepMs), "150 ms of her clock plus 40 of hitstop");
+            Assert.That(b.Starts.Last().TimeMs - pressed, Is.EqualTo(buffer + hitstop).Within(StepMs), "the buffer on her clock plus the hitstop");
         }
 
         [Test]
@@ -241,15 +245,18 @@ namespace NprLab.Tests
         // ---- 15: the whole combo ----
 
         [Test]
-        public void C15_Fastest_combo_is_7_hits_56_damage_1520_ms([Values(true, false)] bool near)
+        public void C15_Fastest_combo_is_6_hits_56_damage_2400_ms([Values(true, false)] bool near)
         {
+            const int hits = 6, damage = 56, totalMs = 2400;
+            var row = Ficha.Table("rota", "sequência").First(r => r["rota"] == "Base");
+            Assert.That((Ficha.Number(row["acertos"]), Ficha.Number(row["dano"]), Ficha.Number(row["total_ms"])), Is.EqualTo(((float)hits, (float)damage, (float)totalMs)), "the test and the ficha disagree");
             var b = near ? Bout.Near() : new Bout();                           // 4 m: the start of the fight
             b.Until(() => b.Starts.Count(e => IsLight(e.Action)) == 5, Bout.Attack);      // pressed at every step, so each cancel is taken at once
             var strikes = b.Starts.Where(e => IsLight(e.Action)).ToArray();
             Assert.That(strikes.Select(e => e.Action), Is.EqualTo(new[] { H_LIGHT_1, H_LIGHT_2, H_LIGHT_3, H_LIGHT_4, H_LIGHT_1 }));
-            Assert.That(b.Hits, Has.Count.EqualTo(7));
-            Assert.That(b.Hits.Sum(e => e.Damage), Is.EqualTo(56));
-            Assert.That(strikes[4].TimeMs - strikes[0].TimeMs, Is.EqualTo(1520).Within(10));
+            Assert.That(b.Hits, Has.Count.EqualTo(hits));
+            Assert.That(b.Hits.Sum(e => e.Damage), Is.EqualTo(damage));
+            Assert.That(strikes[4].TimeMs - strikes[0].TimeMs, Is.EqualTo(totalMs).Within(10));
         }
 
         // ---- approach to the target ----
@@ -264,9 +271,10 @@ namespace NprLab.Tests
             var atStart = new List<(ActionId action, float distance)>(); var atContact = new List<float>(); float closest = 9f;
             b.Sim.ActionStarted += e => { if (IsLight(e.Action)) atStart.Add((e.Action, b.Distance)); };
             b.Sim.HitLanded += e => { if (e.Hit == 1) atContact.Add(b.Distance); };
-            for (int t = 0; t < clickMs * 4 + 500; t += StepMs)
+            // she keeps clicking until the fifth strike: early in H_LIGHT_4 a click may be lost, and the ficha says the next one makes up for it
+            for (int t = 0; t < clickMs * 5 + 1000; t += StepMs)
             {
-                b.Step(new FightInput { AttackDown = t % clickMs == 0 && t <= clickMs * 4, Move = (b.Her.Position - b.Him.Position).normalized });
+                b.Step(new FightInput { AttackDown = t % clickMs == 0 && atStart.Count < 5, Move = (b.Her.Position - b.Him.Position).normalized });
                 closest = Mathf.Min(closest, b.Distance);
             }
             Assert.That(atStart.Select(s => s.action), Is.EqualTo(new[] { H_LIGHT_1, H_LIGHT_2, H_LIGHT_3, H_LIGHT_4, H_LIGHT_1 }));
@@ -284,36 +292,45 @@ namespace NprLab.Tests
         }
 
         [Test]
-        public void Approach_stretches_up_to_5_m_and_not_beyond()
+        public void Approach_stretches_up_to_6_m_and_not_beyond()
         {
-            const float limit = 5f, fastest = 24f;
+            const float limit = 6f, fastest = 24f;
             Assert.That((Ficha.Param("avanco_limite"), Ficha.Param("avanco_vel_max")), Is.EqualTo((limit, fastest)), "the test and the ficha disagree");
 
-            var inside = new Bout();                                           // one step of running is 0.022 m
-            inside.Until(() => inside.Distance > limit - 0.022f, Bout.Run(Bout.Away)).Step();
-            Assert.That(inside.Distance, Is.InRange(limit - 0.03f, limit));
+            float stride = Ficha.Param("velocidade_heroina") * 0.005f;         // one step of running; letting go still moves her almost as much
+            var inside = new Bout();
+            inside.Until(() => inside.Distance > limit - 2f * stride, Bout.Run(Bout.Away)).Step();
+            Assert.That(inside.Distance, Is.InRange(limit - 2f * stride, limit));
             inside.Step(Bout.Attack);
             float was = inside.Her.Position.x, top = 0f;
-            while (inside.Her.ActionMs < 130) { inside.Step(); top = Mathf.Max(top, (was - inside.Her.Position.x) / 0.005f); was = inside.Her.Position.x; }
+            while (inside.Her.ActionMs < Contact(H_LIGHT_1)) { inside.Step(); top = Mathf.Max(top, (was - inside.Her.Position.x) / 0.005f); was = inside.Her.Position.x; }
             Assert.That(inside.Hits, Has.Count.EqualTo(1));
             Assert.That(top, Is.LessThan(fastest + 0.05f));
+            Assert.That(inside.Distance, Is.EqualTo(Ficha.Param("avanco_destino")).Within(0.01f), "at the contact");
 
             var outside = new Bout();
             outside.Until(() => outside.Distance > limit, Bout.Run(Bout.Away)).Step();
             float from = outside.Her.Position.x;
             outside.Step(Bout.Attack).At(300);
             Assert.That(outside.Hits, Is.Empty);
-            Assert.That(from - outside.Her.Position.x, Is.EqualTo(0.6f).Within(0.01f), "only avanco_m of H_LIGHT_1");
+            Assert.That(from - outside.Her.Position.x, Is.EqualTo(Row(H_LIGHT_1, "avanco_m")).Within(0.01f), "only avanco_m of H_LIGHT_1");
         }
 
         [Test]
-        public void Approach_from_close_is_only_avanco_m()
+        public void Approach_from_close_goes_only_to_the_goal()
         {
+            float goal = Ficha.Param("avanco_destino"), before = 0f;
             var b = new Bout();
-            b.Until(() => b.Distance < 2f, Bout.Run(-Bout.Away)).Step();
+            b.Until(() => b.Distance < 2.2f, Bout.Run(-Bout.Away)).Step();
+            b.Step(Bout.Attack).Until(() => { bool landed = b.Hits.Count > 0; if (!landed) before = b.Distance; return landed; });
+            Assert.That(b.Distance, Is.EqualTo(goal).Within(0.01f), "at the contact");
+            Assert.That(before, Is.GreaterThan(goal + 0.001f), "one step earlier she is still on her way");
+
+            b = new Bout();
+            b.Until(() => b.Distance < goal, Bout.Run(-Bout.Away));
             float from = b.Her.Position.x;
             b.Step(Bout.Attack).Until(() => b.Hits.Count > 0);
-            Assert.That(from - b.Her.Position.x, Is.EqualTo(0.6f).Within(0.01f));
+            Assert.That(b.Her.Position.x, Is.EqualTo(from).Within(0.001f), "already closer: she stays");
         }
     }
 }

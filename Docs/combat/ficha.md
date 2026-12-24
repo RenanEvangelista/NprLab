@@ -12,7 +12,7 @@ Dono: combat-designer. Spec: `Docs/specs/D0-combate.md`.
 - Na tabela 2, `a_partir_ms` conta do início da **ação** de origem.
 - Ação sem golpe: `antecipacao_ms` 0, `ativo_ms` n/a e `recuperacao_ms` igual à duração total.
 - `energia`: positivo é ganho por acerto, negativo é custo.
-- `avanco_m` é o deslocamento da própria ação; `empurrao_m`, o do alvo. O avanço para a `parada_distancia` do adversário, menos em `H_DODGE`, que o atravessa. Nos leves, em `H_HEAVY` e em `H_LAUNCH`, `avanco_m` é o mínimo: ver "Avanço até o alvo", na seção 5.
+- `avanco_m` é o deslocamento da própria ação; `empurrao_m`, o do alvo. O avanço para a `parada_distancia` do adversário, menos em `H_DODGE`, que o atravessa. Nos leves, em `H_HEAVY` e em `H_LAUNCH`, `avanco_m` só vale além de `avanco_limite`: ver "Avanço até o alvo", na seção 5.
 - `invulneravel_ms` conta do início da linha.
 - O hitstop para o relógio dos dois lutadores e não está somado nas durações.
 - Todo `n/a` tem motivo na nota logo abaixo da tabela.
@@ -22,10 +22,10 @@ Arquivo: `Assets/NprLab/Data/Combat/fight.json`, UTF-8 sem BOM. A raiz é um obj
 
 | lista | tabela | linhas | campos `string` | campos `int` | campos `float` |
 | --- | --- | --- | --- | --- | --- |
-| `heroina` | 1 | 34 | id, comando | golpe, antecipacao_ms, ativo_ms, recuperacao_ms, contato_ms, dano, energia, hitstop_ms, invulneravel_ms | alcance_m, avanco_m, empurrao_m |
+| `heroina` | 1 | 33 | id, comando | golpe, antecipacao_ms, ativo_ms, recuperacao_ms, contato_ms, dano, energia, hitstop_ms, invulneravel_ms | alcance_m, avanco_m, empurrao_m |
 | `cancelamentos` | 2 | 110 | id_origem, id_destino | a_partir_ms | nenhum |
 | `inimigo` | 3 | 18 | id, sinal_visual, sinal_sonoro | golpe, fase, sinal_ate_ativo_ms, antecipacao_ms, ativo_ms, recuperacao_ms, contato_ms, dano, energia, hitstop_ms, invulneravel_ms, espera_ms | alcance_m, avanco_m, empurrao_m, distancia_uso_m |
-| `sistema` | 5 | 56 | parametro, unidade, regra | nenhum | valor |
+| `sistema` | 5 | 58 | parametro, unidade, regra | nenhum | valor |
 
 - `n/a` vira `-1` nos campos numéricos e `"-1"` nos de texto. Não há null nem campo ausente.
 - `heroina.energia` nunca é `n/a`: ali, negativo é sempre custo. Em `inimigo`, `energia` -1 quer dizer "não usa".
@@ -40,13 +40,12 @@ Arquivo: `Assets/NprLab/Data/Combat/fight.json`, UTF-8 sem BOM. A raiz é um obj
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | H_IDLE | n/a | nenhum | n/a | n/a | n/a | n/a | n/a | 0 | n/a | 0 | n/a | n/a | 0 |
 | H_RUN | n/a | direcional | n/a | n/a | n/a | n/a | n/a | n/a | n/a | 0 | n/a | n/a | 0 |
-| H_LIGHT_1 | 1 | Ataque (toque) | 110 | 80 | 210 | 130 | 2.2 | 0.6 | 10 | 1 | 40 | 0.2 | 0 |
-| H_LIGHT_2 | 1 | Ataque (toque) | 120 | 80 | 220 | 140 | 2.2 | 0.6 | 11 | 1 | 40 | 0.2 | 0 |
-| H_LIGHT_3 | 1 | Ataque (toque) | 150 | 70 | 0 | 170 | 2.4 | 0.7 | 8 | 1 | 50 | 0.3 | 0 |
-| H_LIGHT_3 | 2 | automático | 10 | 40 | 210 | 20 | 2.6 | 0 | 5 | 1 | 0 | 0 | 0 |
-| H_LIGHT_4 | 1 | Ataque (toque) | 220 | 80 | 0 | 250 | 2.6 | 0.9 | 12 | 2 | 60 | 0.8 | 0 |
-| H_LIGHT_4 | 2 | automático | 10 | 40 | 0 | 20 | 3.0 | 0 | 5 | 1 | 0 | 0 | 0 |
-| H_LIGHT_4 | 3 | automático | 30 | 50 | 270 | 40 | 3.0 | 0 | 5 | 1 | 0 | 0 | 0 |
+| H_LIGHT_1 | 1 | Ataque (toque) | 180 | 80 | 180 | 200 | 2.2 | 1.65 | 10 | 1 | 50 | 0.7 | 0 |
+| H_LIGHT_2 | 1 | Ataque (toque) | 100 | 80 | 180 | 120 | 2.2 | 1.36 | 11 | 1 | 50 | 0.7 | 0 |
+| H_LIGHT_3 | 1 | Ataque (toque) | 165 | 75 | 0 | 185 | 2.4 | 1.82 | 5 | 1 | 40 | 0.2 | 0 |
+| H_LIGHT_3 | 2 | automático | 120 | 50 | 150 | 130 | 2.6 | 0 | 8 | 1 | 60 | 0.6 | 0 |
+| H_LIGHT_4 | 1 | Ataque (toque) | 600 | 70 | 0 | 620 | 2.6 | 1.56 | 16 | 3 | 130 | 1.3 | 0 |
+| H_LIGHT_4 | 2 | automático | 20 | 60 | 370 | 30 | 3.0 | 0 | 6 | 1 | 0 | 0 | 0 |
 | H_HEAVY | 1 | Pesado (segurar e soltar) | 420 | 70 | 0 | 450 | 2.8 | 1.0 | 50 | -30 | 110 | 1.5 | 0 |
 | H_HEAVY | 2 | automático | 20 | 40 | 0 | 30 | 3.4 | 0 | 10 | 0 | 0 | 0 | 0 |
 | H_HEAVY | 3 | automático | 30 | 50 | 370 | 40 | 3.4 | 0 | 10 | 0 | 0 | 0 | 0 |
@@ -85,11 +84,14 @@ Arquivo: `Assets/NprLab/Data/Combat/fight.json`, UTF-8 sem BOM. A raiz é um obj
 
 **Notas**
 - **Botões (inicial):** Ataque = clique esquerdo / X. Pesado = clique direito / Y. Lançador = E / RB. Esquiva = Espaço / B. Explosão = Q / RT. Ataque e Pesado são botões separados de propósito: se dividissem o botão, o toque teria de esperar para saber se virou "segurar".
-- **Vários acertos por ação:** o primeiro acerto é a lâmina e carrega hitstop e empurrão. Os seguintes, com 0 de hitstop, são o segundo gume, o raio ou a onda do mesmo movimento: vêm 60 a 90 ms depois, dentro da mesma pose, e não pedem animação nova. Em `H_ULT` são duas pancadas com hitstop, a 1 e a 6.
-- **Classe do hitstop:** leve (40 a 60) no acerto 1 de `H_LIGHT_1` a `4`, `H_LAUNCH`, `H_AIR_1`, `H_AIR_2`; pesado (90 a 130) no acerto 1 de `H_HEAVY`, `H_SLAM`, `H_COUNTER`, `H_PARRY`, `H_ULT` e no 6 de `H_ULT`; 0 nos demais.
+- **Vários acertos por ação:** o primeiro acerto é a lâmina e carrega hitstop e empurrão. Os seguintes, com 0 de hitstop, são o segundo gume, o raio ou a onda do mesmo movimento: vêm 60 a 90 ms depois, dentro da mesma pose, e não pedem animação nova. Duas exceções têm pose e hitstop próprios: o acerto 2 de `H_LIGHT_3`, a segunda volta do machado, e o 6 de `H_ULT`.
+- **Hitstop dos quatro leves (inicial):** 50, 50, 40 e 60 no golpe 3, e 130 na pancada do 4, que fecha a frase e carrega o peso.
+- **Classe do hitstop dos outros:** leve (40 a 60) no acerto 1 de `H_LAUNCH`, `H_AIR_1`, `H_AIR_2`; pesado (90 a 130) no acerto 1 de `H_HEAVY`, `H_SLAM`, `H_COUNTER`, `H_PARRY`, `H_ULT` e no 6 de `H_ULT`; 0 nos demais.
 - **Reação do alvo:** cada acerto reinicia `E_HIT` e soma o empurrão que faltava. Em `E_LAUNCHED` só causa dano, menos `H_SLAM`. Depois do acerto 1 de `H_SLAM`, a onda não reinicia `launched_levanta`.
-- **Contatos dos leves:** 130, 140, 170 e 250 ms, iguais aos das poses já feitas.
-- **H_HEAVY, para que serve:** muito dano e empurrão forte em troca de 30 de energia. O alvo termina de 2.7 a 3.3 m, e `H_LIGHT_1` ainda o alcança com o avanço até o alvo. Não gasta energia para nada além disso.
+- **Leves e o clipe do combo (terceira versão):** contatos em 200, 120, 185 e 370, e 620 ms, a até 4 ms dos do clipe. O golpe seguinte abre 2 a 6 ms antes de o trecho do clipe acabar, para a guarda não piscar entre os dois. O 4 volta ao 1 em 850, antes do fim do trecho (1117). Mudou o clipe, refazer esta conta.
+- **H_LIGHT_4, o salto:** sobe até 1.62 m só no clipe. Para as regras ela está no chão, com altura 0. Os 620 ms até a pancada são o silêncio da frase: o corpo se mexe desde o começo, e a esquiva corta em qualquer ponto, também no alto.
+- **Empurrão dos leves:** 0.7, 0.7, 0.8 (0.2 + 0.6) e 1.3, ou 3.5 m por combo. O clipe pede um alvo que recue uns 1.3 m por golpe (5.2 m por combo), mas o alvo começa a 4 m da borda. Quem impede os corpos de se sobreporem é o avanço, que para em `avanco_destino`.
+- **H_HEAVY, para que serve:** muito dano e empurrão forte em troca de 30 de energia. O alvo termina a cerca de 3.3 m, e `H_LIGHT_1` ainda o alcança com o avanço até o alvo. Não gasta energia para nada além disso.
 - **H_HEAVY, comando:** apertar entra na pose de carga na hora. A carga mínima é `heavy_carga_min`, e o resto da antecipação da tabela é o golpe descendo. Soltar antes golpeia ao completar a carga mínima. Segurar além disso para o relógio da ação nesse ponto por até `heavy_segura_max`; depois o golpe sai sozinho. Segurar mais não aumenta o dano: serve para escolher o momento.
 - **H_LAUNCH:** se o inimigo sobe, a heroína sobe junto a partir do contato. Se erra, ou se ele está com armadura ou imune, ela fica no chão.
 - **No ar:** sem novo comando até o fim da ação, ela cai em `queda_duracao` e pode esquivar durante a queda. A esquiva no ar termina no chão. Curvas e limites em "Altura", na seção 5.
@@ -118,32 +120,32 @@ Arquivo: `Assets/NprLab/Data/Combat/fight.json`, UTF-8 sem BOM. A raiz é um obj
 | H_RUN | H_ULT | 0 |
 | H_LIGHT_1 | H_DODGE | 0 |
 | H_LIGHT_1 | H_PARRY | 0 |
-| H_LIGHT_1 | H_HEAVY | 130 |
-| H_LIGHT_1 | H_LAUNCH | 130 |
-| H_LIGHT_1 | H_ULT | 130 |
-| H_LIGHT_1 | H_LIGHT_2 | 240 |
-| H_LIGHT_1 | H_RUN | 300 |
+| H_LIGHT_1 | H_HEAVY | 200 |
+| H_LIGHT_1 | H_LAUNCH | 200 |
+| H_LIGHT_1 | H_ULT | 200 |
+| H_LIGHT_1 | H_LIGHT_2 | 395 |
+| H_LIGHT_1 | H_RUN | 400 |
 | H_LIGHT_2 | H_DODGE | 0 |
 | H_LIGHT_2 | H_PARRY | 0 |
-| H_LIGHT_2 | H_HEAVY | 140 |
-| H_LIGHT_2 | H_LAUNCH | 140 |
-| H_LIGHT_2 | H_ULT | 140 |
-| H_LIGHT_2 | H_LIGHT_3 | 260 |
+| H_LIGHT_2 | H_HEAVY | 120 |
+| H_LIGHT_2 | H_LAUNCH | 120 |
+| H_LIGHT_2 | H_ULT | 120 |
+| H_LIGHT_2 | H_LIGHT_3 | 315 |
 | H_LIGHT_2 | H_RUN | 320 |
 | H_LIGHT_3 | H_DODGE | 0 |
 | H_LIGHT_3 | H_PARRY | 0 |
-| H_LIGHT_3 | H_HEAVY | 240 |
-| H_LIGHT_3 | H_LAUNCH | 240 |
-| H_LIGHT_3 | H_ULT | 240 |
-| H_LIGHT_3 | H_LIGHT_4 | 310 |
-| H_LIGHT_3 | H_RUN | 380 |
+| H_LIGHT_3 | H_HEAVY | 370 |
+| H_LIGHT_3 | H_LAUNCH | 370 |
+| H_LIGHT_3 | H_ULT | 370 |
+| H_LIGHT_3 | H_LIGHT_4 | 510 |
+| H_LIGHT_3 | H_RUN | 515 |
 | H_LIGHT_4 | H_DODGE | 0 |
 | H_LIGHT_4 | H_PARRY | 0 |
-| H_LIGHT_4 | H_HEAVY | 390 |
-| H_LIGHT_4 | H_LAUNCH | 390 |
-| H_LIGHT_4 | H_ULT | 390 |
-| H_LIGHT_4 | H_LIGHT_1 | 520 |
-| H_LIGHT_4 | H_RUN | 560 |
+| H_LIGHT_4 | H_HEAVY | 700 |
+| H_LIGHT_4 | H_LAUNCH | 700 |
+| H_LIGHT_4 | H_ULT | 700 |
+| H_LIGHT_4 | H_LIGHT_1 | 850 |
+| H_LIGHT_4 | H_RUN | 890 |
 | H_HEAVY | H_DODGE | 0 |
 | H_HEAVY | H_PARRY | 0 |
 | H_HEAVY | H_LAUNCH | 590 |
@@ -287,11 +289,10 @@ A esquiva interrompe o hitstop dos golpes da própria heroína, por isso ele nã
 | E_COMBO | 1 | 2 | 0 | 420 | 440 | 500 | 600 |
 | E_COMBO | 2 | 2 | 600 | 860 | 880 | 940 | 1040 |
 | E_COMBO | 3 | 2 | 1040 | 1360 | 1385 | 1450 | 2100 |
-| H_LIGHT_3 | 1 | n/a | 0 | 150 | 170 | 220 | 220 |
-| H_LIGHT_3 | 2 | n/a | 220 | 230 | 240 | 270 | 480 |
-| H_LIGHT_4 | 1 | n/a | 0 | 220 | 250 | 300 | 300 |
-| H_LIGHT_4 | 2 | n/a | 300 | 310 | 320 | 350 | 350 |
-| H_LIGHT_4 | 3 | n/a | 350 | 380 | 390 | 430 | 700 |
+| H_LIGHT_3 | 1 | n/a | 0 | 165 | 185 | 240 | 240 |
+| H_LIGHT_3 | 2 | n/a | 240 | 360 | 370 | 410 | 560 |
+| H_LIGHT_4 | 1 | n/a | 0 | 600 | 620 | 670 | 670 |
+| H_LIGHT_4 | 2 | n/a | 670 | 690 | 700 | 750 | 1120 |
 | H_HEAVY | 1 | n/a | 0 | 420 | 450 | 490 | 490 |
 | H_HEAVY | 2 | n/a | 490 | 510 | 520 | 550 | 550 |
 | H_HEAVY | 3 | n/a | 550 | 580 | 590 | 630 | 1000 |
@@ -343,10 +344,9 @@ Intensidade de 1 (quase nada) a 5 (toma a cena). Guia de apresentação: não va
 | H_LIGHT_1 | 1 | arco fino e poucas faíscas no ponto do acerto | parada | 1 |
 | H_LIGHT_2 | 1 | arco fino para o lado oposto, faíscas subindo | parada | 1 |
 | H_LIGHT_3 | 1 | arco largo na horizontal, chapa de cor no contato | toque leve na direção do corte | 2 |
-| H_LIGHT_3 | 2 | risco do segundo gume, sem clarão | parada | 1 |
+| H_LIGHT_3 | 2 | segunda volta do machado: arco largo e baixo, com faíscas no contato | parada | 2 |
 | H_LIGHT_4 | 1 | arco vertical cheio, estouro desenhado no chão | tranco curto para baixo | 3 |
-| H_LIGHT_4 | 2 | raio curto saindo do estouro | parada | 1 |
-| H_LIGHT_4 | 3 | segundo raio, mais longe e mais fino | parada | 1 |
+| H_LIGHT_4 | 2 | onda rasteira que abre do estouro até o alcance real de 3.0 m | parada | 1 |
 | H_HEAVY | 1 | silhueta do alvo contra uma chapa clara; o maior arco fora da explosão | tranco forte e leve aproximação | 4 |
 | H_HEAVY | 2 | raio que persegue o alvo empurrado | assenta | 2 |
 | H_HEAVY | 3 | último raio, já apagando | parada | 1 |
@@ -381,7 +381,7 @@ Intensidade de 1 (quase nada) a 5 (toma a cena). Guia de apresentação: não va
 | energia_custo_heavy | 30 | pontos | cobrada ao soltar (a partir de heavy_carga_min), acertando ou não |
 | energia_custo_ult | 100 | pontos | exige o núcleo cheio; cobrada no início de H_ULT |
 | energia_fase2 | 100 | pontos | E_PHASE2 enche o núcleo até 100, não importa quanto havia |
-| buffer | 150 | ms | guarda um comando, o mais recente; executa assim que o cancelamento abrir. O prazo para durante o hitstop |
+| buffer | 200 | ms | guarda um comando, o mais recente; executa assim que o cancelamento abrir. O prazo para durante o hitstop |
 | esquiva_perfeita_janela | 200 | ms | os 200 ms antes do início do ativo de cada golpe inimigo, no relógio do inimigo |
 | esquiva_perfeita_repeticao | 350 | ms | não vale se houve outro comando de esquiva há menos disso; apertar sem parar não dá prêmio |
 | camera_lenta_duracao | 700 | ms | tempo real; acaba antes se H_COUNTER acertar |
@@ -390,7 +390,7 @@ Intensidade de 1 (quase nada) a 5 (toma a cena). Guia de apresentação: não va
 | aparo_janela | 180 | ms | os 180 ms antes do início do ativo de E_HEAVY |
 | aparo_repeticao | 250 | ms | não vale se houve outro toque de Ataque nesse tempo antes de a janela abrir |
 | lancamento_imunidade | 2000 | ms | depois de E_LAUNCHED, o inimigo recebe o dano de H_LAUNCH mas não sobe |
-| velocidade_heroina | 4.4 | m/s | H_RUN; é o runSpeed atual do PlayMode.cs. Não há caminhada |
+| velocidade_heroina | 5.5 | m/s | velocidade cheia de H_RUN. Não há caminhada |
 | velocidade_inimigo | 2.5 | m/s | E_MOVE |
 | arco_heroina | 120 | graus | arco frontal total de todo golpe da heroína, metade para cada lado; H_PARRY não confere arco, porque o comando já é o acerto |
 | arco_inimigo | 100 | graus | arco frontal total de E_FAST, E_COMBO e E_HEAVY, metade para cada lado |
@@ -402,7 +402,7 @@ Intensidade de 1 (quase nada) a 5 (toma a cena). Guia de apresentação: não va
 | piso_centro_z | 1.5 | m | centro da área jogável em z; em x o centro é 0 |
 | resposta_visivel_alvo | 50 | ms | alvo do comando à reação visível; ver Pendências |
 | reinicio_max | 3000 | ms | do comando de reiniciar até ter controle de novo; o comando é aceito durante H_DEATH e E_DEATH |
-| parada_distancia | 1.2 | m | o avanço de qualquer ação para a esta distância do adversário, menos em H_DODGE |
+| parada_distancia | 1.6 | m | o avanço de qualquer ação para a esta distância do adversário, menos em H_DODGE |
 | circulo_min | 2.5 | m | menor distância ao circular a heroína durante a espera |
 | circulo_max | 3.5 | m | maior distância ao circular a heroína durante a espera |
 | aproximacao_max | 2500 | ms | tempo máximo de E_MOVE até a distancia_uso_m; depois troca de carta |
@@ -421,14 +421,16 @@ Intensidade de 1 (quase nada) a 5 (toma a cena). Guia de apresentação: não va
 | combo_memoria | 700 | ms | tempo, no relógio da heroína, em que correr, esquivar ou parar não devolve o combo leve ao golpe 1 |
 | alvo_distancia_inicial | 4 | m | distância entre os dois no início da luta, centrados no piso |
 | alvo_recarga | 700 | ms | tempo com a vida do alvo de treino em 0 até ela encher de novo |
-| buffer_light_4 | 270 | ms | prazo do buffer só para Ataque dado durante H_LIGHT_4; os demais comandos seguem buffer |
+| buffer_light_4 | 350 | ms | prazo do buffer só para Ataque dado durante H_LIGHT_4; os demais comandos seguem buffer |
 | altura_acerto_max | 1.0 | m | maior diferença de altura entre os dois para um golpe acertar, inclusive; vale para todos, menos H_ULT |
 | altura_acerto_ult | 3.0 | m | o mesmo limite, só para H_ULT; cobre o alvo suspenso |
 | slam_descida | 120 | ms | parte final da descida de H_SLAM, que termina no chão no contato_ms da linha 1; antes disso ela segura a altura |
 | esquiva_ar_descida | 200 | ms | tempo de H_DODGE iniciada no ar até tocar o chão, de qualquer altura |
-| avanco_limite | 5.0 | m | maior distância até o alvo, no início do golpe e inclusive, em que o avanço estica; além dela vale só avanco_m |
-| avanco_destino | 1.8 | m | distância do alvo a que o avanço esticado leva até o contato_ms da linha 1; se avanco_m levar mais perto, vale avanco_m |
-| avanco_vel_max | 24 | m/s | velocidade máxima do avanço esticado, no relógio da heroína |
+| avanco_limite | 6.0 | m | maior distância até o alvo, no início do golpe e inclusive, em que o avanço vai até ele; além dela vale avanco_m |
+| avanco_destino | 1.75 | m | distância do alvo a que o avanço leva no contato_ms da linha 1; se ela já está mais perto, não avança |
+| avanco_vel_max | 24 | m/s | velocidade máxima do avanço até o alvo, no relógio da heroína |
+| corrida_arranque_ms | 200 | ms | tempo de H_RUN para ir de 0 a velocidade_heroina, em linha reta; golpe e esquiva saem na hora, em qualquer ponto da rampa |
+| corrida_freada_ms | 250 | ms | tempo para ir de velocidade_heroina a 0 ao soltar a direção; golpe e esquiva saem na hora, em qualquer ponto da rampa |
 
 `energia_ganho` é n/a porque depende do golpe; `acerto_validade`, porque sai dos tempos de cada linha.
 
@@ -436,16 +438,26 @@ As etapas `launched_*` somam a duração de `E_LAUNCHED`, 2000 ms. Mudou uma, mu
 
 `lancamento_imunidade` baixou de 8000 para 2000 ms: com 8 s, a rota aérea sairia uma vez e travaria. Com 2 s, cabe uma sequência leve no chão entre duas subidas, e o alvo nunca fica preso no ar.
 
+### Corrida
+- **Velocidade 5.5 m/s (inicial):** o clipe foi feito a 4.4, então toca a 1.25 vez. Se as passadas parecerem apressadas, o clipe precisa de passo mais longo; o número fica.
+- **Rampas lineares:** arrancar anda 0.55 m em 200 ms; frear, 0.69 m em 250 ms. A freada corre dentro de `H_IDLE`.
+- **De onde parte:** saindo de um golpe ou parada, de 0; saindo de `H_DODGE`, já na velocidade cheia.
+- **Virar:** até 90 graus mantém a velocidade; além disso perde cada vez mais, e dar meia-volta recomeça do 0.
+- **Quem corta:** golpe e esquiva saem no mesmo passo do comando, e a sobra de velocidade se perde.
+
 ### Memória de combo
-Problema: segurando uma direção, `H_RUN` entra em 300 ms e o clique seguinte voltava ao golpe 1.
+Problema: segurando uma direção, `H_RUN` entra em 400 ms e o clique seguinte voltava ao golpe 1.
 - **Regra:** quando um golpe leve sai para `H_RUN`, `H_DODGE` ou `H_IDLE`, a heroína guarda o próximo golpe da sequência por `combo_memoria`. Ataque dentro desse tempo dá o golpe guardado, assim que a linha de `H_LIGHT_1` daquela origem permitir: 0 em `H_IDLE` e `H_RUN`, 200 em `H_DODGE`.
 - **O que guarda:** se o golpe já passou do `contato_ms` da linha 1, o seguinte, tenha acertado ou não. Se a esquiva o cortou antes, o mesmo golpe, porque ele não saiu. Depois de `H_LIGHT_4`, o golpe 1.
 - **Contagem:** começa quando o leve termina ou é cancelado, no relógio da heroína, então para no hitstop. Correr e esquivar não reiniciam a contagem. Vale o instante em que o golpe começa, não o do clique. Aos 700 exatos, já acabou.
 - **O que zera:** o tempo acabar; sofrer golpe; começar qualquer outro ataque (`H_HEAVY`, `H_LAUNCH`, aéreos, `H_SLAM`, `H_ULT`); reiniciar a luta. Depois deles vale a tabela 2.
-- **Por que 700:** cobre duas esquivas seguidas (300 + 200 = 500 ms) e ainda sobra o tempo do buffer. Entre dois cliques correndo, o limite passa de 340 para 1040 ms depois de `H_LIGHT_1`.
+- **Por que 700:** cobre duas esquivas seguidas (300 + 200 = 500 ms) e ainda sobra o tempo do buffer. Entre dois cliques correndo, o limite passa de 450 para 1150 ms depois de `H_LIGHT_1`.
 
-### Buffer em H_LIGHT_4
-O contato é em 250 e o próximo golpe abre em 520: são 270 ms, e o clique dado logo após o impacto morria. `buffer_light_4` cobre exatamente esse trecho, com o prazo parado no hitstop. O último instante conta: com idade de 270 ms o comando ainda vale, e com mais que isso, não. O mesmo critério vale para `buffer`.
+### Buffer nos leves
+- **`buffer` subiu de 150 para 200 ms:** do contato até o próximo golpe abrir são 195 ms em `H_LIGHT_1` e `H_LIGHT_2`, e o clique dado no impacto se perderia. Vale para todo comando.
+- **`buffer_light_4`, 350 ms:** a pancada é em 620 e o golpe 1 abre em 850. Cobre esses 230 ms e mais 120 antes dela.
+- **No ar do golpe 4:** clique antes de 500 ms se perde. Quem clica a cada 350 ms ou menos nunca perde o próximo combo; a cada 400 ms, pode perder um clique, e o seguinte resolve.
+- O prazo para no hitstop, e o último instante conta: com a idade exata do limite o comando ainda vale; com mais que isso, não.
 
 ### Altura
 Altura é a distância dos pés ao chão, de 0 a `launched_altura`. Toda curva corre no relógio de quem se move e para no hitstop.
@@ -463,52 +475,57 @@ Altura é a distância dos pés ao chão, de 0 a `launched_altura`. Toda curva c
 - **Ritmo lento também serve:** apertando sempre no último instante, o terceiro acerto de `H_AIR_2` sai 410 + 450 + 270 = 1130 ms depois do lançamento, antes de o alvo começar a cair em 1200. `H_SLAM` ainda o pega em 1590, já no chão.
 
 ### Avanço até o alvo
-Problema: correndo entre os cliques, ela se afasta mais do que `avanco_m` cobre e o golpe principal erra. O avanço passa a esticar, sem mudar nenhum tempo.
+Todo golpe chega ao contato entre 1.6 e 1.9 m do alvo, para a câmera separar os dois corpos e nenhum golpe sair no vazio. Nada disso muda os tempos.
 - **Vale para:** linha 1 de `H_LIGHT_1` a `H_LIGHT_4`, `H_HEAVY` e `H_LAUNCH`. Os aéreos, `H_SLAM` e `H_ULT` seguem com o `avanco_m` fixo: já começam perto ou alcançam 4.0 m.
-- **Quando estica:** decide uma vez, no início do golpe (não no clique que esperou no buffer), pela distância no plano. Até `avanco_limite`, inclusive, estica. Além dele, ela vira para o alvo e anda só `avanco_m`: o golpe sai no vazio, sem corrida automática.
-- **Quanto anda:** o maior entre `avanco_m` e o que falta para `avanco_destino`. Perto, portanto, nada muda. `parada_distancia` continua sendo o limite mínimo.
-- **Conta por passo, até o `contato_ms`:** velocidade = o maior entre `avanco_m` / `contato_ms` e (distância atual - `avanco_destino`) / tempo que falta, este limitado a `avanco_vel_max`. Usa a distância atual para acompanhar um alvo que ainda está sendo empurrado. No relógio dela: para no hitstop e com a carga de `H_HEAVY` segurada.
-- **Maior avanço:** 3.2 m. Em `H_LIGHT_1` são 24 m/s × 130 ms = 3.12 m, e ela chega a 1.88 m, dentro dos 2.2 de alcance.
+- **Quando gruda:** decide uma vez, no início do golpe (não no clique que esperou no buffer), pela distância no plano. Até `avanco_limite`, inclusive, vai até o alvo. Além dele, ela vira para o alvo e anda `avanco_m`, o arranque natural do clipe: o golpe sai no vazio, mas a aproxima.
+- **Quanto anda (regra nova, ainda fora do código):** exatamente o que falta para `avanco_destino`, sem mínimo. Se já está entre 1.6 e 1.75 m, não sai do lugar. Hoje o código usa `avanco_m` como mínimo; com os arranques novos, ela chega cedo a `parada_distancia` e espera ali o contato, a 1.6 m. Acerta igual, mas perde a chegada junto com o golpe.
+- **Conta por passo, até o `contato_ms`:** velocidade = (distância atual - `avanco_destino`) / tempo que falta, nunca negativa e limitada a `avanco_vel_max`. Usa a distância atual para acompanhar um alvo que ainda está sendo empurrado. No relógio dela: para no hitstop e com a carga de `H_HEAVY` segurada.
+- **Começando dentro do alvo** (a menos de `parada_distancia`; a esquiva o atravessa e pode acabar a 0.1 m): o avanço vira recuo. Ela se vira para ele e se afasta em velocidade constante até `parada_distancia` no contato. Com distância zero, recua para as costas dela.
+- **Quanto esse recuo pesa:** no combo ele não acontece. O golpe 2 começa a 2.2 m, e com o alvo preso na borda, a 1.75: sempre fora de 1.6. Só depois de uma esquiva que acaba dentro dele. O pior caso é `H_LIGHT_2` saindo de 0.1 m: 1.5 m em 120 ms, ou 12.5 m/s, metade da velocidade máxima do avanço.
+- **Dentro do alvo sem golpe:** em qualquer outra ação, menos `H_DODGE`, ela se afasta a `velocidade_heroina`, sem rampa, até `parada_distancia`. Se a borda impedir o recuo, quem cede é o alvo, no que faltar.
+- **Distâncias nos contatos do combo:** 1.75 m em todos, menos o segundo acerto de `H_LIGHT_3`, a 1.87. A onda de `H_LIGHT_4` pega o alvo a 2.1 m.
+- **Maior avanço:** 4.25 m, em `H_LIGHT_1` a 21 m/s. `H_LIGHT_2` tem só 120 ms e anda no máximo 2.88 m: acerta de até 5.0 m; entre isso e `avanco_limite`, chega perto mas erra.
 - **Direção segurada:** não muda o golpe. Atacar segurando para longe também vira e gruda no alvo, porque ele é um só. Para se afastar, o jogador corre ou esquiva; a direção volta a mandar quando `H_RUN` abre.
-- **Alvo na borda:** ela para antes dele, então nunca sai do piso. O empurrão que se perde na borda só o deixa mais perto.
+- **Alvo na borda:** ela para antes dele, então nunca sai do piso. O empurrão que se perde na borda o deixa parado, e o clipe anda no lugar.
+- **Quando ele chega à borda:** batendo sempre na mesma direção, são 3.5 m por combo. Do início da luta (4 m), no primeiro golpe do segundo combo; do centro (6 m), no fim do segundo. Com 1.3 m em todos os golpes, seria antes do fim do primeiro.
 - **Alvo no ar:** a distância é a do plano, e ela para embaixo dele. O avanço não muda a regra de altura: golpe do chão continua sem pegar um alvo suspenso.
-- **Saída da esquiva:** mede de onde ela está quando o golpe começa. Um golpe aos 200 ms sai a até 3.9 m (1.8 + 0.8 de empurrão + 1.3 de esquiva) e gruda. Quem foge de propósito, com a esquiva inteira depois de `H_LIGHT_4` (5.2 m) ou com duas seguidas depois de um leve (5.25 m), passa do limite.
+- **Saída da esquiva:** mede de onde ela está quando o golpe começa. Um golpe aos 200 ms sai a até 4.35 m (1.75 + 1.3 de empurrão + 1.3 de esquiva) e gruda. Com a esquiva inteira depois de `H_LIGHT_4` (5.65 m), também. Duas esquivas seguidas para longe podem passar do que o golpe da vez alcança.
 - **Golpe cancelado no meio:** o avanço acaba onde ela está, sem sobra. O golpe seguinte mede de novo.
 
-**Pior caso (inicial, no papel):** ela corre a 4.4 m/s em linha reta para longe desde que `H_RUN` abre, e o golpe anterior acertou. Distância = 1.8 + empurrão + corrida. O tempo de corrida já desconta o hitstop.
+**Pior caso (inicial, no papel):** ela corre em linha reta para longe desde que `H_RUN` abre, e o golpe anterior acertou. Distância = a do contato anterior + o que o alvo já recuou + corrida a 5.5 m/s, com a rampa de arranque, que tira 0.55 m. O tempo de corrida já desconta o hitstop. A velocidade é a do início do avanço, pela regra sem mínimo.
 
 | clique_a_cada_ms | golpe | correndo_ms | distancia_m | vel_avanco_m_s | distancia_no_contato_m | alcance_m | acerta |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 400 | H_LIGHT_2 | 60 | 2.26 | 4.3 | 1.66 | 2.2 | sim |
-| 400 | H_LIGHT_3 | 40 | 2.18 | 4.1 | 1.48 | 2.4 | sim |
-| 400 | H_LIGHT_4 | 0 | 2.10 | 3.6 | 1.20 | 2.6 | sim |
-| 400 | H_LIGHT_1 | 0 | 2.60 | 6.2 | 1.80 | 2.2 | sim |
-| 700 | H_LIGHT_2 | 360 | 3.58 | 12.7 | 1.80 | 2.2 | sim |
-| 700 | H_LIGHT_3 | 340 | 3.50 | 10.0 | 1.80 | 2.4 | sim |
-| 700 | H_LIGHT_4 | 270 | 3.29 | 6.0 | 1.80 | 2.6 | sim |
-| 700 | H_LIGHT_1 | 80 | 2.95 | 8.9 | 1.80 | 2.2 | sim |
-| 1000 | H_LIGHT_2 | 660 | 4.90 | 22.2 | 1.80 | 2.2 | sim |
-| 1000 | H_LIGHT_3 | 640 | 4.82 | 17.7 | 1.80 | 2.4 | sim |
-| 1000 | H_LIGHT_4 | 570 | 4.61 | 11.2 | 1.80 | 2.6 | sim |
-| 1000 | H_LIGHT_1 | 380 | 4.27 | 19.0 | 1.80 | 2.2 | sim |
+| 400 | H_LIGHT_2 | 0 | 2.21 | 3.8 | 1.75 | 2.2 | sim |
+| 400 | H_LIGHT_3 | 0 | 2.21 | 2.5 | 1.75 | 2.4 | sim |
+| 400 | H_LIGHT_4 | 0 | 2.19 | 0.7 | 1.75 | 2.6 | sim |
+| 400 | H_LIGHT_1 | 0 | 2.57 | 4.1 | 1.75 | 2.2 | sim |
+| 700 | H_LIGHT_2 | 250 | 3.28 | 12.7 | 1.75 | 2.2 | sim |
+| 700 | H_LIGHT_3 | 330 | 3.72 | 10.6 | 1.75 | 2.4 | sim |
+| 700 | H_LIGHT_4 | 85 | 2.49 | 1.2 | 1.75 | 2.6 | sim |
+| 700 | H_LIGHT_1 | 0 | 2.57 | 4.1 | 1.75 | 2.2 | sim |
+| 1000 | H_LIGHT_2 | 550 | 4.93 | 24.0 | 2.05 | 2.2 | sim |
+| 1000 | H_LIGHT_3 | 630 | 5.66 | 21.1 | 1.75 | 2.4 | sim |
+| 1000 | H_LIGHT_4 | 385 | 4.12 | 3.8 | 1.75 | 2.6 | sim |
+| 1000 | H_LIGHT_1 | 0 | 2.64 | 4.4 | 1.75 | 2.2 | sim |
 
-- **Antes desta regra**, mesmo partindo de 1.2 m, `H_LIGHT_2` já errava a 700 ms (2.98 m contra 2.8 de alcance mais avanço) e a 1000 ms (4.30 m).
-- **O que fica de fora:** intervalos bem maiores que 1000 ms e o alvo voltando da borda para o centro, que pode levar a distância a cerca de 5.1 m a 1000 ms.
-- **Primeiro valor a mexer:** se parecer teletransporte, baixar `avanco_vel_max` para 20. O custo é o ritmo de 1000 ms: `H_LIGHT_2` chega a 2.1 m, ainda acerta, mas `H_LIGHT_3` passa a começar além do limite.
+- **O que fica de fora:** mais de uns 1030 ms entre `H_LIGHT_1` e `H_LIGHT_2`, sempre correndo reto para longe. E o alvo que, voltando da borda para o centro, se afasta dela ao mesmo tempo.
+- **Por que `avanco_limite` subiu para 6.0:** com a corrida a 5.5 m/s, `H_LIGHT_3` começa a 5.66 m no ritmo de 1000 ms, mesmo com a rampa.
+- **Primeiro valor a mexer:** se parecer teletransporte, baixar `avanco_vel_max` para 20. O custo é o ritmo de 1000 ms: `H_LIGHT_2` chegaria a 2.5 m e erraria.
 
-**Conta de `inimigo_giro_vel` (inicial).** Quem corre em volta a 4.4 m/s pede 4.4 / distância, em radianos por segundo:
-- a 3.0 m (`distancia_uso_m` de `E_FAST`): 84 graus/s; a 2.0 m: 126; a 1.2 m (`parada_distancia`): 210. Com 240, ele acompanha a corrida em qualquer distância, com 14% de folga no pior caso.
-- Depois da trava ele não gira, então esta velocidade não enfraquece a esquiva lateral feita ali. Com a esquiva em ritmo constante e o avanço completo, a invulnerabilidade acaba (250 ms) com 1.63 m de lado: partindo de 1.5 m, são 54° contra 50°; partindo de 3.0 m, 42°, mas a 2.4 m dele, fora do alcance de 2.0.
+**Conta de `inimigo_giro_vel` (inicial).** Quem corre em volta a 5.5 m/s pede 5.5 / distância, em radianos por segundo:
+- a 3.0 m (`distancia_uso_m` de `E_FAST`): 105 graus/s; a 2.0 m: 158; a 1.6 m (`parada_distancia`): 197. Com 240, ele acompanha a corrida em qualquer distância, com 22% de folga no pior caso.
+- Depois da trava ele não gira, então esta velocidade não enfraquece a esquiva lateral feita ali. Com a esquiva em ritmo constante e o avanço completo, a invulnerabilidade acaba (250 ms) com 1.63 m de lado: partindo de 1.6 m, são 46° contra 50°, mas a 2.3 m dele, fora do alcance de 2.0; partindo de 3.0 m, 42°, mas a 2.4 m dele, fora do alcance de 2.0.
 - Entre os golpes de `E_COMBO` sobra pouco tempo de giro: 130 ms (31°) na fase 1; 60 ms (14°) e 120 ms (29°) na fase 2. Ver Pendências.
 
-A trava de giro coincide com a abertura da esquiva perfeita (200 ms). Depois dela, correr de lado quase não tira a heroína do arco: até o contato de `E_FAST` são 220 ms, ou 0.97 m, e a 1.5 m do inimigo isso dá 33° contra 50° de meio arco. A esquiva de 2.6 m dá 60° e sai.
+A trava de giro coincide com a abertura da esquiva perfeita (200 ms). Depois dela, correr de lado quase não tira a heroína do arco: até o contato de `E_FAST` são 220 ms, ou 1.21 m na velocidade cheia, e a 1.6 m do inimigo isso dá 37° contra 50° de meio arco. A esquiva de 2.6 m dá 58° e sai.
 
 ### Prioridade entre comandos
 Se dois comandos valem no mesmo passo de simulação, vence o primeiro desta lista: `H_DODGE`, `H_COUNTER`, `H_PARRY`, `H_ULT`, `H_HEAVY`, `H_LAUNCH`, ataque leve ou aéreo, `H_RUN`. O perdedor é descartado e não vai para o buffer. Defesa vem primeiro porque é o comando que o jogador mais lamenta perder.
 
 ### Energia: H_HEAVY contra H_ULT
 - As duas usam o mesmo núcleo. O jogador escolhe: gastar 30 agora num golpe forte, ou juntar 100 para a explosão. O jogo nunca escolhe por ele.
-- **Quanto vale:** descontado o que os leves fariam no mesmo tempo, `H_HEAVY` rende 38 de dano por 30 de energia, e `H_ULT`, 186 por 100. Guardar rende mais; gastar rende antes.
+- **Quanto vale:** descontado o que os leves fariam no mesmo tempo, `H_HEAVY` rende 50 de dano por 30 de energia, e `H_ULT`, 213 por 100. Guardar rende mais; gastar rende antes.
 - **Menos de 30:** Pesado não sai. O machado solta uma faísca apagada com som seco, a ação atual continua e o comando não vai para o buffer.
 - **De 30 a 99:** Pesado sai. Explosão é recusada com o mesmo aviso.
 - **100:** as duas saem. Usar Pesado baixa para 70 e adia a explosão.
@@ -566,14 +583,14 @@ O que dispara também é o **comando**: toque de Ataque com a heroína no chão,
 - Se as duas janelas estão abertas, o botão decide: Esquiva ou Ataque. Durante a câmera lenta, Ataque é sempre `H_COUNTER`.
 
 ### Espaço (critério 14)
-- Maior alcance da heroína: 4.0 (`H_ULT`), ou 4.8 com o avanço. Leves, `H_HEAVY` e `H_LAUNCH` alcançam um alvo a até 5.0 m. `H_COUNTER` avança até 3.0, mas para a `parada_distancia` do inimigo. O alcance de 4.1 de `H_PARRY` só define onde o comando vale.
+- Maior alcance da heroína: 4.0 (`H_ULT`), ou 4.8 com o avanço. Leves, `H_HEAVY` e `H_LAUNCH` alcançam um alvo a até 6.0 m (`H_LIGHT_2`, 5.0). `H_COUNTER` avança até 3.0, mas para a `parada_distancia` do inimigo. O alcance de 4.1 de `H_PARRY` só define onde o comando vale.
 - Maior alcance do inimigo: 2.6 (`E_HEAVY`), ou 4.1 com o avanço. A sequência de `E_COMBO` avança no máximo 2.4 (3 golpes de 0.8).
 - Tudo cabe em 12 m no comprimento e em 6 m na largura. Se a borda estiver mais perto, o avanço para nela.
 - **E_AREA, por onde se escapa.** O raio é 2.2 na fase 1 e 2.4 na fase 2. Com o inimigo no meio da largura, sobram 0.8 m de cada lado na fase 1 e 0.6 m na fase 2. Fora do meio, um dos lados pode fechar, mas o outro tem sempre 3 m ou mais: **há saída pela largura em qualquer posição**. Pelo comprimento, do centro do piso, são 6 m para cada lado.
-  - Correndo do centro do círculo: 2.4 / 4.4 = 545 ms, contra 850 ms de sinal.
+  - Correndo do centro do círculo: 2.4 / 5.5 = 436 ms, mais 100 da rampa, contra 850 ms de sinal.
   - Esquivando: 2.6 m passam do raio de 2.4 mesmo saindo do centro.
-  - Encostada numa borda, com o inimigo a 1.2 m de frente: sair ao longo da borda. São √(2.4² - 1.2²) = 2.08 m, ou 473 ms correndo; uma esquiva basta.
-  - Num canto, com o inimigo a 1.2 m na diagonal: são 0.85 + 2.24 = 3.09 m ao longo da borda. Correndo, 703 ms, apertado contra os 850; esquivando e depois correndo, 400 + 112 = 512 ms.
+  - Encostada numa borda, com o inimigo a 1.6 m de frente: sair ao longo da borda. São √(2.4² - 1.6²) = 1.79 m, ou 425 ms correndo, com a rampa; uma esquiva basta.
+  - Num canto, com o inimigo a 1.6 m na diagonal: são 1.13 + 2.12 = 3.25 m ao longo da borda. Correndo, 691 ms com a rampa, contra os 850; esquivando e depois correndo, 400 + 118 = 518 ms.
   - Último recurso: esquivar através do inimigo (`H_DODGE` é a única ação que o atravessa). Os 250 ms de invulnerabilidade cobrem os 150 ms de ativo se o comando sair até 100 ms antes do golpe, e a esquiva perfeita anula o golpe em toda a janela de 200 ms.
 
 ## 6. Seleção de ataques
@@ -607,36 +624,37 @@ Só o lado da heroína, contra alvo parado, com todo comando no primeiro instant
 
 | rota | sequência | conta_ms | total_ms | acertos | dano | energia | acertos_por_s | dano_por_s |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Base | leve 1, 2, 3, 4 | 240 + 260 + 310 + 520, mais 190 | 1520 | 7 | 56 | 8 | 4.6 | 36.8 |
-| Martelo | leve 1, 2, 3, 4, pesado | 240 + 260 + 310 + 390 + 750, mais 300 | 2250 | 10 | 126 | -22 | 4.4 | 56.0 |
-| Subida | leve 1, 2, 3, lançador, aéreo 1, aéreo 2, descida | 240 + 260 + 240 + 300 + 260 + 280 + 500, mais 390 | 2470 | 13 | 106 | 15 | 5.3 | 42.9 |
-| Tempestade | Subida, com explosão na descida | 1580 + 330 + 1800, mais 610 | 4320 | 20 | 366 | -85 | 4.6 | 84.7 |
+| Base | leve 1, 2, 3, 4 | 395 + 315 + 510 + 850, mais 330 | 2400 | 6 | 56 | 8 | 2.5 | 23.3 |
+| Martelo | leve 1, 2, 3, 4, pesado | 395 + 315 + 510 + 700 + 750, mais 440 | 3110 | 9 | 126 | -22 | 2.9 | 40.5 |
+| Subida | leve 1, 2, 3, lançador, aéreo 1, aéreo 2, descida | 395 + 315 + 370 + 300 + 260 + 280 + 500, mais 460 | 2880 | 13 | 106 | 15 | 4.5 | 36.8 |
+| Tempestade | Subida, com explosão na descida | 1920 + 330 + 1800, mais 680 | 4730 | 20 | 366 | -85 | 4.2 | 77.4 |
 
-**Antes e depois**
+**Três versões:** a primeira, a de vários acertos e a atual, no ritmo do clipe
 
 | rota | total_ms | acertos_por_s | dano_por_s |
 | --- | --- | --- | --- |
-| Base | 1520 → 1520 | 2.6 → 4.6 | 36.8 → 36.8 |
-| Martelo | 2110 → 2250 | 2.4 → 4.4 | 45.5 → 56.0 |
-| Subida | 2400 → 2470 | 2.9 → 5.3 | 39.2 → 42.9 |
-| Tempestade | 4250 → 4320 | 2.4 → 4.6 | 52.7 → 84.7 |
+| Base | 1520 → 1520 → 2400 | 2.6 → 4.6 → 2.5 | 36.8 → 36.8 → 23.3 |
+| Martelo | 2110 → 2250 → 3110 | 2.4 → 4.4 → 2.9 | 45.5 → 56.0 → 40.5 |
+| Subida | 2400 → 2470 → 2880 | 2.9 → 5.3 → 4.5 | 39.2 → 42.9 → 36.8 |
+| Tempestade | 4250 → 4320 → 4730 | 2.4 → 4.6 → 4.2 | 52.7 → 84.7 → 77.4 |
 
 - **O que mudou de dano:** `H_HEAVY` de 40 para 70, `H_SLAM` de 24 para 36, `H_ULT` de 130 para 260. Leves, lançador e aéreos mantêm o total e dividem entre os acertos.
-- **Por que a cadência dos leves ficou:** 2.63 golpes por segundo já passam das seis personagens do estudo. O que faltava era densidade, e 4.6 acertos por segundo entra na faixa das que batem várias vezes (3.6 a 4.5, com pico maior).
-- **Por que `H_ULT` dobrou:** com 130, ela rendia só 52 de dano a mais que bater com leves no mesmo tempo. Agora rende 186.
-- **70 a 140 ms a mais** nas rotas com cancelamento: é o preço de o cancelamento abrir depois do último acerto.
+- **Cadência dos leves:** o combo dura mais, para casar com o clipe. A rapidez vem do corte de 1 a 2 quadros e da pausa depois dele, não de apertar os golpes. São 1.67 golpes por segundo; a Augusta faz os quatro dela em cerca de 3.3 s, ou 1.2 (`Docs/animation/referencia-combo.md`). Com hitstop, os golpes duram 445, 365, 610 e 980 ms.
+- **O preço:** 2.5 acertos por segundo, abaixo dos 3.6 a 4.5 de quem bate várias vezes, e 37% menos dano por segundo. O dano por golpe não mudou, porque a vida do alvo de treino ainda não conta.
+- **Por que `H_ULT` dobrou:** com 130, na cadência antiga, ela rendia só 52 de dano a mais que bater com leves no mesmo tempo. Agora rende 213.
+- **70 a 140 ms a mais** da primeira para a segunda versão, nas rotas com cancelamento: é o preço de o cancelamento abrir depois do último acerto.
 
 **Conferência com as regras de altura:** os totais não mudam.
-- **Martelo** (2250 ms, 10, 126): tudo no chão. O alvo está a 1.2 m no contato do pesado e a cerca de 1.8 m no último raio, que alcança 3.4.
-- **Subida** (2470 ms, 13, 106): contando do lançamento, sem hitstop, `H_LAUNCH` 2 sai em 70 ms, `H_AIR_1` em 250 e 320, `H_AIR_2` em 520, 580 e 640. Os dois sobem na mesma curva, então a diferença de altura é 0. A descida começa em 770 e o contato vem em 890, antes dos 1200; a onda o pega no chão, a cerca de 1.4 m, com alcance de 3.0.
-- **Tempestade** (4320 ms, 20, 366): `H_ULT` começa 90 ms depois do contato da descida, com ela no chão. O primeiro acerto vem 610 ms depois desse contato, quando `launched_levanta` (500) já acabou, com o alvo a cerca de 2.2 m e alcance de 4.0.
+- **Martelo** (3110 ms, 9, 126): tudo no chão. O alvo está a 1.75 m no contato do pesado e a cerca de 2.4 m no último raio, que alcança 3.4.
+- **Subida** (2880 ms, 13, 106): contando do lançamento, sem hitstop, `H_LAUNCH` 2 sai em 70 ms, `H_AIR_1` em 250 e 320, `H_AIR_2` em 520, 580 e 640. Os dois sobem na mesma curva, então a diferença de altura é 0. A descida começa em 770 e o contato vem em 890, antes dos 1200; a onda o pega no chão, a cerca de 1.8 m, com alcance de 3.0.
+- **Tempestade** (4730 ms, 20, 366): `H_ULT` começa 90 ms depois do contato da descida, com ela no chão. O primeiro acerto vem 610 ms depois desse contato, quando `launched_levanta` (500) já acabou, com o alvo a cerca de 2.6 m e alcance de 4.0.
 - **Avanço até o alvo:** só muda a posição; contatos, cancelamentos e totais ficam iguais.
 - **Condições:** começar a até `avanco_limite` do alvo, alvo sem imunidade, 30 de energia para o pesado e 100 para a explosão.
 
 ### 7.2 Energia e ciclo
-- Alternando Subida e Base, por causa de `lancamento_imunidade`: 23 de energia e 162 de dano a cada 3990 ms.
-- Quatro voltas (92) mais uma Subida (15) enchem o núcleo. Ciclo com a explosão no fim: 4 × 3990 + 4320 = 20.3 s e 4 × 162 + 366 = 1014 de dano. São **50 de dano por segundo**.
-- Teto contra os 2100 de vida: 42 s assim, 57 s só com leves.
+- Alternando Subida e Base, por causa de `lancamento_imunidade`: 23 de energia e 162 de dano a cada 5280 ms.
+- Quatro voltas (92) mais uma Subida (15) enchem o núcleo. Ciclo com a explosão no fim: 4 × 5280 + 4730 = 25.9 s e 4 × 162 + 366 = 1014 de dano. São **39 de dano por segundo**.
+- Teto contra os 2100 de vida: 54 s assim, 90 s só com leves.
 
 ### 7.3 A refazer quando o inimigo voltar a atacar
 Dependem do tempo que ele obriga a defender e saíram daqui: perfis do iniciante e do bom, duração de 120 a 180 s, uso de aparo e contra-ataque, e `vida_inimigo`. O limite de 90 s para o jogador bom também.
@@ -663,10 +681,12 @@ Um erro é levar o ataque inteiro, com todos os golpes de `E_COMBO`.
 4. **Carga do núcleo em `E_PHASE2`** é regra nova, criada para cumprir o critério 11. Confirmar com o Renan.
 5. **Câmera lenta só no inimigo.** Se parecer estranho, testar o mundo inteiro mais lento.
 6. **Ações sem identificador próprio:** a queda da heroína sem `H_SLAM` e a carga segurada de `H_HEAVY`. A ficha usa o fim da ação aérea e a pose parada em `heavy_carga_min`. Nenhuma ação foi acrescentada à lista.
-7. **`Slash` atual** tem contato em 417 ms e não serve para `H_LIGHT_1` (130 ms). O D1 precisa de clipe provisório ou corte.
+7. **Ritmo dos leves pelo clipe,** que o Renan ainda não julgou no jogo. Se o combo parecer lento, o primeiro valor a mexer é o contato de `H_LIGHT_4`, de 620 para 515 (clipe a 1.2 vez).
 8. **Largura de 6 m** deixa só 0.6 m de cada lado de `E_AREA` da fase 2 quando o inimigo está no meio, e o canto é o pior lugar. Observar no D1.
 9. **Giro dentro de `E_COMBO`.** Com a trava de 200 ms, ele gira de 14° a 31° entre golpes. Uma esquiva lateral no primeiro pode tirar a heroína do arco dos seguintes, e a seção 4 pede uma esquiva por golpe. Decidir na fatia B, jogando; o primeiro valor a mexer é a trava só nos golpes 2 e 3.
-10. **Acertos extras com 0 de hitstop.** Se parecerem fracos, testar 20 ms só no último acerto de `H_LIGHT_4`, antes de mexer em qualquer outro.
+10. **Acertos extras com 0 de hitstop.** Se parecerem fracos, testar 20 ms só na onda de `H_LIGHT_4`, antes de mexer em qualquer outro.
 11. **Densidade do combo leve.** Se ainda parecer ralo, dar um segundo acerto a `H_LIGHT_2`; a cadência fica por último.
 12. **Vida do inimigo e duração da luta** foram calculadas com postura e com ataques dele. Refazer quando ele voltar a atacar.
-13. **Avanço até o alvo:** criado porque o golpe principal errou no executável. Não há medida na referência. Julgar jogando se 24 m/s parece investida ou teletransporte, e se correr para longe e voltar a cada golpe incomoda.
+13. **Avanço até o alvo:** criado porque o golpe principal errou no executável. Não há medida na referência. Julgar jogando se 24 m/s parece investida ou teletransporte, se 1.6 m de `parada_distancia` parece uma parede invisível, e se correr para longe e voltar a cada golpe incomoda.
+14. **Borda e comprimento do piso.** O alvo encosta na borda em pouco mais de um combo na mesma direção, e ali o clipe anda no lugar. Se incomodar, a saída é um `piso_x` maior, não um empurrão menor.
+15. **Hitstop dos golpes fortes.** `H_LIGHT_4` (130) passou de `H_SLAM` (100) e `H_HEAVY` (110). Subir os dois quando entrarem no jogo.

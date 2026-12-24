@@ -62,7 +62,7 @@ namespace NprLab.Tests
         public static Bout Near()
         {
             var b = new Bout();
-            b.Until(() => b.Distance < 1.4f, Run(-Away)).Step();
+            b.Until(() => b.Distance < Ficha.Param("parada_distancia") + 0.1f, Run(-Away)).Step();
             return b.Forget();
         }
 
