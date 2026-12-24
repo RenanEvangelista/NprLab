@@ -8,20 +8,21 @@ $ErrorActionPreference = "Stop"
 $project = Split-Path $PSScriptRoot -Parent
 Set-Location $project
 
-if (-not $Unity) {
-    $found = Get-ChildItem "C:\Program Files\Unity\Hub\Editor\6000.3.*\Editor\Unity.exe" -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1
-    if ($found) { $Unity = $found.FullName }
-}
 if (-not $SkipBuild) {
-    if (-not $Unity -or -not (Test-Path $Unity)) { throw "Unity 6.3 not found. Pass -Unity 'C:\path\to\Unity.exe'." }
-    Write-Host "Building with $Unity (the first run imports everything and is slow)..."
+    # The Unity CLI passes the signed-in session to the editor. Started directly, Unity.exe finds no Personal license (exit code 198).
+    if (-not (Get-Command unity -ErrorAction SilentlyContinue)) { throw "Unity CLI not found. Install it with: irm https://unity.com/install.ps1 | iex" }
+    if ($Unity -and -not (Test-Path $Unity)) { throw "Unity not found at $Unity" }
+    Write-Host "Building with the Unity CLI (the first run imports everything and is slow)..."
     New-Item -ItemType Directory -Force "Logs" | Out-Null
     $log = Join-Path $project "Logs\build.log"
-    $unityArgs = "-batchmode -quit -projectPath `"$project`" -executeMethod NprLab.EditorTools.LabSetup.SetUpAndBuild -logFile `"$log`""
-    $p = Start-Process $Unity -ArgumentList $unityArgs -PassThru -Wait
-    if ($p.ExitCode -ne 0) {
-        Select-String -Path $log -Pattern "error CS|Shader error|NPR Lab|Exception" | Select-Object -First 20 | ForEach-Object { Write-Host $_.Line }
-        throw "Unity exited with code $($p.ExitCode). Full log: $log"
+    $cliArgs = @("run", $project, "--log-file", $log, "--no-tail", "--non-interactive")
+    if ($Unity) { $cliArgs += @("--editor-path", $Unity) }        # default: the version in ProjectVersion.txt
+    $cliArgs += @("--", "-executeMethod", "NprLab.EditorTools.LabSetup.SetUpAndBuild")
+    & unity $cliArgs
+    if ($LASTEXITCODE -ne 0) {
+        $code = $LASTEXITCODE
+        if (Test-Path $log) { Select-String -Path $log -Pattern "error CS|Shader error|NPR Lab|Exception|No valid Unity" | Select-Object -First 20 | ForEach-Object { Write-Host $_.Line } }
+        throw "The build failed with code $code. Full log: $log"
     }
 }
 $exe = Join-Path $project "Builds\Release\NprLab.exe"
