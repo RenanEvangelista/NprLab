@@ -23,8 +23,9 @@ namespace NprLab.EditorTools
             t.wrapMode = stroke ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             t.maxTextureSize = 4096;
             t.textureCompression = stroke ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Compressed;
+            int size = assetPath.Contains("/Neon/") && assetPath.EndsWith("machado.png") ? 2048 : 4096;      // the axe is small on the screen
             if (stroke) t.SetPlatformTextureSettings(new TextureImporterPlatformSettings
-                { name = "Standalone", overridden = true, maxTextureSize = 4096, format = TextureImporterFormat.BC7, compressionQuality = 50 });
+                { name = "Standalone", overridden = true, maxTextureSize = size, format = TextureImporterFormat.BC7, compressionQuality = 50 });
         }
 
         void OnPreprocessModel()

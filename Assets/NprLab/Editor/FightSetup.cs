@@ -43,8 +43,17 @@ namespace NprLab.EditorTools
         {
             string lab = PlayerSettings.productName;
             PlayerSettings.productName = FightTitle;
+            // the build keeps only the shader variants of the pipelines in the quality levels, so the night one sits in a spare level while it runs
+            int level = QualitySettings.GetQualityLevel(), spare = level == 0 ? 1 : 0;
+            QualitySettings.SetQualityLevel(spare, false); var before = QualitySettings.renderPipeline; QualitySettings.renderPipeline = NeonPipeline();
+            QualitySettings.SetQualityLevel(level, false);
             try { return BuildPlayer(FightScene, FightExe, false); }
-            finally { PlayerSettings.productName = lab; AssetDatabase.SaveAssets(); }
+            finally
+            {
+                PlayerSettings.productName = lab;
+                QualitySettings.SetQualityLevel(spare, false); QualitySettings.renderPipeline = before; QualitySettings.SetQualityLevel(level, false);
+                AssetDatabase.SaveAssets();
+            }
         }
 
         static void BuildFightScene()
@@ -88,6 +97,7 @@ namespace NprLab.EditorTools
             director.heroineBody = heroineBody; director.enemyBody = enemyBody;
             director.presenters = new MonoBehaviour[] { heroineAnimator, enemyAnimator, rig, vfx, hud };
             var capture = root.AddComponent<FightCapture>(); capture.director = director; capture.rig = rig; capture.vfx = vfx;
+            AddNeon(root, lab.materials, light, cam, handleTip, heroineBody, enemyBody);
             var runner = root.AddComponent<FightRunner>(); runner.director = director; runner.rig = rig; runner.heroine = heroineAnimator;
 
             if (!EditorSceneManager.SaveScene(scene, FightScene)) throw new IOException("Could not save " + FightScene);

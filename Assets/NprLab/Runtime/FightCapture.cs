@@ -50,7 +50,8 @@ namespace NprLab.Combat
             if (Array.IndexOf(args, "-nprVfxOff") >= 0) vfx.Visible = false;                    // also for the FightRunner, to compare the cost
             bool hits = !video && (i = Array.IndexOf(args, "-nprFightHits")) >= 0;
             bool model = !video && !hits && (i = Array.IndexOf(args, "-nprFightModel")) >= 0;
-            if (!video && !hits && !model) i = Array.IndexOf(args, "-nprFightShots");
+            bool look = !video && !hits && !model && (i = Array.IndexOf(args, "-nprFightLook")) >= 0;
+            if (!video && !hits && !model && !look) i = Array.IndexOf(args, "-nprFightShots");
             script.CameraImpact = Array.IndexOf(args, "-nprImpactOff") < 0;
             SetValues(args);                                                                    // also for the FightRunner
             if (i < 0 || i + 1 >= args.Length) { enabled = false; return; }
@@ -62,7 +63,7 @@ namespace NprLab.Combat
             Time.captureDeltaTime = 1f / fps; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;      // same pictures, sooner
             Application.logMessageReceived += OnLog;
             director.Commands = script;
-            StartCoroutine(video ? Video() : hits ? Hits() : model ? Model() : Run());
+            StartCoroutine(look ? Look() : video ? Video() : hits ? Hits() : model ? Model() : Run());
         }
 
         void OnDestroy() => Application.logMessageReceived -= OnLog;
@@ -89,6 +90,52 @@ namespace NprLab.Combat
                 Shader.SetGlobalFloat(p[0], value);
                 foreach (var r in director.heroineBody.GetComponentsInChildren<Renderer>()) if (r.sharedMaterial.HasFloat(p[0])) r.sharedMaterial.SetFloat(p[0], value);
             }
+        }
+
+        /// <summary>Pictures for judging the look, and a turn of the camera around both: NprLabLuta.exe -nprFightLook folder [-nprTurn]</summary>
+        IEnumerator Look()
+        {
+            yield return Frames(60);
+            yield return Shot("1_costas_5m");
+            yield return Approach(1.7f);
+            yield return Frames(30); yield return Shot("2_com_o_inimigo");
+            for (var a = ActionId.H_LIGHT_1; a <= ActionId.H_LIGHT_2; a++)
+            {
+                for (int i = 0; i < 90 && !director.Sim.CanCancel(a); i++) yield return null;
+                int before = Enemy.Health; script.Next.AttackDown = true;
+                for (int i = 0; i < 60 && Enemy.Health == before; i++) yield return null;
+            }
+            yield return Frames(3); yield return Shot("3_golpe");
+            yield return Frames(90);
+            GetComponent<FightHud>().enabled = false;
+            foreach (var r in director.enemyBody.GetComponentsInChildren<Renderer>()) r.enabled = false;
+            var bones = director.heroineBody.GetComponentsInChildren<Transform>(); var head = Array.Find(bones, t => t.name == "mixamorig:Head");
+            var eye = rig.view.transform;
+            void Aim(Vector3 at, float turn, float far, float up)
+            {
+                var way = Quaternion.Euler(0f, director.heroineBody.eulerAngles.y + turn, 0f) * Vector3.forward;
+                eye.position = at + way * far + Vector3.up * up; eye.rotation = Quaternion.LookRotation(at - eye.position);
+            }
+            var views = new (string name, bool face, float turn, float far, float aim, float up)[] { ("4_rosto", true, 14f, 0.75f, 0.05f, 0.0f), ("4b_rosto_lado", true, -40f, 0.85f, 0.05f, 0.05f), ("5_como_ref7", false, 10f, 2.3f, 1.12f, 0.1f), ("5b_como_ref0", false, -30f, 3.3f, 1.05f, 0.1f), ("6_costas_perto", false, 160f, 2.8f, 1.1f, 0.5f) };
+            foreach (var v in views)
+            {
+                yield return null;                                             // the director has placed the camera; move it before the picture
+                Aim(v.face ? head.position + Vector3.up * v.aim : director.heroineBody.position + Vector3.up * v.aim, v.turn, v.far, v.up);
+                yield return Shot(v.name);
+            }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-nprTurn") >= 0)
+            {
+                foreach (var r in director.enemyBody.GetComponentsInChildren<Renderer>()) r.enabled = true;
+                for (int f = 0; f < 480; f++)
+                {
+                    yield return null;
+                    Aim((director.heroineBody.position + director.enemyBody.position) * 0.5f + Vector3.up * 1.05f, 200f + f * 0.75f, 5.2f, 0.75f);
+                    yield return new WaitForEndOfFrame();
+                    var full = ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder, $"f{f:0000}.jpg"), full.EncodeToJPG(95)); Destroy(full);
+                }
+            }
+            Application.Quit(0);
         }
 
         /// <summary>Clean pictures of the heroine for whoever paints her, no HUD and no enemy, each view in light and in shadow: NprLabLuta.exe -nprFightModel folder</summary>
