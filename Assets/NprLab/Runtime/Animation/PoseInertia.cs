@@ -25,6 +25,16 @@ namespace NprLab.Combat
 
         public void Forget() { has = starting = false; length = 0f; }
 
+        /// <summary>The new motion is still mixed with the pose before it.</summary>
+        public bool Settling => clock < length;
+
+        /// <summary>When the body turned or moved under the skeleton at once: puts the remembered pose where it was seen. In the space of the first bone's parent.</summary>
+        public void Reframe(Quaternion turn, Vector3 less)
+        {
+            shown[0] = turn * shown[0]; before[0] = turn * before[0];
+            shownAt = turn * shownAt - less; beforeAt = turn * beforeAt - less;
+        }
+
         public void Start(float seconds) { starting = has; clock = 0f; length = has ? seconds : 0f; }
 
         /// <summary>dt is hers: zero during the hitstop.</summary>

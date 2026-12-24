@@ -217,7 +217,7 @@ namespace NprLab.Combat
             string last = "";
             track.Append("frame,part,action,hit,distance,mouse,yaw,pitch,roll,x,y,z,fov,assist,beside,herInside,himInside,himSeen,herSeen\n");
             var clips = director.heroineBody.GetComponentInChildren<ClipFighter>();
-            var moves = new System.Text.StringBuilder("frame,action,hit,clip,palm,holdL,holdR,lx,lz,rx,rz\n");
+            var moves = new System.Text.StringBuilder("frame,action,hit,clip,palm,holdL,holdR,lx,lz,rx,rz,hips,ahead,distance\n");
             Seen her = new Seen(director.heroineBody), him = new Seen(director.enemyBody);
             yield return Frames(30);
             director.Sim.HitLanded += e => last = e.Action + ":" + e.Hit;
@@ -248,8 +248,8 @@ namespace NprLab.Combat
                 float beside = Mathf.DeltaAngle(turn.y, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg);
                 track.Append(string.Format(numbers, "{0},{1},{2},{3},{4:0.000},{5:0.00},{6:0.0000},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000},{11:0.0000},{12:0.00},{13:0.00},{14:0.0},{15:0.000},{16:0.000},{17:0.000},{18:0.000}\n",
                     f, part, Heroine.Action, last, way.magnitude, Mathf.Abs(turning), turn.y, turn.x, turn.z, eye.position.x, eye.position.y, eye.position.z, rig.view.fieldOfView, rig.AssistSpeed, beside, inside, his, seen, shown));
-                if (clips != null) moves.Append(string.Format(numbers, "{0},{1},{2},{3:0.0000},{4:0.0000},{5},{6},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000}\n",
-                    f, Heroine.Action, last, clips.ClipSeconds, clips.PalmGap, clips.Holds(true) ? 1 : 0, clips.Holds(false) ? 1 : 0, clips.ToeAt(true).x, clips.ToeAt(true).z, clips.ToeAt(false).x, clips.ToeAt(false).z));
+                if (clips != null) moves.Append(string.Format(numbers, "{0},{1},{2},{3:0.0000},{4:0.0000},{5},{6},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000},{11:0.000},{12:0.000},{13:0.000}\n",
+                    f, Heroine.Action, last, clips.ClipSeconds, clips.PalmGap, clips.Holds(true) ? 1 : 0, clips.Holds(false) ? 1 : 0, clips.ToeAt(true).x, clips.ToeAt(true).z, clips.ToeAt(false).x, clips.ToeAt(false).z, clips.HipsHeight, clips.Ahead, way.magnitude));
                 if (!pictures) continue;
                 var full = ScreenCapture.CaptureScreenshotAsTexture();
                 File.WriteAllBytes(Path.Combine(folder, $"f{recorded++:0000}.jpg"), full.EncodeToJPG(95));

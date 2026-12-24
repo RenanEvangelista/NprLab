@@ -29,8 +29,8 @@ namespace NprLab.Combat
 
         public void Forget() { planted = known = false; off = Vector3.zero; step = -1f; }
 
-        /// <summary>clipToe: the toe in the clip, travel included. A foot that rests there is on the floor.</summary>
-        public void Plant(Vector3 clipToe, float seconds, float dt, bool changed, bool free, float floor, bool mayStep)
+        /// <summary>clipToe: the toe in the clip, travel included. A foot that rests there is on the floor. goal: where the clip alone would put it in the world.</summary>
+        public void Plant(Vector3 clipToe, Vector3 goal, float seconds, float dt, bool changed, bool free, bool settling, float floor, bool mayStep)
         {
             bool rests = clipToe.y < restHeight + Lifted;
             float passed = seconds - lastSeconds;
@@ -41,7 +41,8 @@ namespace NprLab.Combat
             }
             else if (known && !changed) rests = planted;                       // held by the hitstop, or a loop that went round
             lastToe = clipToe; lastSeconds = seconds; known = true;
-            if (free) rests = false;
+            bool late = settling && !planted;                         // while the poses mix, a foot in the air is still on its way: over the floor, not along it
+            if (free || late) rests = false;
 
             Vector3 at = Toe.position;
             float lift = 0f;
@@ -60,6 +61,7 @@ namespace NprLab.Combat
             }
             else { off *= Mathf.Exp(-dt * 16f); step = -1f; }
             planted = rests;
+            if (late) { goal.y = at.y; lift = Mathf.Max(0f, Mathf.Min((goal - at).magnitude * 0.3f, 0.12f) - (at.y - floor - restHeight)); }
 
             lift = Mathf.Max(lift, floor + restHeight - at.y);                 // never under the floor
             if (off.sqrMagnitude < 1e-8f && lift < 1e-4f) return;

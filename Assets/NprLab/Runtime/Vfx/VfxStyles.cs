@@ -117,16 +117,25 @@ namespace NprLab.Combat
                     new Mark { Shape = Shape.Sparks, At = Place.Contact, Way = V(.7f, 1f, .1f), Size = 1.10f, Width = .12f, Count = 7, Spread = .6f, Life = 2, Pull = .9f },
                 }
             });
+            // one spin, two hits: the first opens, the second is the strong one and wipes it. The axe goes from her left to her right
             Set(ActionId.H_LIGHT_3, 1, new HitStyle
             {
-                Strength = 2, Flash = true, EndMs = 250, Marks = new[]
+                Strength = 2, EndMs = 230, Marks = new[]
                 {
-                    Behind(Paint.Hot, 1.10f, 11), Cut(V(1.00f, .06f, 0), V(-2.05f, -.10f, 0), .28f),
-                    new Mark { Shape = Shape.Arc, At = Place.Grip, Offset = V(.04f, 1.14f, .74f), Blade = V(-.42f, .04f, .91f), From = V(.90f, .10f, -.42f), Size = 1.55f, Width = .50f, Sweep = 165, Lead = 62, Life = 3, Filled = true },
-                    new Mark { Shape = Shape.Sparks, At = Place.Contact, Way = V(-1f, .1f, .5f), Size = .7f, Width = .07f, Count = 4, Spread = .35f, Life = 2, Pull = .35f },
+                    Behind(Paint.Cool, 1.00f, 9), Cut(V(-.90f, .04f, 0), V(1.80f, .08f, 0), .22f),
+                    new Mark { Shape = Shape.Arc, At = Place.Grip, Offset = V(.04f, 1.14f, .74f), Blade = V(.42f, .04f, .91f), From = V(-.90f, .10f, -.42f), Size = 1.50f, Width = .38f, Sweep = 150, Lead = 62, Life = 3, Filled = true },
+                    new Mark { Shape = Shape.Sparks, At = Place.Contact, Way = V(1f, .1f, .5f), Size = .7f, Width = .07f, Count = 4, Spread = .35f, Life = 2, Pull = .35f },
                 }
             });
-            Set(ActionId.H_LIGHT_3, 2, SecondEdge(V(0f, .62f, -.50f), V(-.3f, -1.05f, 1.35f), .14f));
+            Set(ActionId.H_LIGHT_3, 2, new HitStyle
+            {
+                Strength = 3, Flash = true, EndMs = 300, Marks = new[]
+                {
+                    Behind(Paint.Hot, 1.25f, 12), Cut(V(-1.05f, .10f, 0), V(2.15f, -.12f, 0), .30f),
+                    new Mark { Shape = Shape.Arc, At = Place.Grip, Offset = V(.04f, 1.08f, .74f), Blade = V(.42f, 0, .91f), From = V(-.90f, .12f, -.42f), Size = 1.60f, Width = .56f, Sweep = 170, Lead = 50, Life = 3, Filled = true },
+                    new Mark { Shape = Shape.Sparks, At = Place.Contact, Way = V(1f, .25f, .5f), Size = 1.15f, Width = .12f, Count = 8, Spread = .65f, Fall = 2f, Life = 3, Pull = .9f },
+                }
+            });
             Set(ActionId.H_LIGHT_4, 1, new HitStyle
             {
                 Strength = 3, Flash = true, EndMs = 340, Marks = new[]
@@ -138,8 +147,8 @@ namespace NprLab.Combat
                     new Mark { Shape = Shape.Sparks, At = Place.Ground, Offset = V(0, .1f, -.1f), Way = V(0, 1f, .35f), Size = .95f, Width = .09f, Count = 6, Spread = .7f, Fall = 3f, Life = 3, Pull = .2f },
                 }
             });
-            Set(ActionId.H_LIGHT_4, 2, Ray(V(-.1f, .06f, -.15f), V(-.1f, 1.05f, 1.25f), .30f, .24f, 4, Paint.Hot));
-            Set(ActionId.H_LIGHT_4, 3, Ray(V(-.2f, .06f, .25f), V(-.35f, .55f, 1.70f), .17f, .20f, 5, Paint.Hot));
+            // the ground answers 80 ms later: a ring from where the axe fell. No white, so it is not one more flash
+            Set(ActionId.H_LIGHT_4, 2, new HitStyle { Strength = 2, EndMs = 300, Marks = new[] { new Mark { Shape = Shape.Wave, At = Place.HerGround, Offset = V(0, 0, 1.5f), Paint = Paint.Flat, Size = 2.3f, Width = .32f, Spread = .40f, Life = 4 } } });
 
             // ---- heavy: the target is a silhouette on a pale plate ----
             Set(ActionId.H_HEAVY, 1, new HitStyle

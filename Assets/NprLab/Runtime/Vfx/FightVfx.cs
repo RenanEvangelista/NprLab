@@ -158,17 +158,20 @@ namespace NprLab.Combat
             pose.Blade = (bladeTip.position - bladeBase.position).normalized;
             pose.Grip = bladeBase.position - pose.Blade * 0.07f;
             pose.Axe = bladeTip.position - pose.Blade * axeHead;
-            for (int i = 1; i < Trail; i++)
+            // back along the path, and never half a turn: past that the arc would be drawn on the other side
+            var last = pose.Blade;
+            float turn = 0f;
+            for (int i = 0; i < Trail; i++)
             {
                 int k = (bladeNow + Trail - i) % Trail;
                 float age = clock - bladeAt[k];
                 if (age < 0f || age > 0.25f) break;
-                if (age < SwingSeconds) continue;
-                pose.Before = bladeWas[k];
-                float turn = Vector3.Angle(pose.Before, pose.Blade);
-                pose.HasSwing = turn > 12f && turn < 170f;
-                break;
+                turn += Vector3.Angle(last, bladeWas[k]);
+                if (turn > 160f) break;
+                pose.Before = last = bladeWas[k];
+                if (age >= SwingSeconds) break;
             }
+            pose.HasSwing = Vector3.Angle(pose.Before, pose.Blade) > 12f && pose.Before != Vector3.zero;
         }
 
         void ShowAxe(in FighterView her)

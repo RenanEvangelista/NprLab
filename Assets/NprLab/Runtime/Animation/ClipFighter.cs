@@ -6,6 +6,8 @@ namespace NprLab.Combat
     /// <summary>
     /// Shows a fighter with whole clips baked on a mixamorig skeleton, a new pose every frame. It owns no rules: the time comes from ActionMs, so hitstop holds the pose.
     /// On top of the clip: the pose on screen flows into the next motion, planted feet stay on the floor and the left hand stays on the handle.
+    /// Running, starting, stopping and turning move her hips exactly as the clip does, so the feet hold the floor; "ahead" is how far that is from the body of
+    /// FightSim, and the pace of the clip brings it back to zero.
     /// Lives on the model, which must be a child of the body the FightDirector moves. No allocation after Bind.
     /// </summary>
     [RequireComponent(typeof(ClipPlayer))]
@@ -16,7 +18,10 @@ namespace NprLab.Combat
         [Tooltip("The bone that carries the weapon; its Y axis is the handle.")] public Transform weapon;
 
         const string Rig = "mixamorig:";
-        const float SimStepMs = 5f, TurnRate = 14f, StrikeTurnRate = 26f, ExitMs = 220f, StopSpeed = 2f, SharpTurn = 100f;
+        const float SimStepMs = 5f, TurnRate = 14f, StrikeTurnRate = 26f, ExitMs = 220f, SharpTurn = 120f;
+        const float StartSpeed = 2.5f, StopSpeed = 1.2f, TurnSpeed = 2.5f;      // m/s: starts only from below, stops and turns only from above
+        const float LongestAhead = 1f, RestAhead = 0.25f;
+        const int Phases = 16;
 
         ClipPlayer player;
         IFightView fight;
@@ -28,15 +33,18 @@ namespace NprLab.Combat
         PlantedFoot footL, footR;
 
         ClipMotion[] actions, gaits;
-        readonly float[] contactMs = new float[FightData.ActionCount];
+        readonly float[] contactMs = new float[FightData.ActionCount], actionMs = new float[FightData.ActionCount];
         ClipMotion guard, start, stop, turnL, turnR, now;
 
         int started, shownStart = -1;
         ActionId shown;
-        bool strike, hold;
-        float ms, clock, speed, facing, lag, handHold, turned;
-        Vector3 place;
+        bool strike, hold, braking, begun, joined, blocked;
+        float ms, clock, speed, speedWas, pace, facing, lag, lagWhole, handHold, turned, aim;       // pace: speed of this very frame
+        float runSpeed, runStart, brakeEntry, joinedLeft;
+        Vector3 place, moved, ahead, carried, went, offset, toeSeenL, toeSeenR;                       // world space
+        Quaternion parentWas;
         bool placed;
+        Vector3[][] strideL, strideR;                    // toes from the hips at some phases of each gait
 
         /// <summary>Goes up by one at each new pose; for tests and captures.</summary>
         public int DrawingCount { get; private set; }
@@ -45,6 +53,8 @@ namespace NprLab.Combat
         /// <summary>For tests: seconds of the clip on screen, the left palm to the handle in metres, and the feet that hold the floor.</summary>
         public float ClipSeconds { get; private set; }
         public float PalmGap { get { var p = Quaternion.Inverse(weapon.rotation) * (leftKnuckle.position - weapon.position); return new Vector2(p.x, p.z).magnitude; } }
+        public float HipsHeight => hips.position.y - transform.position.y;
+        public float Ahead => ahead.magnitude;
         public bool Holds(bool left) => (left ? footL : footR).Holds;
         public Vector3 ToeAt(bool left) => (left ? footL : footR).Toe.position;
 
@@ -62,9 +72,12 @@ namespace NprLab.Combat
             for (int i = 0; i < actions.Length; i++)
             {
                 actions[i].Clip = -1;
-                var lines = data.Action((ActionId)i, 1).Lines;
+                var action = data.Action((ActionId)i, 1);
+                var lines = action.Lines;
+                actionMs[i] = action.DurationUs == ActionData.Endless ? -1f : action.DurationUs / 1000f;
                 contactMs[i] = lines.Length > 0 && lines[0].ContactUs > 0 ? lines[0].ContactUs / 1000f : -1f;
             }
+            runSpeed = data.HeroineSpeed; runStart = data.RunStartUs * 1e-6f;
             guard.Clip = start.Clip = stop.Clip = turnL.Clip = turnR.Clip = -1;
             gaits = Array.Empty<ClipMotion>();
             foreach (var row in ClipTable.FromJson(table.text).linhas)
@@ -76,16 +89,25 @@ namespace NprLab.Combat
                 {
                     case "guarda": guard = m; break;
                     case "corrida": Array.Resize(ref gaits, gaits.Length + 1); gaits[gaits.Length - 1] = m; break;
-                    case "arrancada": start = m; break;
-                    case "freada": stop = m; break;
-                    case "curva_e": turnL = m; break;
-                    case "curva_d": turnR = m; break;
+                    case "arrancada": start = WithPath(m, 0f, runSpeed, runStart); break;
+                    case "freada": stop = WithPath(m, runSpeed, 0f, data.RunStopUs * 1e-6f); break;
+                    case "curva_e": turnL = WithPath(m); break;
+                    case "curva_d": turnR = WithPath(m); break;
                     default:
-                        if (Enum.TryParse<ActionId>(row.acao, out var a)) actions[(int)a] = m;
+                        if (Enum.TryParse<ActionId>(row.acao, out var a)) actions[(int)a] = WithShape(m);
                         else Debug.LogWarning($"NPR Lab: clipes.json has an unknown action {row.acao}");
                         break;
                 }
             }
+            strideL = new Vector3[gaits.Length][]; strideR = new Vector3[gaits.Length][];
+            for (int g = 0; g < gaits.Length; g++)
+            {
+                // the clip knows how fast it runs; the table is for clips that stay in place
+                if (gaits[g].Way.z > 0.5f) gaits[g].Speed = gaits[g].Way.z / gaits[g].Exit;
+                strideL[g] = new Vector3[Phases]; strideR[g] = new Vector3[Phases];
+                for (int i = 0; i < Phases; i++) { HipsOnFloor(gaits[g].Clip, gaits[g].Exit * i / Phases); strideL[g][i] = FromHips(footL); strideR[g][i] = FromHips(footR); }
+            }
+            brakeEntry = stop.Clip >= 0 ? (stop.Travel(stop.Start + 0.05f).z - stop.From.z) / 0.05f : 0f;
             Unbind();
             fight = view;
             fight.ActionStarted += OnStarted; fight.FightReset += OnReset;
@@ -125,9 +147,33 @@ namespace NprLab.Combat
             m.Start = loop ? 0f : Mathf.Min(row.inicio_ms * 0.001f, length); m.Contact = row.contato_ms < 0 ? -1f : Mathf.Clamp(row.contato_ms * 0.001f, m.Start + 0.001f, length);
             m.Exit = loop || row.saida_ms < 0 ? length : Mathf.Clamp(row.saida_ms * 0.001f, Mathf.Max(m.Start, m.Contact) + 0.001f, length);
             m.WayEnd = loop ? length : m.Contact > 0f ? m.Contact : m.Exit;
-            m.From = HipsOnFloor(m.Clip, m.Start); m.Way = HipsOnFloor(m.Clip, loop ? length - 1e-4f : m.WayEnd) - m.From;
+            m.From = HipsOnFloor(m.Clip, m.Start); m.ToeL = FromHips(footL); m.ToeR = FromHips(footR); m.Way = HipsOnFloor(m.Clip, loop ? length - 1e-4f : m.WayEnd) - m.From;
             return m;
         }
+
+        /// <summary>The ramp is only for a clip that stays in place: see ClipMotion.Under.</summary>
+        ClipMotion WithPath(ClipMotion m, float from = 0f, float to = 0f, float ramp = 0f)
+        {
+            if (m.Way.magnitude < 0.1f) { m.RampFrom = from; m.RampTo = to; m.RampTime = ramp; }
+            int n = Mathf.Max(2, (int)((m.Exit - m.Start) * ClipMotion.PathRate + 1.5f));
+            m.Path = new Vector3[n];
+            for (int i = 0; i < n; i++) m.Path[i] = HipsOnFloor(m.Clip, Mathf.Min(m.Start + i / ClipMotion.PathRate, m.Exit)) + m.Under(Mathf.Min(m.Start + i / ClipMotion.PathRate, m.Exit));
+            m.Way = m.Path[n - 1] - m.From;
+            return m;
+        }
+
+        ClipMotion WithShape(ClipMotion m)
+        {
+            float far = m.Way.magnitude;
+            if (far < 0.3f) return m;
+            int n = Mathf.Max(2, (int)((m.WayEnd - m.Start) * ClipMotion.PathRate + 1.5f));
+            m.Shape = new float[n];
+            for (int i = 0; i < n; i++) m.Shape[i] = Vector3.Dot(HipsOnFloor(m.Clip, Mathf.Min(m.Start + i / ClipMotion.PathRate, m.WayEnd)) - m.From, m.Way) / (far * far);
+            m.Shape[n - 1] = 1f;
+            return m;
+        }
+
+        Vector3 FromHips(PlantedFoot foot) => transform.InverseTransformPoint(foot.Toe.position) - transform.InverseTransformPoint(hips.position);
 
         Vector3 HipsOnFloor(int clip, float seconds)
         {
@@ -152,7 +198,7 @@ namespace NprLab.Combat
         void Forget()
         {
             inertia.Forget(); footL.Forget(); footR.Forget();
-            placed = false; lag = speed = 0f; clock = 0f; now = guard; strike = false; shown = ActionId.H_IDLE; shownStart = -1;
+            placed = braking = false; lag = speed = 0f; ahead = carried = offset = Vector3.zero; clock = 0f; now = guard; strike = false; shown = ActionId.H_IDLE; shownStart = -1;
         }
 
         // ---- every frame ----
@@ -168,15 +214,28 @@ namespace NprLab.Combat
             ms = restarted ? v.ActionMs : v.InHitstop ? Mathf.Clamp(ms, v.ActionMs, v.ActionMs + SimStepMs) : Mathf.Clamp(ms + dt * 1000f, v.ActionMs, v.ActionMs + SimStepMs);
 
             var before = now;
+            begun = joined = blocked = false;
+            bool struck = strike;
             float seconds = Choose(v, step, restarted);
-            bool changed = restarted && strike || now.Clip != before.Clip || now.Start != before.Start || now.Loop != before.Loop;
+            var handed = Vector3.zero;
+            if (struck && (restarted || !strike)) { handed = offset - ahead; ahead = !strike && now.Clip == guard.Clip ? offset - moved : offset; }        // what the clip walked after its contact goes on from there
+            if (restarted && strike) { carried = ahead; went = Vector3.zero; }
+            if (strike) ahead = Reach(seconds);
+            else if (now.Clip == guard.Clip) ahead = Vector3.MoveTowards(ahead, Vector3.ClampMagnitude(ahead, RestAhead), step);
+            transform.localRotation = Quaternion.AngleAxis(lag, Vector3.up);
+            bool changed = begun || restarted && strike || now.Clip != before.Clip || now.Start != before.Start || now.Loop != before.Loop;
+            if (changed) inertia.Reframe(Quaternion.Inverse(hips.parent.rotation) * parentWas, hips.parent.InverseTransformVector(handed));
             if (changed) inertia.Start(now.Loop && before.Contact > 0f ? Mathf.Max(now.Enter, ExitMs * 0.001f) : now.Enter);
 
             Home();
             ClipSeconds = seconds;
             if (now.Clip >= 0) player.Pose(now.Clip, seconds);
             Vector3 toeL = transform.InverseTransformPoint(footL.Toe.position), toeR = transform.InverseTransformPoint(footR.Toe.position);         // before the travel comes out
-            if (now.Clip >= 0) hips.position -= transform.TransformVector(now.Travel(seconds));
+            var under = now.Under(seconds);
+            toeL += under; toeR += under;
+            if (now.Clip >= 0) hips.position -= transform.TransformVector(now.Travel(seconds) - under);
+            offset = hips.position - transform.position + ahead; offset.y = 0f;
+            Vector3 goalL = footL.Toe.position + ahead, goalR = footR.Toe.position + ahead;
 
             // where the left hand is on the handle in the clip
             var toWeapon = Quaternion.Inverse(weapon.rotation);
@@ -185,12 +244,12 @@ namespace NprLab.Combat
             bool holds = new Vector2(knuckle.x, knuckle.z).magnitude < 0.09f;
 
             inertia.Apply(step);
-            transform.localRotation = Quaternion.AngleAxis(lag, Vector3.up);
+            hips.position += ahead;
 
-            bool free = now.Loop && speed > 1.5f;                              // running feet follow the clip, whose speed already matches the floor
+            bool free = now.Loop && speed > 1.5f && (blocked || now.Clip == guard.Clip), mixing = inertia.Settling && !joined;
             float floor = transform.position.y;
-            footL.Plant(toeL, seconds, step, changed, free, floor, !footR.Stepping);
-            footR.Plant(toeR, seconds, step, changed, free, floor, !footL.Stepping);
+            footL.Plant(toeL, goalL, seconds, step, changed, free, mixing, floor, !footR.Stepping);
+            footR.Plant(toeR, goalR, seconds, step, changed, free, mixing, floor, !footL.Stepping);
 
             handHold = Mathf.MoveTowards(handHold, holds ? 1f : 0f, step / 0.08f);
             if (handHold > 0f)
@@ -201,7 +260,10 @@ namespace NprLab.Combat
                 TwoBones.Reach(leftArm, leftForeArm, leftHand, Vector3.Lerp(leftHand.position, goal, handHold), transform.right);
                 leftHand.rotation = goalTurn;
             }
+            hips.position -= ahead;
             inertia.Record(step);
+            hips.position += ahead;
+            parentWas = hips.parent.rotation; toeSeenL = footL.Toe.position - hips.position; toeSeenR = footR.Toe.position - hips.position;
 
             if (step > 0f || changed) DrawingCount++;
             float contact = contactMs[(int)v.Action];
@@ -214,11 +276,17 @@ namespace NprLab.Combat
             if (!placed) { placed = true; place = v.Position; facing = v.FacingDeg; }
             turned = Mathf.DeltaAngle(facing, v.FacingDeg);
             facing = v.FacingDeg;
-            lag = Mathf.DeltaAngle(0f, lag - turned);
-            if (!v.InHitstop) lag *= Mathf.Exp(-dt * (contactMs[(int)v.Action] > 0f ? StrikeTurnRate : TurnRate));
+            lag = lagWhole = Mathf.DeltaAngle(0f, lag - turned);
+            speedWas = speed; moved = v.Position - place; moved.y = 0f; place = v.Position;
+            // the dodge is a dash forward and FightSim moves her any way without turning her: the body looks where it goes, then comes back
+            bool dash = v.Action == ActionId.H_DODGE && actions[(int)v.Action].Clip >= 0;
+            if (!dash) aim = 0f;
+            else if (moved.sqrMagnitude > 1e-5f) aim = Mathf.DeltaAngle(facing, Mathf.Atan2(moved.x, moved.z) * Mathf.Rad2Deg);
+            if (Mathf.Abs(aim) > SharpTurn) aim = 0f;                          // straight back she keeps her eyes on the enemy; that asks for a clip of its own
+            if (!v.InHitstop) lag = aim + Mathf.DeltaAngle(aim, lag) * Mathf.Exp(-dt * (dash || contactMs[(int)v.Action] > 0f ? StrikeTurnRate : TurnRate));
             if (dt <= 0f) return;
-            speed = Mathf.Lerp(speed, (v.Position - place).magnitude / dt, 1f - Mathf.Exp(-dt * 20f));
-            place = v.Position;
+            pace = moved.magnitude / dt;
+            speed = Mathf.Lerp(speed, pace, 1f - Mathf.Exp(-dt * 20f));
         }
 
         /// <summary>Picks the motion of this frame and returns the seconds of its clip.</summary>
@@ -230,7 +298,7 @@ namespace NprLab.Combat
             if (strike)
             {
                 ref readonly var a = ref actions[(int)v.Action];
-                float t = a.At(ms, contactMs[(int)v.Action]);
+                float t = a.At(ms, contactMs[(int)v.Action], actionMs[(int)v.Action]);
                 if (t < a.Exit) { now = a; clock = t; return t; }
                 strike = false; clock = 0f;                                    // the rest of the action goes back to the guard
                 hold = true;
@@ -238,31 +306,120 @@ namespace NprLab.Combat
 
             if (v.Action == ActionId.H_RUN || v.Action == ActionId.E_MOVE)
             {
-                if (restarted && start.Clip >= 0) { now = start; clock = start.Start; return clock; }
-                if (Mathf.Abs(turned) > SharpTurn && !restarted)
+                braking = false;
+                bool sharp = Mathf.Abs(turned) > SharpTurn && Mathf.Abs(lagWhole) > SharpTurn;      // out of a dodge the body may look there already
+                if (sharp && speedWas > TurnSpeed && turnL.Clip >= 0 && turnR.Clip >= 0) Turn();
+                else if ((restarted || sharp) && pace < StartSpeed && start.Clip >= 0) Begin(start);
+                float left = dt;
+                if (now.Path != null && now.Clip != stop.Clip)
                 {
-                    var turn = turned < 0f ? turnL : turnR;                    // the clip begins facing back and ends facing forward
-                    if (turn.Clip >= 0) { now = turn; clock = turn.Start; lag = 0f; return clock; }
+                    left = Shot(dt, Pace(now.Clip == start.Clip ? 1.6f : 1.75f));
+                    if (left <= 0f) return clock;
                 }
-                if (OneShot(dt)) return clock;
                 int g = Gait();
-                if (g >= 0) return Cycle(gaits[g], dt * Mathf.Clamp(speed / Mathf.Max(gaits[g].Speed, 0.1f), 0.5f, 1.6f));
+                if (g >= 0) return Run(g, left, dt, 0.5f);
             }
             else if (!hold)
             {
-                if (restarted && was == ActionId.H_RUN && speed > StopSpeed && stop.Clip >= 0) { now = stop; clock = stop.Start; return clock; }
-                if (OneShot(dt)) return clock;
+                if (restarted) braking = was == ActionId.H_RUN && pace > StopSpeed && stop.Clip >= 0;
+                if (braking)
+                {
+                    int g = now.Loop ? Gait() : -1;
+                    if (g >= 0 && pace > brakeEntry) return Run(g, dt, dt, 0.3f);      // the last stretch of the run, until she is as slow as the clip
+                    braking = false;
+                    Begin(stop);
+                    if (stop.RampTime > 0f) clock += stop.RampTime * Mathf.Clamp01(1f - pace / stop.RampFrom);      // from the instant of the clip that is as slow as she is
+                }
+                if (now.Path != null && now.Clip == stop.Clip && Shot(dt, 1f) <= 0f) return clock;
             }
             return Cycle(guard, dt);
         }
 
-        /// <summary>Start, stop and turn play once, inside the running or idle action.</summary>
-        bool OneShot(float dt)
+        /// <summary>
+        /// Where the hips go in an action, from the body. FightSim moves her at one speed and as far as the target asks; the clip coils, then leaps.
+        /// So the hips keep the shape of the clip over the real distance, and are on the body again at the contact.
+        /// </summary>
+        Vector3 Reach(float seconds)
         {
-            if (now.Loop || now.Contact > 0f || now.Clip < 0) return false;
-            if (now.Clip != start.Clip && now.Clip != stop.Clip && now.Clip != turnL.Clip && now.Clip != turnR.Clip) return false;
-            clock += dt;
-            return clock < now.Exit;
+            float end = contactMs[(int)shown] > 0f ? contactMs[(int)shown] : actionMs[(int)shown], part = end > 0f ? Mathf.Clamp01(ms / end) : 1f, done = now.Done(seconds), gone = now.Gone(seconds);
+            if (part < 1f || went == Vector3.zero) went += moved;
+            var way = part > 0.02f ? went / part : Vector3.zero;
+            return Vector3.ClampMagnitude(carried * (1f - done) + way * (gone - part) - transform.TransformVector(now.Way) * (gone - done), LongestAhead * 1.5f);
+        }
+
+        // ---- running: the feet hold the floor, so the clip decides where the hips are and its pace follows the body ----
+
+        Vector3 Forward => Quaternion.AngleAxis(facing, Vector3.up) * Vector3.forward;
+
+        void Begin(in ClipMotion m) { now = m; clock = m.Start; begun = true; }
+
+        /// <summary>Both turns begin facing back and end facing forward. Exactly back, any side is right, so the feet choose.</summary>
+        void Turn()
+        {
+            float rest = Mathf.DeltaAngle(180f, lagWhole);                     // the clip has the half turn in it; the root keeps what is missing or left over
+            bool left = turned < 0f;
+            if (Mathf.Abs(turned) > 170f) { var root = Quaternion.AngleAxis(facing + rest, Vector3.up); left = Apart(root, turnL.ToeL, turnL.ToeR) < Apart(root, turnR.ToeL, turnR.ToeR); }
+            lag = rest;
+            Begin(left ? turnL : turnR);
+        }
+
+        float Apart(Quaternion root, Vector3 toeL, Vector3 toeR) => (root * toeL - toeSeenL).sqrMagnitude + (root * toeR - toeSeenR).sqrMagnitude;
+
+        /// <summary>Pace that ends the clip when the body of FightSim, still speeding up, gets where the clip ends.</summary>
+        float Pace(float most)
+        {
+            float way = now.Path[now.Path.Length - 1].z - now.Travel(clock).z + Vector3.Dot(ahead, Forward), gain = runStart > 0f ? runSpeed / runStart : 0f, need;
+            if (way <= 0f) return most;
+            float v = Mathf.Min(pace, runSpeed), ramp = gain > 0f ? (runSpeed * runSpeed - v * v) / (2f * gain) : 0f;
+            if (way < ramp) need = (Mathf.Sqrt(v * v + 2f * gain * way) - v) / gain;
+            else need = (gain > 0f ? (runSpeed - v) / gain : 0f) + (way - ramp) / runSpeed;
+            return Mathf.Clamp((now.Exit - clock) / Mathf.Max(need, 0.001f), 1f, most);
+        }
+
+        /// <summary>Start, stop and turn play once, inside the running or idle action. Returns the time left over after the end.</summary>
+        float Shot(float dt, float rate)
+        {
+            float to = Mathf.Min(clock + dt * rate, now.Exit), left = clock + dt * rate >= now.Exit ? dt - (to - clock) / rate : 0f;
+            Walk(Quaternion.AngleAxis(facing, Vector3.up) * (now.Travel(to) - now.Travel(clock)), dt > 0f ? 1f - left / dt : 0f);
+            bool over = to >= now.Exit;
+            clock = to;
+            return over ? Mathf.Max(left, 1e-5f) : 0f;
+        }
+
+        /// <summary>The hips went this far in the clip while the body did this share of its step.</summary>
+        void Walk(Vector3 way, float share) { way.y = 0f; ahead = Vector3.ClampMagnitude(ahead + way - moved * share, LongestAhead); }
+
+        /// <summary>One gait, by distance and not by time. A little more or less than the body, until ahead is gone.</summary>
+        float Run(int g, float left, float dt, float least)
+        {
+            ref readonly var m = ref gaits[g];
+            if (!now.Loop || now.Clip != m.Clip)
+            {
+                bool after = now.Path != null && left < dt;                    // starts and turns end on the first instant of the run
+                joined = after;
+                clock = after ? 0f : Phase(g);
+                now = m;
+            }
+            if (dt <= 0f) return clock;
+            joined |= joinedLeft > 0f; joinedLeft = joined && joinedLeft <= 0f ? 0.2f : joinedLeft - dt;
+            float share = left / dt, body = Vector3.Dot(moved, Forward) * share, lead = Vector3.Dot(ahead, Forward);
+            float way = body - Mathf.Clamp(lead * Mathf.Min(1f, dt * 8f), -0.3f * Mathf.Max(body, 0f), 0.3f * Mathf.Max(body, 0f));
+            float legs = Mathf.Clamp(way, least * m.Speed * left, 1.7f * m.Speed * left);      // held by the other fighter, the legs still run
+            blocked = legs > way + 0.005f;
+            Walk(Forward * way, share);
+            ahead -= (ahead - Forward * Vector3.Dot(ahead, Forward)) * (1f - Mathf.Exp(-dt * 4f));
+            clock = (clock + legs / m.Speed) % m.Exit;
+            return clock;
+        }
+
+        /// <summary>Where in the stride her feet are now.</summary>
+        float Phase(int g)
+        {
+            var root = Quaternion.AngleAxis(facing + lag, Vector3.up);
+            int best = 0;
+            float least = float.MaxValue;
+            for (int i = 0; i < Phases; i++) { float off = Apart(root, strideL[g][i], strideR[g][i]); if (off < least) { least = off; best = i; } }
+            return gaits[g].Exit * best / Phases;
         }
 
         /// <summary>The gait made for the closest speed; the current one keeps a margin, so they never flicker.</summary>
