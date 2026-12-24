@@ -8,6 +8,9 @@ float4 _VerseAnchor;    // world position the page patterns hang from
 float4 _VerseRim;       // world direction to the rim light
 float4 _VerseSun;       // world direction to the painted sun
 float4 _VerseSunLight;  // world direction the city is lit from
+float _VerseDim;        // 0 to 1: the scenery sinks into the shadow colour behind the fighters. Never applied to them
+
+float3 SceneryDim(float3 c) { return lerp(c, VRgb(0x120a38), _VerseDim); }
 
 // Unity (x right, y up, z forward) to the authoring space of VerseCore, matching Blender's FBX export
 float3 ToPage(float3 v) { return float3(-v.x, -v.z, v.y); }

@@ -48,7 +48,7 @@ Shader "NPR Lab/Verse City"
               #else
                 float3 c = VerseCity(ToPage(i.positionWS), ToPage(n), dist, ToPage(_VerseSunLight.xyz), i.positionCS.xy, U);
               #endif
-                return PageOut(c, VerseSlip(dist));
+                return PageOut(SceneryDim(c), VerseSlip(dist));
             #endif
             }
             ENDHLSL

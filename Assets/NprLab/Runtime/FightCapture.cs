@@ -34,6 +34,7 @@ namespace NprLab.Combat
 
         public FightDirector director;
         public FightCamera rig;
+        public FightVfx vfx;
 
         readonly Script script = new Script();
         string folder;
@@ -43,7 +44,9 @@ namespace NprLab.Combat
             var args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "-nprFightVideo");
             bool video = i >= 0;
-            if (!video) i = Array.IndexOf(args, "-nprFightShots");
+            if (Array.IndexOf(args, "-nprVfxOff") >= 0) vfx.Visible = false;                    // also for the FightRunner, to compare the cost
+            bool hits = !video && (i = Array.IndexOf(args, "-nprFightHits")) >= 0;
+            if (!video && !hits) i = Array.IndexOf(args, "-nprFightShots");
             script.CameraImpact = Array.IndexOf(args, "-nprImpactOff") < 0;
             if (i < 0 || i + 1 >= args.Length) { enabled = false; return; }
             folder = Path.GetFullPath(args[i + 1]);
@@ -52,7 +55,7 @@ namespace NprLab.Combat
             Time.captureDeltaTime = 1f / 60f; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;      // same pictures, sooner
             Application.logMessageReceived += OnLog;
             director.Commands = script;
-            StartCoroutine(video ? Video() : Run());
+            StartCoroutine(video ? Video() : hits ? Hits() : Run());
         }
 
         void OnDestroy() => Application.logMessageReceived -= OnLog;
@@ -64,6 +67,35 @@ namespace NprLab.Combat
 
         FighterView Heroine => director.Sim.Get(FighterId.Heroine);
         FighterView Enemy => director.Sim.Get(FighterId.Enemy);
+
+        /// <summary>The effect of each strike, drawing by drawing, from the camera of the game: NprLabLuta.exe -nprFightHits folder</summary>
+        IEnumerator Hits()
+        {
+            yield return Frames(20);
+            foreach (var beside in new[] { 0f, 28f, -28f })                                     // the camera where it rests, then straight behind her on both sides
+            {
+                script.Next.RestartDown = true;
+                yield return Frames(10);
+                yield return Approach(1.7f);
+                if (beside != 0f)
+                {
+                    var way = Enemy.Position - Heroine.Position;
+                    float yaw = Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg + (beside > 0f ? 0f : -beside);
+                    script.NextLook = new Vector2(Mathf.DeltaAngle(rig.YawDeg, yaw) / rig.settings.yawPerMouseUnit, 0f);
+                    yield return Frames(2);
+                }
+                string view = beside == 0f ? "a_padrao" : beside > 0f ? "b_atras" : "c_outro_lado";
+                for (var a = ActionId.H_LIGHT_1; a <= ActionId.H_LIGHT_4; a++)
+                {
+                    for (int i = 0; i < 90 && !director.Sim.CanCancel(a); i++) yield return null;
+                    int before = Enemy.Health;
+                    script.Next.AttackDown = true;
+                    for (int i = 0; i < 60 && Enemy.Health == before; i++) yield return null;
+                    for (int k = 0; k < 4; k++) { yield return Shot($"{view}_{(int)(a - ActionId.H_LIGHT_1) + 1}_{k * 83:000}ms"); yield return Frames(4); }
+                }
+            }
+            Application.Quit(0);
+        }
 
         IEnumerator Run()
         {

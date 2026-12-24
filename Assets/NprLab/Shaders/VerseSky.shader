@@ -19,7 +19,7 @@ Shader "NPR Lab/Verse Sky"
                 o.dir = positionOS.xyz;
                 return o;
             }
-            half4 Frag(Varyings i) : SV_Target { return PageOut(VerseSky(ToPage(normalize(i.dir)), ToPage(_VerseSun.xyz), MetresPerPixel(1.0)), VerseSlipSky); }
+            half4 Frag(Varyings i) : SV_Target { return PageOut(SceneryDim(VerseSky(ToPage(normalize(i.dir)), ToPage(_VerseSun.xyz), MetresPerPixel(1.0))), VerseSlipSky); }
             ENDHLSL
         }
     }

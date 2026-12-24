@@ -76,11 +76,12 @@ namespace NprLab.EditorTools
             var enemyAnimator = enemy.gameObject.AddComponent<FighterAnimator>(); enemyAnimator.id = FighterId.Enemy;
             var director = root.AddComponent<FightDirector>();
             var rig = root.AddComponent<FightCamera>(); rig.director = director; rig.view = cam; rig.obstacles = Obstacles(set);
+            var vfx = root.AddComponent<FightVfx>(); vfx.view = cam; vfx.heroine = heroine.transform; vfx.ink = Mat("Ink", "Vfx/VerseInk"); vfx.replaces = smear;
             var hud = root.AddComponent<FightHud>(); hud.director = director;
             director.fightJson = Need<TextAsset>(FightJson); director.lab = lab; director.practiceTarget = true;
             director.heroineBody = heroineBody; director.enemyBody = enemyBody;
-            director.presenters = new MonoBehaviour[] { heroineAnimator, enemyAnimator, rig, hud };
-            var capture = root.AddComponent<FightCapture>(); capture.director = director; capture.rig = rig;
+            director.presenters = new MonoBehaviour[] { heroineAnimator, enemyAnimator, rig, vfx, hud };
+            var capture = root.AddComponent<FightCapture>(); capture.director = director; capture.rig = rig; capture.vfx = vfx;
             var runner = root.AddComponent<FightRunner>(); runner.director = director; runner.rig = rig; runner.heroine = heroineAnimator;
 
             if (!EditorSceneManager.SaveScene(scene, FightScene)) throw new IOException("Could not save " + FightScene);
@@ -242,9 +243,9 @@ namespace NprLab.EditorTools
             return mesh;
         }
 
-        // ---- the fight camera turns from 145 to 245 degrees; the lab's city only fills the middle of that ----
+        // ---- the fight camera turns freely; the lab's city only fills the sunset side ----
 
-        /// <summary>Copies of pieces of city.fbx: buildings for both sides, more roof, and the roof slab again as the street far below.</summary>
+        /// <summary>Copies of pieces of city.fbx: buildings all around, more roof, and the roof slab again as the street far below.</summary>
         static void AddSurroundings(GameObject set, Material city, Material roof)
         {
             var filters = set.GetComponentsInChildren<MeshFilter>();
@@ -261,6 +262,10 @@ namespace NprLab.EditorTools
                 float yaw = Mathf.Repeat(Mathf.Atan2(c.x, c.z) * Mathf.Rad2Deg, 360f);
                 if (yaw < 200f) around.Add(Copy(b, Turn(pivot, -58f)));
                 if (yaw > 232f) around.Add(Copy(b, Turn(pivot, 40f)));
+                // the side opposite to the sun: 26 to 84, 312 to 354 and what is left between them
+                if (yaw < 200f) AddBehind(around, b, Turn(pivot, -116f));
+                if (yaw > 232f) AddBehind(around, b, Turn(pivot, 80f));
+                if (yaw < 177f) AddBehind(around, b, Turn(pivot, -150f));
             }
             around.Add(Copy(slab, Fit(slab, new Vector3(0f, -14f, -20f), new Vector3(320f, 1f, 320f))));
 
@@ -273,8 +278,17 @@ namespace NprLab.EditorTools
             }
             floor.Add(Copy(slab, Fit(slab, new Vector3(0f, 0f, -3.7f), new Vector3(20f, 1f, 1f))));
             floor.Add(Copy(slab, Fit(slab, new Vector3(0f, 0f, 15.8f), new Vector3(20f, 1f, 12.4f))));
+            floor.Add(Copy(wall, Wall(wall, new Vector3(0f, 0f, 22f), 0f, 40.3f)));
 
             Place("City copies", around, city); Place("Roof copies", floor, roof);
+        }
+
+        /// <summary>The roof is longer on this side, so a building that would stand in it is left out, together with whatever is on its top.</summary>
+        static void AddBehind(List<CombineInstance> around, Mesh building, Matrix4x4 where)
+        {
+            var c = where.MultiplyPoint3x4(building.bounds.center);
+            if (Mathf.Abs(c.x) < 27f && c.z > -11f && c.z < 29f) return;
+            around.Add(Copy(building, where));
         }
 
         /// <summary>What stands on the roof, for the camera. The slab and the long slanted parapet are left out.</summary>
