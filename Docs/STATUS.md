@@ -30,7 +30,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D1-A desenho da investida no avanço longo | animator | 1 | pronto numa cópia, visto em tiras; entra no projeto quando a qa-performance soltar a Unity |
 | D1-A2 contratos, regras, comandos e barra de energia | gameplay-engineer | 1 | em andamento, numa cópia |
 | D1-A testes, `FightRunner` e medição | qa-performance, depois visual-critic | 1 | testes e medidor em andamento; medição oficial espera investida, efeitos e nenhum outro agent rodando |
-| D1-A prévia jogável | coordenador | 1 | entregue ao Renan em `Builds/Jogar_v1_previa`, sem investida nem efeitos; espera a opinião dele |
+| D1-A prévia jogável | coordenador | 1 | entregue ao Renan em `Builds/Jogar_v1_previa`, sem investida nem efeitos; **recusada pelo Renan**: animação travada e câmera sem impacto |
 
 ## Decisões do Renan
 - 23/12/2026: demo com uma heroína original de machado, um inimigo, combate no estilo de Wuthering Waves.
@@ -47,6 +47,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 - 24/12/2026: reforçou que os ataques do inimigo não entram agora. Nenhum agent trabalha em ataque, IA ou defesa contra ataque (aparo, esquiva perfeita, contra-ataque) até o Renan liberar.
 - 24/12/2026: quer animações bem frenéticas e efeitos de grande impacto, como em Wuthering Waves. Entra na spec da D1-A2: referência de ritmo estudada pelo combat-designer antes de mexer na ficha, e uma primeira leva de efeitos de impacto do vfx-artist já nessa versão, sem esperar o D4. Limites: ação legível, nenhum passe novo de tela cheia, p99 de 33,33 ms.
 - 24/12/2026: respondeu "ok" ao pedido de aprovação da forma e das poses da heroína; o artista segue para a cor (Parada 2).
+- 24/12/2026: **jogou a prévia da versão 1 e não gostou.** Animações dos golpes duras, travadas, nada fluidas nem realistas; câmera sem efeito percebido durante os ataques. Referência: Augusta, de Wuthering Waves (arma pesada, fluida, com impacto no golpe e na câmera). Consequência: o corpo deixa de usar poucas poses paradas em 12 por segundo; a D1-A2 só volta depois que o combo leve agradar.
 
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.
