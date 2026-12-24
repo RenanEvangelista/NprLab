@@ -44,3 +44,22 @@ A arena continua a mesma laje, redesenhada como noite molhada com neon. A rua do
 
 ## Parada
 4 ciclos sem chegar ao critério 1: registrar o motivo e levar opções ao Renan. Pare também se a textura do modelo não sustentar o close: isso é decisão dele.
+
+---
+
+# Etapa 2: efeitos de energia (liberada em 24/12/2026)
+O Renan jogou o teste e gostou. Pedido, com as palavras dele: "podemos agora melhorar os efeitos. agora que mudamos os gráficos faz mais sentido efeitos de raios realistas como no vídeo de referência".
+
+**O que se vê no vídeo:** rastro com núcleo quase branco, corpo magenta translúcido com fios por dentro e halo roxo; raios finos e ramificados que correm pelo rastro, pelo machado e pelo chão, mudando de forma a cada um ou dois quadros; faíscas quentes, alaranjadas, só onde a lâmina bate; na pancada, cúpula translúcida, raios que sobem e se espalham, placas de chão que se erguem, pedras no ar, fumaça cinza macia com luz roxa por dentro; a energia ilumina o chão molhado e ela.
+
+| Vale | Regra |
+| --- | --- |
+| Força | leve: rastro e poucos raios. Pesado, mergulho e salto final: raios no chão, pedras, fumaça. Cúpula só na pancada mais forte e na ultimate |
+| Leitura | rosto dela descoberto; o alvo legível; raio não esconde o golpe |
+| Cor | paleta da etapa 1; laranja só nas faíscas de contato |
+| Luz | cada impacto ilumina chão, heroína e alvo por instantes |
+| Segurança | até 3 clarões por segundo; raios em sequência não acendem a tela |
+| Custo | até 3 ms de GPU a mais nos efeitos, 0 byte por quadro, sem pacote novo |
+| Verse | os efeitos chapados continuam nela, na tecla F6 |
+
+**Critério visual:** lado a lado com `ref_1` e `ref_4`, lê como a mesma energia. **Critério do Renan, jogando:** parece raio de verdade? Dá força ao golpe?
