@@ -8,7 +8,7 @@ namespace NprLab.Combat
     /// </summary>
     sealed class PlantedFoot
     {
-        const float Still = 0.35f, Lifted = 0.035f, Farthest = 0.20f, StepSeconds = 0.16f, StepHeight = 0.07f;
+        const float Still = 0.35f, StillTurning = 2.5f, Lifted = 0.035f, Farthest = 0.20f, FarthestTurning = 0.32f, StepSeconds = 0.16f, StepHeight = 0.07f;
 
         readonly Transform upper, lower, foot, side;
         public readonly Transform Toe;
@@ -30,14 +30,14 @@ namespace NprLab.Combat
         public void Forget() { planted = known = false; off = Vector3.zero; step = -1f; }
 
         /// <summary>clipToe: the toe in the clip, travel included. A foot that rests there is on the floor. goal: where the clip alone would put it in the world.</summary>
-        public void Plant(Vector3 clipToe, Vector3 goal, float seconds, float dt, bool changed, bool free, bool settling, float floor, bool mayStep)
+        public void Plant(Vector3 clipToe, Vector3 goal, float seconds, float dt, bool changed, bool free, bool settling, float floor, bool mayStep, bool turning)
         {
             bool rests = clipToe.y < restHeight + Lifted;
             float passed = seconds - lastSeconds;
             if (known && !changed && passed > 1e-4f)
             {
                 var d = clipToe - lastToe; d.y = 0f;
-                rests &= d.magnitude < Still * passed;
+                rests &= d.magnitude < (turning ? StillTurning : Still) * passed;
             }
             else if (known && !changed) rests = planted;                       // held by the hitstop, or a loop that went round
             lastToe = clipToe; lastSeconds = seconds; known = true;
@@ -50,7 +50,7 @@ namespace NprLab.Combat
             {
                 if (!planted) { locked = at + off; step = -1f; }
                 off = locked - at; off.y = 0f;
-                if (step < 0f && off.magnitude > (mayStep ? Farthest : Farthest * 2f)) { step = 0f; stepFrom = off; }
+                if (step < 0f && off.magnitude > (turning ? FarthestTurning : mayStep ? Farthest : Farthest * 2f)) { step = 0f; stepFrom = off; }
                 if (step >= 0f)
                 {
                     step += dt / StepSeconds;

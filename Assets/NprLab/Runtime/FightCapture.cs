@@ -8,7 +8,8 @@ namespace NprLab.Combat
     /// <summary>
     /// Pictures of a scripted fight, for checking the scene: NprLabLuta.exe -nprFightShots folder
     /// Without the argument it does nothing. It measures nothing; the FightRunner will.
-    /// Every frame of a played sequence, for a video at real speed: NprLabLuta.exe -nprFightVideo folder [-nprImpactOff] [-nprNoFrames]
+    /// Every frame of a played sequence, for a video at real speed: NprLabLuta.exe -nprFightVideo folder [-nprImpactOff] [-nprNoFrames] [-nprCombo]
+    /// -nprCombo plays the other script: run, combo, dodge, half turn, a combo with him lost from view in the middle, and the dodge through him.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class FightCapture : MonoBehaviour
@@ -80,6 +81,7 @@ namespace NprLab.Combat
                 var p = pair.Split('=');
                 float value = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture);
                 if (p[0] == "shadows") { director.lab.keyLight.shadows = value > 0f ? LightShadows.Soft : LightShadows.None; continue; }
+                if (p[0] == "reframeSpeed") { rig.settings.reframeSpeed = value; continue; }
                 Shader.SetGlobalFloat(p[0], value);
                 foreach (var r in director.heroineBody.GetComponentsInChildren<Renderer>()) if (r.sharedMaterial.HasFloat(p[0])) r.sharedMaterial.SetFloat(p[0], value);
             }
@@ -215,14 +217,16 @@ namespace NprLab.Combat
             var numbers = System.Globalization.CultureInfo.InvariantCulture;
             bool pictures = Array.IndexOf(Environment.GetCommandLineArgs(), "-nprNoFrames") < 0;
             string last = "";
-            track.Append("frame,part,action,hit,distance,mouse,yaw,pitch,roll,x,y,z,fov,assist,beside,herInside,himInside,himSeen,herSeen\n");
+            track.Append("frame,part,action,hit,distance,mouse,yaw,pitch,roll,x,y,z,fov,assist,beside,herInside,himInside,himSeen,herSeen,reframing,rush,headX,headY\n");
+            bool other = Array.IndexOf(Environment.GetCommandLineArgs(), "-nprCombo") >= 0;
+            var head = Array.Find(director.heroineBody.GetComponentsInChildren<Transform>(), h => h.name.EndsWith("Head", StringComparison.OrdinalIgnoreCase));
             var clips = director.heroineBody.GetComponentInChildren<ClipFighter>();
-            var moves = new System.Text.StringBuilder("frame,action,hit,clip,palm,holdL,holdR,lx,lz,rx,rz,hips,ahead,distance\n");
+            var moves = new System.Text.StringBuilder("frame,action,hit,clip,palm,holdL,holdR,lx,lz,rx,rz,hips,ahead,distance,ly,ry\n");
             Seen her = new Seen(director.heroineBody), him = new Seen(director.enemyBody);
             yield return Frames(30);
             director.Sim.HitLanded += e => last = e.Action + ":" + e.Hit;
             Vector3 through = Vector3.zero; float inside = 0f, his = 0f, seen = 0f, shown = 0f;
-            for (int f = 0; f < 1140; f++)
+            for (int f = 0; f < (other ? 1800 : 1140) && stage < Parts.Length; f++)
             {
                 float t = f / 60f;
                 Vector3 way = Enemy.Position - Heroine.Position; way.y = 0f;
@@ -236,6 +240,7 @@ namespace NprLab.Combat
                 script.Next.DodgeDown = f == (int)(13.7f * 60f);                                // the dodge passes through him
                 float turning = part == "mouse" ? Mathf.Sin((t - 5f) / 0.9f * Mathf.PI) : 0f;     // about 85 degrees to the left, while she strikes
                 script.NextLook = new Vector2(-turning, turning * 0.1f);
+                if (other) { part = Parts[stage]; turning = Play(way); }
                 last = "";
                 yield return new WaitForEndOfFrame();
 
@@ -246,10 +251,11 @@ namespace NprLab.Combat
                 }
                 var eye = rig.view.transform; var turn = eye.eulerAngles;
                 float beside = Mathf.DeltaAngle(turn.y, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg);
-                track.Append(string.Format(numbers, "{0},{1},{2},{3},{4:0.000},{5:0.00},{6:0.0000},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000},{11:0.0000},{12:0.00},{13:0.00},{14:0.0},{15:0.000},{16:0.000},{17:0.000},{18:0.000}\n",
-                    f, part, Heroine.Action, last, way.magnitude, Mathf.Abs(turning), turn.y, turn.x, turn.z, eye.position.x, eye.position.y, eye.position.z, rig.view.fieldOfView, rig.AssistSpeed, beside, inside, his, seen, shown));
-                if (clips != null) moves.Append(string.Format(numbers, "{0},{1},{2},{3:0.0000},{4:0.0000},{5},{6},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000},{11:0.000},{12:0.000},{13:0.000}\n",
-                    f, Heroine.Action, last, clips.ClipSeconds, clips.PalmGap, clips.Holds(true) ? 1 : 0, clips.Holds(false) ? 1 : 0, clips.ToeAt(true).x, clips.ToeAt(true).z, clips.ToeAt(false).x, clips.ToeAt(false).z, clips.HipsHeight, clips.Ahead, way.magnitude));
+                track.Append(string.Format(numbers, "{0},{1},{2},{3},{4:0.000},{5:0.00},{6:0.0000},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000},{11:0.0000},{12:0.00},{13:0.00},{14:0.0},{15:0.000},{16:0.000},{17:0.000},{18:0.000},{19},{20:0.00},{21:0.000},{22:0.000}\n",
+                    f, part, Heroine.Action, last, way.magnitude, Mathf.Abs(turning), turn.y, turn.x, turn.z, eye.position.x, eye.position.y, eye.position.z, rig.view.fieldOfView, rig.AssistSpeed, beside, inside, his, seen, shown,
+                    rig.Reframing ? 1 : 0, Shader.GetGlobalFloat("_VerseRush"), rig.view.WorldToViewportPoint(head.position).x, rig.view.WorldToViewportPoint(head.position).y));
+                if (clips != null) moves.Append(string.Format(numbers, "{0},{1},{2},{3:0.0000},{4:0.0000},{5},{6},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000},{11:0.000},{12:0.000},{13:0.000},{14:0.000},{15:0.000}\n",
+                    f, Heroine.Action, last, clips.ClipSeconds, clips.PalmGap, clips.Holds(true) ? 1 : 0, clips.Holds(false) ? 1 : 0, clips.ToeAt(true).x, clips.ToeAt(true).z, clips.ToeAt(false).x, clips.ToeAt(false).z, clips.HipsHeight, clips.Ahead, way.magnitude, clips.ToeAt(true).y, clips.ToeAt(false).y));
                 if (!pictures) continue;
                 var full = ScreenCapture.CaptureScreenshotAsTexture();
                 File.WriteAllBytes(Path.Combine(folder, $"f{recorded++:0000}.jpg"), full.EncodeToJPG(95));
@@ -258,6 +264,43 @@ namespace NprLab.Combat
             File.WriteAllText(Path.Combine(folder, "track.csv"), track.ToString());
             if (clips != null) File.WriteAllText(Path.Combine(folder, "clips.csv"), moves.ToString());         // for checking contacts, the left hand and the feet
             Application.Quit(0);
+        }
+
+        static readonly string[] Parts = { "parada", "corrida", "combo 1", "pausa", "esquiva", "corre para longe", "meia-volta", "combo 2 some de vista", "pausa 2", "atravessa", "combo 3", "vira 90 graus", "esquiva sem direcao", "recuo e golpe", "recuo e corrida", "fim" };
+        int stage, since;
+        bool finalBlow; int look;
+        Vector3 ahead;
+
+        /// <summary>The commands of one frame of the other script. Follows the actions, not the clock. Returns how much the mouse moves.</summary>
+        float Play(Vector3 way)
+        {
+            script.Keys = Vector2.zero; script.Next = default; script.NextLook = Vector2.zero;
+            bool next = false; float mouse = 0f;
+            if (since == 0) { ahead = way.normalized; finalBlow = false; look = 0; }
+            switch (stage)
+            {
+                case 0: next = since > 48; break;
+                case 1: if (since < 45) script.Keys = new Vector2(1f, -1f); else { script.Next.Move = way.normalized; next = way.magnitude < 1.9f; } break;
+                case 4: script.Next.Move = Vector3.Cross(Vector3.up, ahead); script.Next.DodgeDown = since == 0; next = since > 40; break;
+                case 5: script.Next.Move = -ahead; next = since > 55; break;
+                case 6: script.Next.Move = way.normalized; next = way.magnitude < 1.9f; break;
+                case 11: script.Next.Move = since < 50 ? -ahead : Vector3.Cross(Vector3.up, ahead); next = since > 95; break;
+                case 12: if (since < 30) script.Next.Move = way.normalized; script.Next.DodgeDown = since == 60; next = since > 110; break;       // she faces him, so it takes her back
+                case 13: script.Next.DodgeDown = since == 0; script.Next.AttackDown = since == 12; next = since > 80; break;              // the strike 200 ms into the retreat
+                case 14: script.Next.DodgeDown = since == 0; if (since >= 18) script.Next.Move = way.normalized; next = since > 60; break;     // the run 300 ms into it
+                case 9: script.Next.Move = ahead; script.Next.DodgeDown = since == 0; next = since > 32; break;
+                case 2: case 7: case 10:
+                    finalBlow |= Heroine.Action == ActionId.H_LIGHT_4;
+                    script.Next.AttackDown = !finalBlow && since % 6 == 0;
+                    next = finalBlow && Heroine.Action != ActionId.H_LIGHT_4 || since > 400;
+                    if (stage == 7 && Heroine.Action == ActionId.H_LIGHT_2 && look == 0) look = 1;
+                    if (look > 0 && look <= 12) { look++; mouse = 1f; script.NextLook = new Vector2(-130f / 12f / rig.settings.yawPerMouseUnit, 0f); }      // 130 degrees in 0.2 s, then hands off
+                    break;
+                default: next = since > 30; break;
+            }
+            since++;
+            if (next) { stage++; since = 0; }
+            return mouse;
         }
 
         /// <summary>What the picture shows of a body: coat and all, without scarf and weapon. The mesh is dense, so its vertices fill a grid of 8 pixel squares.</summary>

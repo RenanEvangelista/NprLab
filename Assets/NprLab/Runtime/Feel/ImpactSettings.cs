@@ -8,9 +8,10 @@ namespace NprLab.Combat
     public struct StrikeFeel
     {
         public ActionId action;
-        [Tooltip("Which hit of the strike, from 1.")] public int hit;
+        [Tooltip("Which hit of the strike, from 1. The first is the contact of the clip.")] public int hit;
         public float forward;
         public float riseSeconds, returnSeconds;
+        [Tooltip("Speed lines at the border of the picture: whole at the contact, gone after these seconds. 0 for none.")] public float rushSeconds;
     }
 
     [Serializable]
@@ -18,6 +19,6 @@ namespace NprLab.Combat
     {
         [Tooltip("The single scale: 0 is nothing, 1 is the value of the table.")] public float strength = 1f;
         [Tooltip("Hits that are not here do not move the camera: their weight comes from hitstop, animation and effects.")]
-        public StrikeFeel[] strikes = { new StrikeFeel { action = ActionId.H_LIGHT_4, hit = 3, forward = 0.16f, riseSeconds = 0.12f, returnSeconds = 0.4f } };
+        public StrikeFeel[] strikes = { new StrikeFeel { action = ActionId.H_LIGHT_4, hit = 1, forward = 0.28f, riseSeconds = 0.11f, returnSeconds = 0.4f, rushSeconds = 0.15f } };
     }
 }

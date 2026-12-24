@@ -13,7 +13,7 @@ namespace NprLab.Combat
         [Serializable]
         public sealed class Row
         {
-            /// <summary>An ActionId, or for movement: guarda, corrida (one row per gait), arrancada, freada, curva_e, curva_d.</summary>
+            /// <summary>An ActionId, or for movement: guarda, corrida (one row per gait), arrancada, freada, curva_e, curva_d; esquiva_recuo: H_DODGE when she goes back.</summary>
             public string acao;
             public string clipe;
             /// <summary>contato_ms -1: no contact, the clip is fitted to the length of the action, so it always plays whole. saida_ms: where she goes back to the guard; -1 is the end of the clip.</summary>
