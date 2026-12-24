@@ -7,16 +7,19 @@ import mathutils.kdtree
 VISTA = dict(F=(0, 2, (0, -1, 0)), B=(0, 2, (0, 1, 0)), L=(1, 2, (1, 0, 0)), R=(1, 2, (-1, 0, 0)))
 hexa = lambda s: np.array([int(s[i:i + 2], 16) for i in (0, 2, 4)]) / 255
 # regiao: (cor, segunda cor para manchas e mechas, classe 0 fosco / 0,5 brilho / 1 aceso)
-CORES = dict(pele=('dcab98', 'bd7a70', 0), labio=('b06068', '6c343c', 0), pelo=('1b141b', '1b141b', 0), olho=('e9dedd', 'a08c98', 0), iris=('8f8450', '5a5230', 0), pupila=('0d0a12', '0d0a12', 0), brilho=('ffffff', 'ffffff', 1), implante=('85504a', '85504a', 0),
-    cabelo=('1a1921', '3d3c50', 0), conta=('c86bf2', 'c86bf2', 1), anel=('e8573a', 'e8573a', .5), brinco=('8fb2e6', 'c9dcff', .5),
-    casaco=('41315a', '574079', 0), borda=('8f7bc4', '8f7bc4', 0), forro=('a83cb0', '7c2f98', 0), canelado=('6d2a72', '6d2a72', 0), braceira=('6a52b0', '8570cc', .5),
-    traje=('2f2b3c', '433d56', 0), calca=('2f2b3c', '433d56', 0), luva=('26232c', '3d3947', 0), correia=('4e4545', '38302f', 0), metal=('a9adbd', '6d7080', .5), mochila=('736a6c', '564d50', 0), bolso=('51494a', '383133', 0),
-    bota=('6650a8', '4d3c84', 0), sapato=('2b2833', '45404f', 0), sola=('8a72cc', '6a54a8', 0), luz=('dc7dff', 'dc7dff', 1), luzclara=('f3c9ff', 'f3c9ff', 1),
-    lamina=('b9b4d6', '9a93c2', .5), fio=('f1eefc', 'f1eefc', .5), haste=('4d3f78', '3a2f5e', .5), nucleo=('5f4d96', '463873', .5), moldura=('241c3a', '241c3a', .5), encaixe=('e2492f', 'a82a22', .5), aco=('a9adc2', '777a92', .5), cabo=('44506e', '323b54', .5), punho=('1f1b26', '37313f', 0), anelv=('c93528', 'c93528', .5))
+# Passada Verse: a rampa guarda 40/20/72% de cada canal na sombra e 128/124/112% na luz, por isso as cores escuras ja saem daqui claras e com matiz proprio.
+# Poucas massas: lavanda claro (casaco e botas), indigo (barra, forro, tiras), petroleo (traje e calca), azul (cabelo), ambar (mochila, luvas).
+# Aceso (1) ignora pontilhado, hachura e contraluz: serve as luzes e tambem ao desenho dos olhos.
+CORES = dict(pele=('e6b49d', 'cc8878', 0), labio=('b8566a', '7a3348', 0), pelo=('241a34', '241a34', 1), olho=('bfaecb', '86749a', 1), iris=('83763a', '5a5230', 1), pupila=('0d0a12', '0d0a12', 1), brilho=('ffffff', 'ffffff', 1), implante=('b0705e', 'b0705e', 0),
+    cabelo=('27367a', '3b549e', 0), conta=('ffb84a', 'ffb84a', 1), anel=('e8573a', 'e8573a', .5), brinco=('8fb2e6', 'c9dcff', .5),
+    casaco=('a18afc', '866ee8', 0), borda=('3a2790', '3a2790', 0), forro=('34227e', '34227e', 0), canelado=('3a2790', '3a2790', 0), braceira=('6f57d8', '6f57d8', 0),
+    traje=('255f7a', '2f7390', 0), calca=('255f7a', '2f7390', 0), luva=('e8962e', 'c87420', 0), correia=('3a2790', '3a2790', 0), metal=('d5dcf5', 'aab4dc', .5), mochila=('f2a236', 'd9822a', 0), bolso=('3a2790', '3a2790', 0),
+    bota=('a18afc', '866ee8', 0), sapato=('3a2790', '3a2790', 0), sola=('f0eaff', 'f0eaff', 0), luz=('fff0c4', 'fff0c4', 1), luzclara=('fff0c4', 'fff0c4', 1),
+    lamina=('c6d4f0', 'a8b8e0', .5), fio=('ffffff', 'ffffff', .5), haste=('4a37a4', '4a37a4', .5), nucleo=('5e49c0', '5e49c0', .5), moldura=('34227e', '34227e', .5), encaixe=('ee5533', 'c23a28', .5), aco=('c6d4f0', '9aa8d4', .5), cabo=('2f7484', '2f7484', .5), punho=('34227e', '5a45b4', 0), anelv=('ee5533', 'ee5533', .5))
 IDX = {n: i for i, n in enumerate(CORES)}
 ESCOLHIDA = 'B'                                                 # opcao de casaco que vai para 4_cor.blend, ate o Renan decidir
 OPCOES = dict(A=dict(casaco=('41315a', '4b3a67', 0), borda=('6a549a', '6a549a', 0)),
-              B=dict(casaco=('7c5cd6', '5740a0', 0), borda=('a690f2', 'a690f2', 0)),
+              B=dict(),
               C=dict(casaco=('41315a', '37294d', 0), borda=('b7a4ea', 'b7a4ea', 0)))
 
 

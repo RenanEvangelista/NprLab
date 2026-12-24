@@ -15,7 +15,7 @@ def pintar_heroina(t):
     t.linha('F', [(-.075, 1.42), (0, 1.385), (.075, 1.42)], .012, 'correia', frente); t.linha('F', [(.075, 1.42), (0, 1.385), (-.075, 1.35)], .012, 'correia', frente); t.linha('F', [(0, 1.385), (.075, 1.35)], .012, 'correia', frente); t.bola('F', (0, 1.385), .012, 'metal', frente)
     t.poli('F', [(.026, 1.448), (.036, 1.4515), (.042, 1.465), (.031, 1.461)], 'luz', corpo | gola, True)
     # linhas acesas da frente: poucas e grossas
-    t.linha('F', [(.080, 1.17), (.060, 1.12), (.055, 1.06), (.045, 1.035)], .009, 'luz', frente, True); t.poli('F', [(-.016, 1.245), (.016, 1.245), (.009, 1.20), (-.009, 1.20)], 'luz', frente); t.linha('F', [(.030, 1.272), (.068, 1.285)], .008, 'luz', frente, True)
+    t.poli('F', [(-.022, 1.250), (.022, 1.250), (.011, 1.185), (-.011, 1.185)], 'luz', frente)
     t.poli('F', [(.078, 1.075), (.108, 1.05), (.10, 1.022), (.074, 1.03)], 'pele', frente, True)
     # cinto (repintado depois das pernas)
     t.pinta(corpo & (z < 1.03) & (z > .978) & (y < -.03) & (ax < .125), 'correia'); t.poli('F', [(-.034, .972), (.034, .972), (.034, 1.036), (-.034, 1.036)], 'metal', corpo); t.poli('F', [(-.022, .986), (.022, .986), (.022, 1.022), (-.022, 1.022)], 'bolso', corpo); t.pinta(corpo & (z <= .978) & (y < -.03) & ~casaco, 'calca')
@@ -37,16 +37,17 @@ def pintar_heroina(t):
     for n, cx, cy in (('saia_FE', .10, -.02), ('saia_FD', -.10, -.02)):
         m = t.rot(n); d = np.stack([x - cx, y - cy], 1); d /= np.linalg.norm(d, axis=1, keepdims=True); f = (t.G[:, :2] * d).sum(1); t.pinta(m, 'casaco'); t.pinta(m & (f < 0), 'forro')
     m = t.rot('saia_T'); t.pinta(m, 'casaco'); t.pinta(m & (ny < .02) & (z < .97), 'forro')
-    t.beira(('casaco',), ('forro',), .011, 'borda', t.rot('saia_FE', 'saia_FD', 'saia_T', 'gola')); q = (t.reg == IDX['borda']) & t.rot('saia_FE', 'saia_FD', 'saia_T') & (z > .955); t.pinta(q, 'casaco')
-    t.linha('B', [(.168, .66), (.186, .497)], .017, 'luz', t.rot('saia_T'), True)
+    abas = t.rot('saia_FE', 'saia_FD', 'saia_T'); t.beira(('casaco',), ('forro',), .016, 'borda', abas | gola); t.pinta((t.reg == IDX['borda']) & abas & (z > .955), 'casaco')
+    fim = {n: z[t.rot(n)].min() for n in ('saia_FE', 'saia_FD', 'saia_T')}                  # barra escura e chapada: fecha a silhueta contra o piso
+    for n, f in fim.items(): t.pinta(t.rot(n) & (t.reg == IDX['casaco']) & (z < f + .105), 'borda')
     # ---- bolsas e tiras do quadril
     m = t.rot('fivelas'); t.pinta(m, 'correia'); t.pinta(m & (z < 1.008) & (ax > .158) & (z > .84) & (y < 0) & ((ax - .16) * 1.6 + (z - .84) > .04), 'mochila'); t.pinta(m & (x < -.165) & (z < .84), 'bolso')
     # ---- mochila (o rotulo dela guarda tambem mechas do cabelo)
     mochila(t)
     # ---- cinto da frente
     c = (corpo | per) & (y < -.02) & (ax < .15); t.pinta(c & (z < 1.032) & (z > .975) & (ax < borda_frente), 'correia'); t.poli('F', [(-.036, .970), (.036, .970), (.036, 1.038), (-.036, 1.038)], 'metal', c); t.poli('F', [(-.020, .986), (.020, .986), (.020, 1.022), (-.020, 1.022)], 'bolso', c)
-    # ---- dobras do casaco: duas alturas de roxo, em pinceladas verticais
-    c = t.reg == IDX['casaco']; az = np.arctan2(y, x); n = ruido(np.stack([az * 5 + 30, z * 5 + 3], 1), 4) * .65 + ruido(np.stack([az * 14 + 60, z * 7 + 3], 1), 5) * .35; t.mix[c] = np.where(n > .56, .9, 0)[c]
+    # ---- dobras do casaco: duas alturas de lavanda, em poucas manchas grandes
+    c = t.reg == IDX['casaco']; az = np.arctan2(y, x); n = ruido(np.stack([az * 4 + 30, z * 2.2 + 3], 1), 4); t.mix[c] = np.where(n > .64, 1, 0)[c]
 
 def rosto(t, cab):
     x, y, z = t.P.T; ax = abs(x); rz = np.exp(-((ax - .05) / .018) ** 2 - ((z - 1.538) / .016) ** 2) * .28; t.mix[cab] = rz[cab]; pele = cab & (y < -.05)
@@ -65,7 +66,7 @@ def rosto(t, cab):
 
 
 def cabelos(t):
-    x, y, z = t.P.T; m = t.rot('cabelo'); az = np.arctan2(x, y + .02); n = ruido(np.stack([az * 9 + 20, z * 3 + 5], 1), 1) * .6 + ruido(np.stack([az * 26 + 60, z * 5 + 5], 1), 2) * .4; t.pinta(m, 'cabelo', np.where(n > .63, .8, np.where(n < .42, 0, .22)).astype(np.float32))
+    x, y, z = t.P.T; m = t.rot('cabelo'); az = np.arctan2(x, y + .02); n = ruido(np.stack([az * 7 + 20, z * 2.2 + 5], 1), 1); t.pinta(m, 'cabelo', np.where(n > .60, 1, 0).astype(np.float32))
 
 
     # duas trancas violeta no lado esquerdo, do alto da orelha ate as costas
@@ -84,12 +85,10 @@ def bracos(t, m):
     # ombreira escura com V aceso, bolsa e correia
     t.poli('L', [(-.085, 1.355), (-.062, 1.392), (-.02, 1.408), (.022, 1.394), (.042, 1.355), (.030, 1.30), (-.060, 1.30)], 'traje', m | t.rot('corpo') & (ax > .13), True, .15); t.linha('L', [(-.046, 1.382), (-.032, 1.352), (-.004, 1.352), (.010, 1.382)], .011, 'luz', m | t.rot('corpo') & (ax > .13), True)
     t.pinta(m & (z > 1.250) & (z < 1.277) & (ax < .30), 'correia'); t.poli('L', [(-.061, 1.318), (.029, 1.318), (.029, 1.227), (-.061, 1.227)], 'bolso', m, True, .0); t.poli('R', [(-.040, 1.300), (.008, 1.300), (.008, 1.246), (-.040, 1.246)], 'luz', m, face=.2); t.linha('L', [(-.036, 1.287), (.004, 1.287)], .009, 'metal', m, face=.2)
-    t.linha('L', [(.0, 1.218), (-.008, 1.190), (.009, 1.166), (-.002, 1.138)], .010, 'luz', m, True, 0); t.linha('L', [(-.075, 1.21), (-.1425, 1.1825), (-.146, 1.12)], .009, 'luz', t.rot('corpo') & (ax > .08), True, 0)
     # punho canelado, correia, bracadeira, munhequeira, luva
     t.pinta(m2 & (s > .035), 'canelado'); t.pinta(m2 & (s > .080), 'correia'); t.pinta(m2 & (s > .108), 'casaco'); t.pinta(m2 & (s > .045) & (s < .19) & (fora > .35), 'braceira', .15)
-    t.linha('L', [(-.036, 1.112), (-.043, 1.071), (-.058, 1.044), (-.073, .985)], .008, 'luz', m2, True, .1); t.linha('L', [(.001, 1.108), (-.0145, 1.062), (-.021, 1.031), (-.040, .985)], .008, 'luz', m2, True, .1); t.linha('L', [(-.043, 1.071), (-.0145, 1.062)], .008, 'luz', m2, True, .1)
-    t.pinta(m2 & (s > .186), 'braceira', .8); t.linha('L', [(-.084, .966), (-.046, .952)], .012, 'luz', m2, True, .3); t.pinta(m2 & (s > .246), 'luva')
-    t.poli('L', [(-.098, .916), (-.064, .916), (-.070, .884), (-.102, .884)], 'luz', m2, True, .3); t.poli('L', [(-.092, .910), (-.070, .910), (-.075, .890), (-.096, .890)], 'braceira', m2, True, .3); t.linha('L', [(-.112, .862), (-.075, .862)], .009, 'metal', m2, True, .45)
+    t.pinta(m2 & (s > .186), 'braceira', .8); t.pinta(m2 & (s > .246), 'luva')
+    t.poli('L', [(-.098, .916), (-.064, .916), (-.070, .884), (-.102, .884)], 'borda', m2, True, .3); t.linha('L', [(-.112, .862), (-.075, .862)], .009, 'metal', m2, True, .45)
     pol = m2 & (ax < .352) & (y < -.1) & (z < .90); t.pinta(m2 & ~pol & (z < .835), 'pele'); t.pinta(pol & (z < .853), 'pele')
 
 
@@ -101,19 +100,18 @@ def pernas(t, m):
         t.pinta(m & (x < 0) & (abs(z - c - (x + .13) * .12) < .015), 'correia'); t.poli('F', [(-.160, c + .019), (-.112, c + .024), (-.112, c - .015), (-.160, c - .021)], 'metal', m); t.poli('F', [(-.147, c + .009), (-.125, c + .012), (-.125, c - .005), (-.147, c - .009)], 'bolso', m)
     # joelho, cano, tornozelo, sapato
     t.pinta(m & (z < .478), 'bota', dobra); t.poli('F', [(.112, .600), (.190, .600), (.200, .55), (.180, .492), (.126, .492), (.106, .55)], 'metal', m, True); t.poli('F', [(.128, .585), (.176, .585), (.170, .567), (.134, .567)], 'metal', m, True, mix=.8)
-    t.linha('F', [(.140, .617), (.166, .617)], .013, 'luz', m, True); t.linha('F', [(.142, .455), (.172, .455)], .014, 'luz', m, True); t.linha('F', [(.112, .400), (.136, .365)], .011, 'luz', m, True); t.linha('F', [(.202, .400), (.186, .365)], .011, 'luz', m, True)
-    t.poli('B', [(.115, .450), (.205, .450), (.200, .385), (.180, .355), (.140, .355), (.120, .385)], 'sola', m, True); t.pinta(m & (z < .318) & (z > .288), 'correia'); t.pinta(m & (z < .195) & (z > .150), 'sola'); t.pinta(m & (z <= .150), 'sapato')
+    t.linha('F', [(.140, .617), (.166, .617)], .013, 'luz', m, True); t.linha('F', [(.142, .455), (.172, .455)], .014, 'luz', m, True); 
+    t.pinta(m & (z < .318) & (z > .288), 'correia'); t.pinta(m & (z < .195) & (z > .150), 'sola'); t.pinta(m & (z <= .150), 'sapato')
     t.linha('F', [(.165, .108), (.255, .108)], .030, 'sola', f & (z < .15) & (y < -.07), True, .1); t.linha('F', [(.190, .108), (.232, .108)], .013, 'luz', f, True, .1); t.bola('L', (.0, .105), .024, 'sola', m, True, .3); t.bola('L', (.0, .105), .012, 'luz', m, True, .3)
     t.pinta(m & (z < .046), 'sola'); t.pinta(m & (z < .036) & (z > .008) & ((y < -.150) | (y > .020)), 'luz')
 
 
 def mochila(t):
-    x, y, z = t.P.T; m = t.rot('mochila'); cab = t.rot('cabelo'); t.pinta(m, 'bolso'); fios = m & ((z < 1.185) | (x > .133)); t.pinta(fios, 'cabelo', .2); m = m & ~fios
-    t.poli('B', [(-.035, 1.44), (.118, 1.44), (.118, 1.35), (.085, 1.300), (-.010, 1.300), (-.045, 1.35)], 'mochila', m | cab & (y > .05) & (z < 1.40)); t.linha('B', [(.000, 1.372), (.014, 1.335), (.058, 1.335), (.072, 1.372)], .010, 'luz', m); t.linha('B', [(.018, 1.314), (.054, 1.314)], .011, 'luz', m); t.poli('B', [(-.001, 1.281), (.049, 1.281), (.049, 1.236), (-.001, 1.236)], 'mochila', m); t.poli('B', [(.010, 1.269), (.038, 1.269), (.038, 1.247), (.010, 1.247)], 'braceira', m); t.linha('B', [(.017, 1.258), (.031, 1.258)], .009, 'luz', m)
+    x, y, z = t.P.T; m = t.rot('mochila'); cab = t.rot('cabelo'); t.pinta(m, 'mochila'); fios = m & ((z < 1.185) | (x > .133)); t.pinta(fios, 'cabelo', .2); m = m & ~fios
+    t.poli('B', [(-.035, 1.44), (.118, 1.44), (.118, 1.35), (.085, 1.300), (-.010, 1.300), (-.045, 1.35)], 'mochila', m | cab & (y > .05) & (z < 1.40)); t.poli('B', [(-.032, 1.395), (.106, 1.395), (.106, 1.352), (.080, 1.316), (-.006, 1.316), (-.032, 1.352)], 'bolso', m); t.linha('B', [(-.006, 1.378), (.037, 1.338), (.080, 1.378)], .018, 'luz', m)
     # faixa entre a gola e a mochila: painel do casaco com barra acesa; blocos da alca disfarcam a emenda no ombro esquerdo
-    p = cab & (y > .02); t.poli('B', [(-.11, 1.475), (.118, 1.475), (.118, 1.395), (-.08, 1.395)], 'casaco', p, face=.2); t.poli('B', [(-.062, 1.452), (.090, 1.452), (.066, 1.412), (-.038, 1.412)], 'forro', p, face=.2); t.linha('B', [(-.010, 1.434), (.038, 1.434)], .011, 'luz', p, face=.2)
+    p = cab & (y > .02); t.poli('B', [(-.11, 1.475), (.118, 1.475), (.118, 1.395), (-.08, 1.395)], 'casaco', p, face=.2); t.pinta(p & (z < 1.412) & (z > 1.36) & (y > .04) & (x > -.04) & (x < .112), 'mochila')
     t.poli('B', [(.118, 1.455), (.158, 1.455), (.185, 1.415), (.165, 1.37), (.118, 1.37)], 'correia', p, face=-.2); t.poli('B', [(.128, 1.428), (.160, 1.418), (.152, 1.392), (.122, 1.402)], 'metal', p, face=0, mix=.9)
-    q = t.rot('corpo', 'gola') & (y > 0); t.linha('B', [(-.072, 1.445), (-.094, 1.396), (-.080, 1.345), (-.066, 1.305)], .030, 'correia', q); t.poli('B', [(-.078, 1.412), (-.106, 1.402), (-.112, 1.380), (-.084, 1.388)], 'metal', q, mix=.9); t.linha('B', [(-.056, 1.232), (-.095, 1.255), (-.125, 1.285)], .026, 'correia', q)
 
 def pintar_machado(t):
     x, y, z = t.P.T; ax = abs(x); I = t.I; V = t.V

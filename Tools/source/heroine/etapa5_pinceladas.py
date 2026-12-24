@@ -82,6 +82,29 @@ def assar(d, N=LADO):
     return img, m, dict(pinceladas=len(sem[0]), cobertura=float((i >= 0).mean()), p95=float(np.degrees(np.arccos(np.clip(np.percentile((sn * n).sum(1), 5), -1, 1)))))
 
 
+# rotulo: (passos de alisamento, quanto fica da pincelada). O resto usa (6, .6).
+SUAVE = dict(cabeca=(10, .10), cabelo=(30, .15), bracoE=(30, .12), bracoD=(30, .12), pernas=(26, .12), corpo=(20, .25), gola=(14, .25), mochila=(20, .15))
+
+
+def acalmar(img, d, rotulo):
+    """So heroina: leva a normal da pincelada para perto da forma larga, para luz, contraluz e pontilhado cairem em massas. Altura e id ficam; no rosto a altura vai ao neutro (0,6)."""
+    co, tri, vn = d['co'], d['tri'], d['vn']; N = img.shape[0]; T, B, _ = rasterizar(d['uv'], N); m = T >= 0; t, b = T[m], B[m][..., None]; passos = np.full(len(co), 6); fica = np.full(len(co), .6)
+    for n, (p, f) in SUAVE.items(): s = rotulo == R_[n]; passos[s] = p; fica[s] = f
+    ed = np.unique(np.sort(np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]), 1), axis=0); larga = vn.copy()
+    for k in range(passos.max()):
+        M = larga.copy()
+        for i in range(3): M[:, i] += np.bincount(ed[:, 0], larga[ed[:, 1], i], len(co)) + np.bincount(ed[:, 1], larga[ed[:, 0], i], len(co))
+        larga = np.where((k < passos)[:, None], norma(M), larga)
+    r = (rotulo == R_['cabeca']) & (co[:, 1] < -.05); larga[r] = norma(larga[r] * [2., 1, .5])                # rosto: a passagem de luz para sombra vira uma faixa vertical estreita
+    n = norma((d['cn'][t] * b).sum(1)); ta = (d['tan'][t] * b).sum(1); ta = norma(ta - (ta * n).sum(1, keepdims=True) * n); bt = np.cross(n, ta) * np.sign((d['sinal'][t] * b).sum(1)); xy = img[m][:, :2] * 2 - 1; s = xy[:, :1] * ta + xy[:, 1:] * bt + np.sqrt(np.maximum(1 - (xy ** 2).sum(1, keepdims=True), 0)) * n
+    f = (fica[tri[t]] * b[..., 0]).sum(1, keepdims=True); q = norma(norma((larga[tri[t]] * b).sum(1)) * (1 - f) + s * f); z = (q * n).sum(1, keepdims=True); q = norma(q + n * np.maximum(.3 - z, 0)); o = img[m]; o[:, 0] = (q * ta).sum(1) * .5 + .5; o[:, 1] = (q * bt).sum(1) * .5 + .5
+    cab = (rotulo[tri[t, 0]] == R_['cabeca']) & (o[:, 2] > .02); o[cab, 2] = .6 + (o[cab, 2] - .6) * .2; img[m] = o; ok = m.copy()
+    for _ in range(8):
+        for e in (0, 1):
+            for s in (1, -1): r = np.roll(ok, s, e); q = r & ~ok; img[q] = np.roll(img, s, e)[q]; ok |= r
+    return img
+
+
 def ler_mapa(img, m):
     """As duas medidas do criterio 13 tiradas so da imagem, para comparar mapas pela mesma regua."""
     a = img[m]; xy = a[:, :2] * 2 - 1; return dict(cobertura=float((a[:, 2] > .02).mean()), p95=float(np.degrees(np.arcsin(np.clip(np.percentile(np.linalg.norm(xy, axis=1), 95), 0, 1)))))
@@ -97,5 +120,5 @@ if __name__ == '__main__':
         dif = {k: abs(B[k] / A[k] - 1) * 100 for k in A}; ok = max(dif.values()) <= 5; print('PASSA' if ok else 'FALHA', '13 no heroi atual: diferenca em %', dif); sys.exit(0 if ok else 1)
     bpy.ops.wm.open_mainfile(filepath=os.path.join(TRAB, '4_cor.blend')); bpy.data.objects['heroina_rig'].data.pose_position = 'REST'; bpy.context.view_layer.update(); ruim = 0
     for n in ('heroina', 'machado'):
-        d = malha(bpy.data.objects[n]); img, m, r = assar(d); a = os.path.join(TRAB, f'stroke_map_{n}.png'); gravar(a, img); v = ler_mapa(pixels(a), m); ok = min(r['cobertura'], v['cobertura']) >= .99; ruim += not ok; print('PASSA' if ok else 'FALHA', '13', n, r, 'lido do arquivo', v)
+        d = malha(bpy.data.objects[n]); img, m, r = assar(d); img = acalmar(img, d, np.array([v.value for v in bpy.data.objects[n].data.attributes['rotulo'].data])) if n == 'heroina' else img; a = os.path.join(TRAB, f'stroke_map_{n}.png'); gravar(a, img); v = ler_mapa(pixels(a), m); ok = min(r['cobertura'], v['cobertura']) >= .99; ruim += not ok; print('PASSA' if ok else 'FALHA', '13', n, r, 'lido do arquivo', v)
     sys.exit(3 if ruim else 0)                                      # 3: criterio nao cumprido, mapa gravado; 1: erro
