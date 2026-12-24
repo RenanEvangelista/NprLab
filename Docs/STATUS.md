@@ -3,12 +3,12 @@
 Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada etapa. É por aqui que uma conversa nova retoma o trabalho.
 
 **Marco atual:** D0 Conceito
-**Esperando o Renan:** nada
+**Esperando o Renan:** abrir o Claude Code nesta pasta, em terminal comum, e digitar `/demo D0`
 
 ## Tarefas
 | Tarefa | Agent | Ciclo | Situação |
 | --- | --- | --- | --- |
-| D0 specs | game-director | 1 | em andamento |
+| D0 specs | game-director | 0 | a fazer: primeiro passo do `/demo D0` |
 | D0 ficha de combate | combat-designer | 0 | a fazer |
 | D0 três conceitos da heroína e do machado | character-artist | 0 | a fazer |
 | D0 levantamento de animações | animator | 0 | a fazer |
