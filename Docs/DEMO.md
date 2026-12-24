@@ -38,25 +38,27 @@ O que trazemos de Wuthering Waves, adaptado a uma só personagem:
 
 | Sistema | Regra na demo |
 | --- | --- |
-| Combo leve | 4 golpes; cada um cancela em esquiva ou habilidade |
-| Golpe pesado | Segurar; gasta energia e quebra postura |
+| Combo leve | 4 golpes, com mais acertos no fim; cada um cancela em esquiva ou habilidade. Correr ou esquivar não reinicia o combo na hora |
+| Golpe pesado | Segurar e soltar; gasta energia, causa muito dano e empurra |
 | Ataque aéreo | Lançador, 2 golpes no ar, descida com impacto |
-| Esquiva perfeita | Esquivar no último instante desacelera o tempo e abre contra-ataque |
-| Aparo | Golpear no brilho do ataque inimigo interrompe e tira muita postura |
-| Postura do inimigo | Barra que, vazia, deixa o inimigo vulnerável |
 | Energia e explosão | Acertos enchem o núcleo; cheio, libera o ataque final |
+| Esquiva perfeita (**suspensa**) | Esquivar no último instante desacelera o tempo e abre contra-ataque |
+| Aparo (**suspenso**) | Golpear no brilho do ataque inimigo interrompe e deixa o inimigo parado |
 
+**Decisões do Renan em 24/12/2026:** animações rápidas e efeitos de grande impacto, como em Wuthering Waves. A barra que deixava o inimigo vulnerável foi removida. O que está suspenso só volta quando ele liberar.
 Intro e Outro Skills dependem de troca de personagem e ficam fora.
 
 **Sensação (inicial):**
 - Do comando ao primeiro quadro visível de reação: até 50 ms, medido no jogo.
-- Buffer de comando 150 ms; janela de esquiva perfeita 200 ms; aparo 180 ms.
-- Hitstop 40 a 60 ms no leve e 90 a 130 ms no pesado.
-- "Frenético" vem de cancelar e responder, não de acelerar tudo. A ação tem de continuar legível.
+- Buffer de comando 150 ms, maior só no fim do combo leve; janela de esquiva perfeita 200 ms; aparo 180 ms.
+- Hitstop 40 a 60 ms no leve e 90 a 130 ms no pesado, **só no acerto principal** de cada golpe. Os acertos extras não param o jogo.
+- "Frenético" vem de cancelar, responder e acertar várias vezes por golpe, não de acelerar tudo. A ação tem de continuar legível.
 
 **Poses em 12/s:** simulação, comando e colisão são contínuos. A troca de ação força pose nova na hora, e o quadro de contato sempre mostra a pose de contato.
 
 ## Inimigo
+**Hoje é um alvo parado que reage aos golpes**, por decisão do Renan em 24/12/2026. Ataques, IA e segunda fase, descritos abaixo, ficam suspensos até ele liberar.
+
 Um duelista humanoide, com silhueta e cor opostas às da heroína: 4 ataques (rápido, combo, pesado aparável, área) e uma segunda fase com 50% de vida.
 Cada ataque tem antecipação legível e um sinal próprio. Ele nunca ataca fora da tela sem aviso.
 
@@ -72,6 +74,17 @@ Cada ataque tem antecipação legível e um sinal próprio. Ele nunca ataca fora
 | **D5 Entrega** | Executável, menu, polimento | p99 ≤ 33,33 ms no pior momento da luta, no protocolo completo |
 
 D1 e D2 podem andar juntos. D3 precisa dos dois. **D1 vem antes de investir em arte final**: combate ruim não se conserta com shader.
+
+**Versões jogáveis do D1, em ordem.** O Renan joga e aprova cada uma.
+
+| Versão | O Renan joga | Spec | Situação |
+| --- | --- | --- | --- |
+| 1 | Combo leve e esquiva contra o alvo parado | `D1-a-nucleo.md` | em andamento |
+| 2 | Kit completo de ataque contra o alvo, com a primeira leva de efeitos | `D1-a2-kit-ataque.md` | liberada |
+| 3 | Inimigo que ataca, aparo, esquiva perfeita e contra-ataque | `D1-b-respostas.md` | **suspensa** |
+| 4 | Luta completa: fase 2, vitória, derrota e reinício | `D1-c-luta-completa.md` | **suspensa** |
+
+O D1 só fecha com a versão 4. Os efeitos da versão 2 são provisórios; os finais continuam no D4.
 
 ## Orçamento
 Medição curta de 23/12/2026, só indicativa: Verse com p99 de 2,9 ms e GPU em 1,9 ms, com um personagem.
@@ -111,12 +124,12 @@ Só o dono altera. Quem precisa de mudança em área alheia pede no relatório.
 | `Runtime/Enemy/` | enemy-engineer |
 | `Runtime/Animation/`, `ClipPlayer.cs`, `Art/*/Clips/` | animator |
 | `Art/Heroine/`, `Art/Enemy/`, `Art/Weapons/`, `Tools/source/` | character-artist |
-| `Shaders/`, `*Feature.cs`, `Editor/LabSetup.cs`, `LabController.cs` | graphics-engineer |
+| `Shaders/`, `*Feature.cs`, `Editor/LabSetup.cs`, `Editor/FightSetup.cs`, `LabController.cs` | graphics-engineer |
 | `Art/City/`, `Art/Arena/`, `Runtime/Lighting/` | environment-lighting-artist |
 | `Runtime/Vfx/`, `SwordSmear.cs`, `Art/Vfx/`, `Shaders/Vfx/` | vfx-artist |
 | `Runtime/Camera/`, `Runtime/Feel/` | camera-feel-designer |
 | `Runtime/Audio/`, `Art/Audio/` | audio-designer |
-| `Tools/run_lab.ps1`, `LabRunner.cs`, `Assets/NprLab/Tests/` | qa-performance |
+| `Tools/run_lab.ps1`, `LabRunner.cs`, `Runtime/FightRunner.cs`, `Runtime/FightCapture.cs`, `Assets/NprLab/Tests/` | qa-performance |
 
 Caminhos sem raiz ficam em `Assets/NprLab/`. Pastas novas nascem quando a primeira tarefa precisar delas.
 

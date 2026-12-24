@@ -9,24 +9,27 @@ A luta da ficha é divertida mesmo sem arte. Se não for, descobrimos agora, ant
 ## Fatias, em ordem de risco
 | Fatia | O Renan joga | Risco que ela derruba |
 | --- | --- | --- |
-| `D1-a-nucleo.md` | Combo leve, esquiva e um inimigo que apanha e usa `E_FAST` | Comando sem resposta, poses em 12/s ilegíveis, câmera ruim |
-| `D1-b-respostas.md` | Os 4 ataques, aparo, esquiva perfeita, postura, energia, pesado e explosão | Defesa que não vira ataque |
-| `D1-c-luta-completa.md` | Aéreo, fase 2, vitória, derrota e reinício | Luta longa, curta ou sem ritmo |
+| `D1-a-nucleo.md` (versão 1) | Combo leve e esquiva contra um alvo parado que reage | Comando sem resposta, poses em 12/s ilegíveis, câmera ruim |
+| `D1-a2-kit-ataque.md` (versão 2) | Kit completo de ataque contra o alvo, com efeitos de impacto | Ataque sem frenesi, ou efeito que esconde a ação |
+| `D1-b-respostas.md` (versão 3, **suspensa**) | Os 4 ataques do inimigo, aparo, esquiva perfeita e contra-ataque | Defesa que não vira ataque |
+| `D1-c-luta-completa.md` (versão 4, **suspensa**) | Fase 2, vitória, derrota e reinício | Luta longa, curta ou sem ritmo |
 
-Uma fatia só começa depois que o Renan jogou a anterior.
+A versão 2 foi adiantada pelo Renan: o trabalho começa já, e o que ele apontar na versão 1 entra antes da integração. As versões 3 e 4 só começam quando ele liberar.
+
+**Emenda de 24/12/2026, por decisão do Renan:** inimigo parado como alvo; barra de vulnerabilidade do inimigo removida dos contratos e do critério 2; ataques do inimigo e defesas suspensos. As regras abaixo sobre eles ficam guardadas para as versões 3 e 4.
 
 ## Contratos (`Runtime/Combat/Contracts/`, namespace `NprLab.Combat`)
 O `gameplay-engineer` cria estes tipos primeiro, exatamente assim. Mudança: só ele, avisando no relatório.
 ```csharp
 public enum FighterId { Heroine, Enemy }
-public enum ActionId { /* os 30 identificadores da ficha, grafia exata */ }
+public enum ActionId { /* os 29 identificadores da ficha, grafia exata */ }
 public enum FightState { Fighting, Won, Lost }
-public struct FighterView { public ActionId Action; public int Hit, ActionMs, Health, Posture, Energy;
+public struct FighterView { public ActionId Action; public int Hit, ActionMs, Health, Energy;   // versão 2: bool Charging
     public Vector3 Position; public float FacingDeg; public bool Airborne, Falling, Invulnerable, InHitstop; }
-public struct CombatEvent { public FighterId Source, Target; public ActionId Action;
-    public int Hit, Damage, Posture, HitstopMs; public long TimeMs; public Vector3 Point; }
+public struct CombatEvent { public FighterId Source, Target; public ActionId Action;             // versão 2: int Energy
+    public int Hit, Damage, HitstopMs; public long TimeMs; public Vector3 Point; }
 public interface IFightView { FighterView Get(FighterId id); FightState State { get; } int Phase { get; } long TimeMs { get; }
-    event Action<CombatEvent> ActionStarted, HitLanded, PerfectDodge, Parried, StaggerBroken, PhaseChanged, Died, CommandRefused, FightReset; }
+    event Action<CombatEvent> ActionStarted, HitLanded, PerfectDodge, Parried, PhaseChanged, Died, CommandRefused, FightReset; }
 public struct FightInput { public Vector3 Move; public bool AttackDown, HeavyDown, HeavyHeld, LaunchDown, DodgeDown, UltDown, RestartDown; }
 public struct BrainContext { public FighterView Self, Target; public int Phase; public long TimeMs; public bool OnScreen, CanAct; }
 public struct EnemyIntent { public ActionId Action; public Vector3 Move; }
@@ -41,8 +44,9 @@ public interface IFightPresenter { void Bind(IFightView fight); void Present(flo
 | enemy-engineer | `Runtime/Enemy/`: `EnemyBrain`, só decisão. Quem executa golpe, dano e reação é o `FightSim` | `BrainContext` |
 | animator | `Runtime/Animation/FighterAnimator`, `ClipPlayer.cs`, poses e sinais provisórios | `IFightView` |
 | camera-feel-designer | `Runtime/Camera/FightCamera` (`ICameraRig` e `IFightPresenter`), `Runtime/Feel/` | `IFightView` |
-| graphics-engineer | `LabSetup.cs`: cena, materiais, executável da luta | tipos acima |
-| qa-performance | `Assets/NprLab/Tests/` e `Runtime/FightRunner.cs` (roteiro, medição e captura), arquivo novo liberado aqui | tudo |
+| vfx-artist (versão 2) | `Runtime/Vfx/FightVfx` (`IFightPresenter`), `Shaders/Vfx/`, `SwordSmear.cs` | `IFightView` |
+| graphics-engineer | `LabSetup.cs` e `FightSetup.cs`: cena, materiais, executável da luta | tipos acima |
+| qa-performance | `Assets/NprLab/Tests/`, `Runtime/FightRunner.cs` (roteiro e medição) e `Runtime/FightCapture.cs` (imagens) | tudo |
 
 **Regras do contrato**
 - `FightSim` avança em passos fixos de 5 ms, com relógio por lutador em microssegundos inteiros, para a câmera lenta de 25% ser exata. Hitstop para o relógio dos dois. Mesma semente e mesmos comandos dão a mesma luta.
@@ -66,7 +70,7 @@ public interface IFightPresenter { void Bind(IFightView fight); void Present(flo
 | # | Critério | Como se confere |
 | --- | --- | --- |
 | 1 | `fight.json` igual às tabelas da ficha, sem divergência | Teste que lê os dois |
-| 2 | Janelas, cancelamentos, postura, energia, buffer e prioridade seguem a ficha, com erro de até 5 ms | Testes EditMode |
+| 2 | Janelas, cancelamentos, energia, buffer e prioridade seguem a ficha, com erro de até 5 ms | Testes EditMode |
 | 3 | 100 lutas simuladas terminam, sem estado travado por mais de 5 s | Teste com semente |
 | 4 | Resposta do comando à primeira pose nova: p95 ≤ 50 ms. Medir a 30 e a 60 FPS e registrar os dois; se falhar, não afrouxar | `FightRunner` |
 | 5 | Contato exibido até 1 quadro depois do contato simulado | Captura e log |
@@ -81,4 +85,4 @@ public interface IFightPresenter { void Bind(IFightView fight); void Present(flo
 Depois de 4 ciclos numa fatia, ou se o Renan jogar a fatia A duas vezes e o combo ainda não agradar, parar e rever a ficha antes de seguir. Critério impossível se declara, não se afrouxa.
 
 ## Fora do D1
-Modelo e animações finais, som além de bipes provisórios, efeitos finais, arena nova, menu, física de tecido e qualquer item fora do `Docs/DEMO.md`.
+Modelo e animações finais, som além de bipes provisórios, efeitos finais (a versão 2 traz só a primeira leva), arena nova, menu, física de tecido e qualquer item fora do `Docs/DEMO.md`.

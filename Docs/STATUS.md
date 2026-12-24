@@ -20,9 +20,9 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D1-A IA do inimigo | enemy-engineer | 1 | pausada a pedido do Renan: `EnemyBrain` escrito, medição não concluída. Retomar depois que o combo agradar |
 | D1-A animação provisória da heroína | animator | 1 | pronta fora da Unity: 4 golpes distintos nas tiras, contatos em 130, 140, 170 e 250 ms. Falta ligar na cena |
 | Ritmo da heroína: estudo, ficha e JSON sem postura, kit de ataque | combat-designer | 1 | pronto: 1.340 células iguais entre ficha e JSON; 4,60 acertos/s na simulação (antes 2,63). Sensação só se julga jogando |
-| Memória de combo (700 ms), F2 em `PlayerCommands`, impacto só no acerto principal | gameplay-engineer | 1 | em andamento, numa cópia fora do projeto enquanto a Unity está em uso |
-| Tirar postura do DEMO.md e das specs | game-director | 0 | junto com a spec da D1-A2 |
-| D1-A2 kit completo de ataque contra o alvo: spec, depois simulação, animação e efeitos | game-director primeiro | 0 | espera uma vaga; entra depois da ficha sem postura |
+| Memória de combo (700 ms), F2 em `PlayerCommands`, impacto só no acerto principal | gameplay-engineer | 1 | pronto e testado numa cópia; entra no projeto quando a Unity ficar livre |
+| Reação do alvo a vários acertos seguidos, sem parecer tremor | animator | 1 | em andamento, na mesma cópia |
+| D1-A2 kit completo de ataque contra o alvo | game-director | 1 | spec congelada em `Docs/specs/D1-a2-kit-ataque.md`. Próximo: combat-designer fecha `buffer_light_4` e as regras de altura |
 | D1-A câmera da luta e impacto | camera-feel-designer | 1 | pronta fora da Unity: os dois no quadro em 96,9% a 98,2% do tempo. **Falha:** vazio visível nas laterais fora de 185° a 230° (critério 10); tentar cobrir com o cenário existente. F2 deve ir para `PlayerCommands` |
 | D1-A montagem da cena e executável | graphics-engineer | 1 | em andamento, com a Unity |
 | D1-A cena, integração e medição | graphics-engineer, gameplay-engineer, qa-performance | 0 | em série, com a Unity |

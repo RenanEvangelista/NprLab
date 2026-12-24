@@ -2,6 +2,26 @@
 
 Leia antes `D1-visao.md`: contratos, donos e decisões valem aqui. Critérios congelados em 24/12/2026.
 
+## Emenda de 24/12/2026, por decisões do Renan
+O texto original abaixo fica como registro; onde divergir, **vale esta emenda**.
+- **Alvo parado:** o inimigo só usa `E_IDLE` e `E_HIT`. Não anda, não ataca e não morre: a vida enche de novo. `E_FAST`, IA e `H_HIT_LIGHT` estão suspensos e vão para a versão 3.
+- **Memória de combo:** correr, esquivar ou parar guarda o próximo golpe leve por 700 ms.
+- **Vários acertos por golpe:** `H_LIGHT_3` tem 2 e `H_LIGHT_4` tem 3. Só o primeiro tem hitstop e empurrão.
+
+| Critério | Efeito da emenda |
+| --- | --- |
+| 1 | Vale. A linha de `H_LIGHT_1` a partir de parada, corrida e esquiva passa a dar o golpe guardado |
+| 2 | Vale para o primeiro acerto. Os extras caem em 240 ms (`H_LIGHT_3`) e em 320 e 390 ms (`H_LIGHT_4`) |
+| 3 | Vale como está. A memória maior no fim do combo entra só na versão 2 |
+| 4 | Vale só a invulnerabilidade de 250 ms. A parte do `E_FAST` fica **suspensa** |
+| 5 | **Suspenso** |
+| 6, 7, 10, 11 e 12 | Valem como estão, com o alvo parado |
+| 8 | Vale para o primeiro acerto; os extras não pedem pose nova |
+| 9 | Vale para os 4 golpes. O sinal do `E_FAST` fica **suspenso** |
+| 13 | Valem as duas primeiras perguntas. A do ataque vindo fica **suspensa** |
+| 14 (novo) | Memória de combo segue a ficha: golpe guardado certo depois de correr, esquivar e parar; aos 700 ms, volta ao golpe 1. Teste EditMode |
+| 15 (novo) | Combo inteiro no primeiro instante permitido: 7 acertos e 56 de dano em 1520 ms, com erro de até 10 ms. Teste EditMode |
+
 ## Hipótese
 Se o combo leve responde na hora e a esquiva corta tudo, a luta já é gostosa com um só ataque inimigo.
 
@@ -73,4 +93,4 @@ Simulação e IA até 1 ms de CPU; dois personagens até 4,5 ms de GPU; HUD até
 - Depois de 4 ciclos, registrar o motivo e levar opções ao Renan.
 
 ## Fora
-Aparo, esquiva perfeita, câmera lenta, postura, energia, pesado, explosão, aéreo, fase 2, controle, menu, som final e clipes externos (salvo a condição de parada).
+Aparo, esquiva perfeita, câmera lenta, energia, pesado, explosão, aéreo, fase 2, controle, menu, som final e clipes externos (salvo a condição de parada).
