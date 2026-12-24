@@ -397,7 +397,7 @@ Intensidade de 1 (quase nada) a 5 (toma a cena). Guia de apresentação: não va
 | arco_e_area | 360 | graus | E_AREA acerta em volta toda |
 | inimigo_giro_trava | 200 | ms | em cada golpe, o inimigo gira para a heroína até faltar isso para o início do ativo; depois a direção trava até o fim da linha |
 | acerto_validade | n/a | ms | o golpe pode acertar do contato_ms ao fim do ativo (antecipacao_ms + ativo_ms), uma vez por linha |
-| piso_x | 12 | m | área jogável de x = -6 a 6; nenhum avanço ou empurrão passa da borda; a sobra se perde |
+| piso_x | 16 | m | área jogável de x = -8 a 8; nenhum avanço ou empurrão passa da borda; a sobra se perde |
 | piso_z | 6 | m | área jogável de z = -1.5 a 4.5; mesma regra da borda |
 | piso_centro_z | 1.5 | m | centro da área jogável em z; em x o centro é 0 |
 | resposta_visivel_alvo | 50 | ms | alvo do comando à reação visível; ver Pendências |

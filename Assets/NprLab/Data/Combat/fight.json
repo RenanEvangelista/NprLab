@@ -191,7 +191,7 @@
     {"parametro": "arco_e_area", "valor": 360, "unidade": "graus", "regra": "E_AREA acerta em volta toda"},
     {"parametro": "inimigo_giro_trava", "valor": 200, "unidade": "ms", "regra": "em cada golpe, o inimigo gira para a heroína até faltar isso para o início do ativo; depois a direção trava até o fim da linha"},
     {"parametro": "acerto_validade", "valor": -1, "unidade": "ms", "regra": "o golpe pode acertar do contato_ms ao fim do ativo (antecipacao_ms + ativo_ms), uma vez por linha"},
-    {"parametro": "piso_x", "valor": 12, "unidade": "m", "regra": "área jogável de x = -6 a 6; nenhum avanço ou empurrão passa da borda; a sobra se perde"},
+    {"parametro": "piso_x", "valor": 16, "unidade": "m", "regra": "área jogável de x = -8 a 8; nenhum avanço ou empurrão passa da borda; a sobra se perde"},
     {"parametro": "piso_z", "valor": 6, "unidade": "m", "regra": "área jogável de z = -1.5 a 4.5; mesma regra da borda"},
     {"parametro": "piso_centro_z", "valor": 1.5, "unidade": "m", "regra": "centro da área jogável em z; em x o centro é 0"},
     {"parametro": "resposta_visivel_alvo", "valor": 50, "unidade": "ms", "regra": "alvo do comando à reação visível; ver Pendências"},
