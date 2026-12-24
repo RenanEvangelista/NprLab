@@ -3,13 +3,15 @@
 Dono: combat-designer. Spec: `Docs/specs/D0-combate.md`.
 **Todos os valores são (iniciais): saíram de projeto e de conta, nenhum foi testado no jogo.** Mudam no D1, jogando, um por vez e com registro.
 
+**Estado em 24/12/2026, por decisão do Renan:** o foco é o ataque da heroína contra um alvo parado, no ritmo de `ritmo-referencia.md`. O sistema de postura saiu por inteiro. Ataques e IA do inimigo, `H_PARRY`, `H_COUNTER`, esquiva perfeita e fase 2 continuam escritos aqui, mas **parados até ele liberar**.
+
 ## 0. Como ler
-- Tempos em ms inteiros. Distâncias em m, com ponto decimal, medidas de centro a centro dos corpos. Dano, postura e energia são pontos inteiros.
-- Cada linha das tabelas 1 e 3 é um golpe. `antecipacao_ms + ativo_ms + recuperacao_ms` é a duração da linha.
+- Tempos em ms inteiros. Distâncias em m, com ponto decimal, medidas de centro a centro dos corpos. Dano e energia são pontos inteiros.
+- Cada linha das tabelas 1 e 3 é um acerto; uma ação pode ter várias. `antecipacao_ms + ativo_ms + recuperacao_ms` é a duração da linha.
 - **`contato_ms` conta do início da própria linha**, e fica entre `antecipacao_ms` e `antecipacao_ms + ativo_ms`. Numa ação de vários golpes, a linha seguinte começa quando a anterior termina. A tabela 3b traz os tempos contados do início da ação.
 - Na tabela 2, `a_partir_ms` conta do início da **ação** de origem.
 - Ação sem golpe: `antecipacao_ms` 0, `ativo_ms` n/a e `recuperacao_ms` igual à duração total.
-- `energia`: positivo é ganho por acerto, negativo é custo. `postura`: quanto tira da postura do alvo.
+- `energia`: positivo é ganho por acerto, negativo é custo.
 - `avanco_m` é o deslocamento da própria ação; `empurrao_m`, o do alvo. O avanço para a `parada_distancia` do adversário, menos em `H_DODGE`, que o atravessa.
 - `invulneravel_ms` conta do início da linha.
 - O hitstop para o relógio dos dois lutadores e não está somado nas durações.
@@ -20,10 +22,10 @@ Arquivo: `Assets/NprLab/Data/Combat/fight.json`, UTF-8 sem BOM. A raiz é um obj
 
 | lista | tabela | linhas | campos `string` | campos `int` | campos `float` |
 | --- | --- | --- | --- | --- | --- |
-| `heroina` | 1 | 20 | id, comando | golpe, antecipacao_ms, ativo_ms, recuperacao_ms, contato_ms, dano, postura, energia, hitstop_ms, invulneravel_ms | alcance_m, avanco_m, empurrao_m |
+| `heroina` | 1 | 34 | id, comando | golpe, antecipacao_ms, ativo_ms, recuperacao_ms, contato_ms, dano, energia, hitstop_ms, invulneravel_ms | alcance_m, avanco_m, empurrao_m |
 | `cancelamentos` | 2 | 110 | id_origem, id_destino | a_partir_ms | nenhum |
-| `inimigo` | 3 | 19 | id, sinal_visual, sinal_sonoro | golpe, fase, sinal_ate_ativo_ms, antecipacao_ms, ativo_ms, recuperacao_ms, contato_ms, dano, postura, energia, hitstop_ms, invulneravel_ms, espera_ms | alcance_m, avanco_m, empurrao_m, distancia_uso_m |
-| `sistema` | 5 | 53 | parametro, unidade, regra | nenhum | valor |
+| `inimigo` | 3 | 18 | id, sinal_visual, sinal_sonoro | golpe, fase, sinal_ate_ativo_ms, antecipacao_ms, ativo_ms, recuperacao_ms, contato_ms, dano, energia, hitstop_ms, invulneravel_ms, espera_ms | alcance_m, avanco_m, empurrao_m, distancia_uso_m |
+| `sistema` | 5 | 48 | parametro, unidade, regra | nenhum | valor |
 
 - `n/a` vira `-1` nos campos numéricos e `"-1"` nos de texto. Não há null nem campo ausente.
 - `heroina.energia` nunca é `n/a`: ali, negativo é sempre custo. Em `inimigo`, `energia` -1 quer dizer "não usa".
@@ -34,43 +36,61 @@ Arquivo: `Assets/NprLab/Data/Combat/fight.json`, UTF-8 sem BOM. A raiz é um obj
 
 ## 1. Heroína
 
-| id | golpe | comando | antecipacao_ms | ativo_ms | recuperacao_ms | contato_ms | alcance_m | avanco_m | dano | postura | energia | hitstop_ms | empurrao_m | invulneravel_ms |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| H_IDLE | n/a | nenhum | n/a | n/a | n/a | n/a | n/a | 0 | n/a | n/a | 0 | n/a | n/a | 0 |
-| H_RUN | n/a | direcional | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | 0 | n/a | n/a | 0 |
-| H_LIGHT_1 | 1 | Ataque (toque) | 110 | 80 | 210 | 130 | 2.2 | 0.6 | 10 | 1 | 1 | 40 | 0.2 | 0 |
-| H_LIGHT_2 | 1 | Ataque (toque) | 120 | 80 | 220 | 140 | 2.2 | 0.6 | 11 | 1 | 1 | 40 | 0.2 | 0 |
-| H_LIGHT_3 | 1 | Ataque (toque) | 150 | 90 | 240 | 170 | 2.4 | 0.7 | 13 | 2 | 2 | 50 | 0.3 | 0 |
-| H_LIGHT_4 | 1 | Ataque (toque) | 220 | 100 | 380 | 250 | 2.6 | 0.9 | 22 | 4 | 4 | 60 | 0.8 | 0 |
-| H_HEAVY | 1 | Pesado (segurar e soltar) | 420 | 100 | 480 | 450 | 2.8 | 1.0 | 40 | 30 | -30 | 110 | 1.0 | 0 |
-| H_LAUNCH | 1 | Lançador (toque) | 160 | 100 | 340 | 190 | 2.2 | 0.5 | 14 | 4 | 3 | 60 | 0 | 0 |
-| H_AIR_1 | 1 | Ataque (toque) no ar | 120 | 80 | 250 | 140 | 2.2 | 0.3 | 10 | 3 | 2 | 50 | 0 | 0 |
-| H_AIR_2 | 1 | Ataque (toque) no ar | 130 | 80 | 280 | 150 | 2.2 | 0.3 | 12 | 3 | 2 | 50 | 0 | 0 |
-| H_SLAM | 1 | Ataque após H_AIR_2, ou Pesado no ar | 200 | 100 | 400 | 240 | 2.5 | 0.5 | 24 | 10 | 4 | 100 | 1.0 | 240 |
-| H_DODGE | n/a | Esquiva + direcional | 0 | n/a | 400 | n/a | n/a | 2.6 | n/a | n/a | 0 | n/a | n/a | 250 |
-| H_COUNTER | 1 | Ataque após esquiva perfeita | 100 | 100 | 350 | 130 | 2.4 | 3.0 | 20 | 15 | 8 | 100 | 0.5 | 230 |
-| H_PARRY | 1 | Ataque (toque) na janela do brilho | 0 | n/a | 400 | n/a | 4.1 | 0.5 | 10 | 50 | 12 | 120 | 0.5 | 400 |
-| H_ULT | 1 | Explosão (toque) | 500 | 100 | 100 | 520 | 4.0 | 0 | 25 | 10 | -100 | 90 | 0 | 700 |
-| H_ULT | 2 | automático | 150 | 100 | 100 | 170 | 4.0 | 0 | 25 | 10 | 0 | 90 | 0 | 350 |
-| H_ULT | 3 | automático | 350 | 150 | 600 | 380 | 4.0 | 0.8 | 80 | 20 | 0 | 130 | 1.5 | 1100 |
-| H_HIT_LIGHT | n/a | nenhum (sofre golpe) | 0 | n/a | 350 | n/a | n/a | 0 | n/a | n/a | 0 | n/a | n/a | 200 |
-| H_HIT_HEAVY | n/a | nenhum (sofre golpe) | 0 | n/a | 1000 | n/a | n/a | 0 | n/a | n/a | 0 | n/a | n/a | 1000 |
-| H_DEATH | n/a | nenhum (vida em 0) | 0 | n/a | 1200 | n/a | n/a | 0 | n/a | n/a | 0 | n/a | n/a | 1200 |
+| id | golpe | comando | antecipacao_ms | ativo_ms | recuperacao_ms | contato_ms | alcance_m | avanco_m | dano | energia | hitstop_ms | empurrao_m | invulneravel_ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| H_IDLE | n/a | nenhum | n/a | n/a | n/a | n/a | n/a | 0 | n/a | 0 | n/a | n/a | 0 |
+| H_RUN | n/a | direcional | n/a | n/a | n/a | n/a | n/a | n/a | n/a | 0 | n/a | n/a | 0 |
+| H_LIGHT_1 | 1 | Ataque (toque) | 110 | 80 | 210 | 130 | 2.2 | 0.6 | 10 | 1 | 40 | 0.2 | 0 |
+| H_LIGHT_2 | 1 | Ataque (toque) | 120 | 80 | 220 | 140 | 2.2 | 0.6 | 11 | 1 | 40 | 0.2 | 0 |
+| H_LIGHT_3 | 1 | Ataque (toque) | 150 | 70 | 0 | 170 | 2.4 | 0.7 | 8 | 1 | 50 | 0.3 | 0 |
+| H_LIGHT_3 | 2 | automático | 10 | 40 | 210 | 20 | 2.6 | 0 | 5 | 1 | 0 | 0 | 0 |
+| H_LIGHT_4 | 1 | Ataque (toque) | 220 | 80 | 0 | 250 | 2.6 | 0.9 | 12 | 2 | 60 | 0.8 | 0 |
+| H_LIGHT_4 | 2 | automático | 10 | 40 | 0 | 20 | 3.0 | 0 | 5 | 1 | 0 | 0 | 0 |
+| H_LIGHT_4 | 3 | automático | 30 | 50 | 270 | 40 | 3.0 | 0 | 5 | 1 | 0 | 0 | 0 |
+| H_HEAVY | 1 | Pesado (segurar e soltar) | 420 | 70 | 0 | 450 | 2.8 | 1.0 | 50 | -30 | 110 | 1.5 | 0 |
+| H_HEAVY | 2 | automático | 20 | 40 | 0 | 30 | 3.4 | 0 | 10 | 0 | 0 | 0 | 0 |
+| H_HEAVY | 3 | automático | 30 | 50 | 370 | 40 | 3.4 | 0 | 10 | 0 | 0 | 0 | 0 |
+| H_LAUNCH | 1 | Lançador (toque) | 160 | 60 | 0 | 190 | 2.2 | 0.5 | 8 | 2 | 60 | 0 | 0 |
+| H_LAUNCH | 2 | automático | 20 | 50 | 310 | 40 | 2.4 | 0 | 6 | 1 | 0 | 0 | 0 |
+| H_AIR_1 | 1 | Ataque (toque) no ar | 120 | 60 | 0 | 140 | 2.2 | 0.3 | 6 | 1 | 50 | 0 | 0 |
+| H_AIR_1 | 2 | automático | 20 | 40 | 210 | 30 | 2.4 | 0 | 4 | 1 | 0 | 0 | 0 |
+| H_AIR_2 | 1 | Ataque (toque) no ar | 130 | 50 | 0 | 150 | 2.2 | 0.3 | 4 | 1 | 50 | 0 | 0 |
+| H_AIR_2 | 2 | automático | 20 | 30 | 0 | 30 | 2.4 | 0 | 4 | 1 | 0 | 0 | 0 |
+| H_AIR_2 | 3 | automático | 30 | 40 | 190 | 40 | 2.4 | 0 | 4 | 0 | 0 | 0 | 0 |
+| H_SLAM | 1 | Ataque após H_AIR_2, ou Pesado no ar | 200 | 80 | 0 | 240 | 2.5 | 0.5 | 26 | 3 | 100 | 1.0 | 240 |
+| H_SLAM | 2 | automático | 30 | 60 | 330 | 50 | 3.0 | 0 | 10 | 1 | 0 | 0 | 0 |
+| H_DODGE | n/a | Esquiva + direcional | 0 | n/a | 400 | n/a | n/a | 2.6 | n/a | 0 | n/a | n/a | 250 |
+| H_COUNTER | 1 | Ataque após esquiva perfeita | 100 | 100 | 350 | 130 | 2.4 | 3.0 | 20 | 8 | 100 | 0.5 | 230 |
+| H_PARRY | 1 | Ataque (toque) na janela do brilho | 0 | n/a | 400 | n/a | 4.1 | 0.5 | 10 | 12 | 120 | 0.5 | 400 |
+| H_ULT | 1 | Explosão (toque) | 500 | 60 | 40 | 520 | 4.0 | 0 | 30 | -100 | 90 | 0 | 600 |
+| H_ULT | 2 | automático | 90 | 30 | 20 | 100 | 4.0 | 0 | 20 | 0 | 0 | 0 | 140 |
+| H_ULT | 3 | automático | 90 | 30 | 20 | 100 | 4.0 | 0 | 20 | 0 | 0 | 0 | 140 |
+| H_ULT | 4 | automático | 90 | 30 | 20 | 100 | 4.0 | 0 | 20 | 0 | 0 | 0 | 140 |
+| H_ULT | 5 | automático | 90 | 30 | 20 | 100 | 4.0 | 0 | 20 | 0 | 0 | 0 | 140 |
+| H_ULT | 6 | automático | 250 | 70 | 30 | 270 | 4.0 | 0.8 | 120 | 0 | 130 | 1.5 | 350 |
+| H_ULT | 7 | automático | 40 | 100 | 500 | 50 | 4.0 | 0 | 30 | 0 | 0 | 0 | 640 |
+| H_HIT_LIGHT | n/a | nenhum (sofre golpe) | 0 | n/a | 350 | n/a | n/a | 0 | n/a | 0 | n/a | n/a | 200 |
+| H_HIT_HEAVY | n/a | nenhum (sofre golpe) | 0 | n/a | 1000 | n/a | n/a | 0 | n/a | 0 | n/a | n/a | 1000 |
+| H_DEATH | n/a | nenhum (vida em 0) | 0 | n/a | 1200 | n/a | n/a | 0 | n/a | 0 | n/a | n/a | 1200 |
 
 **Motivos dos n/a**
 
 | id | campos | motivo |
 | --- | --- | --- |
-| H_IDLE, H_RUN | golpe, tempos, alcance, dano, postura, hitstop, empurrão | estado contínuo, sem golpe nem duração fixa |
+| H_IDLE, H_RUN | golpe, tempos, alcance, dano, hitstop, empurrão | estado contínuo, sem golpe nem duração fixa |
 | H_RUN | avanco_m | depende do tempo correndo; a velocidade está na tabela 5 |
-| H_DODGE | golpe, ativo, contato, alcance, dano, postura, hitstop, empurrão | não atinge ninguém; a recompensa vem por H_COUNTER |
+| H_DODGE | golpe, ativo, contato, alcance, dano, hitstop, empurrão | não atinge ninguém; a recompensa vem por H_COUNTER |
 | H_PARRY | ativo, contato | não procura contato: o comando dado na janela já é o acerto, em 0 ms |
-| H_HIT_LIGHT, H_HIT_HEAVY, H_DEATH | golpe, ativo, contato, alcance, dano, postura, hitstop, empurrão | reação: hitstop, dano e empurrão são os do golpe recebido (tabela 3) |
+| H_HIT_LIGHT, H_HIT_HEAVY, H_DEATH | golpe, ativo, contato, alcance, dano, hitstop, empurrão | reação: hitstop, dano e empurrão são os do golpe recebido (tabela 3) |
 
 **Notas**
 - **Botões (inicial):** Ataque = clique esquerdo / X. Pesado = clique direito / Y. Lançador = E / RB. Esquiva = Espaço / B. Explosão = Q / RT. Ataque e Pesado são botões separados de propósito: se dividissem o botão, o toque teria de esperar para saber se virou "segurar".
-- **Classe do hitstop:** leve (40 a 60) para `H_LIGHT_1` a `4`, `H_LAUNCH`, `H_AIR_1`, `H_AIR_2`; pesado (90 a 130) para `H_HEAVY`, `H_SLAM`, `H_COUNTER`, `H_PARRY`, `H_ULT`.
-- **H_HEAVY:** apertar entra na pose de carga na hora. A carga mínima é `heavy_carga_min`, e o resto da antecipação da tabela é o golpe descendo. Soltar antes golpeia ao completar a carga mínima. Segurar além disso para o relógio da ação nesse ponto por até `heavy_segura_max`; depois o golpe sai sozinho. Segurar mais não aumenta o dano: serve para escolher o momento.
+- **Vários acertos por ação:** o primeiro acerto é a lâmina e carrega hitstop e empurrão. Os seguintes, com 0 de hitstop, são o segundo gume, o raio ou a onda do mesmo movimento: vêm 60 a 90 ms depois, dentro da mesma pose, e não pedem animação nova. Em `H_ULT` são duas pancadas com hitstop, a 1 e a 6.
+- **Classe do hitstop:** leve (40 a 60) no acerto 1 de `H_LIGHT_1` a `4`, `H_LAUNCH`, `H_AIR_1`, `H_AIR_2`; pesado (90 a 130) no acerto 1 de `H_HEAVY`, `H_SLAM`, `H_COUNTER`, `H_PARRY`, `H_ULT` e no 6 de `H_ULT`; 0 nos demais.
+- **Reação do alvo:** cada acerto reinicia `E_HIT` e soma o empurrão que faltava. Em `E_LAUNCHED` só causa dano, menos `H_SLAM`. Depois do acerto 1 de `H_SLAM`, a onda não reinicia `launched_levanta`.
+- **Contatos dos leves:** 130, 140, 170 e 250 ms, iguais aos das poses já feitas.
+- **H_HEAVY, para que serve:** muito dano e empurrão forte em troca de 30 de energia. O alvo termina a 2.7 m, e `H_LIGHT_1` ainda o alcança (2.2 mais 0.6 de avanço). Não gasta energia para nada além disso.
+- **H_HEAVY, comando:** apertar entra na pose de carga na hora. A carga mínima é `heavy_carga_min`, e o resto da antecipação da tabela é o golpe descendo. Soltar antes golpeia ao completar a carga mínima. Segurar além disso para o relógio da ação nesse ponto por até `heavy_segura_max`; depois o golpe sai sozinho. Segurar mais não aumenta o dano: serve para escolher o momento.
 - **H_LAUNCH:** se o inimigo sobe, a heroína sobe junto a partir do contato. Se erra, ou se ele está com armadura ou imune, ela fica no chão.
 - **No ar:** sem novo comando até o fim da ação, ela cai em `queda_duracao` e pode esquivar durante a queda. A esquiva no ar termina no chão.
 - **H_ULT:** invulnerável do início ao fim dos 2150 ms.
@@ -112,29 +132,29 @@ Arquivo: `Assets/NprLab/Data/Combat/fight.json`, UTF-8 sem BOM. A raiz é um obj
 | H_LIGHT_2 | H_RUN | 320 |
 | H_LIGHT_3 | H_DODGE | 0 |
 | H_LIGHT_3 | H_PARRY | 0 |
-| H_LIGHT_3 | H_HEAVY | 170 |
-| H_LIGHT_3 | H_LAUNCH | 170 |
-| H_LIGHT_3 | H_ULT | 170 |
+| H_LIGHT_3 | H_HEAVY | 240 |
+| H_LIGHT_3 | H_LAUNCH | 240 |
+| H_LIGHT_3 | H_ULT | 240 |
 | H_LIGHT_3 | H_LIGHT_4 | 310 |
 | H_LIGHT_3 | H_RUN | 380 |
 | H_LIGHT_4 | H_DODGE | 0 |
 | H_LIGHT_4 | H_PARRY | 0 |
-| H_LIGHT_4 | H_HEAVY | 250 |
-| H_LIGHT_4 | H_LAUNCH | 250 |
-| H_LIGHT_4 | H_ULT | 250 |
+| H_LIGHT_4 | H_HEAVY | 390 |
+| H_LIGHT_4 | H_LAUNCH | 390 |
+| H_LIGHT_4 | H_ULT | 390 |
 | H_LIGHT_4 | H_LIGHT_1 | 520 |
 | H_LIGHT_4 | H_RUN | 560 |
 | H_HEAVY | H_DODGE | 0 |
 | H_HEAVY | H_PARRY | 0 |
-| H_HEAVY | H_LAUNCH | 450 |
-| H_HEAVY | H_ULT | 450 |
+| H_HEAVY | H_LAUNCH | 590 |
+| H_HEAVY | H_ULT | 590 |
 | H_HEAVY | H_LIGHT_1 | 750 |
 | H_HEAVY | H_HEAVY | 750 |
 | H_HEAVY | H_RUN | 800 |
 | H_LAUNCH | H_DODGE | 0 |
 | H_LAUNCH | H_PARRY | 0 |
-| H_LAUNCH | H_HEAVY | 190 |
-| H_LAUNCH | H_ULT | 190 |
+| H_LAUNCH | H_HEAVY | 260 |
+| H_LAUNCH | H_ULT | 260 |
 | H_LAUNCH | H_AIR_1 | 300 |
 | H_LAUNCH | H_SLAM | 300 |
 | H_LAUNCH | H_LIGHT_1 | 450 |
@@ -146,9 +166,9 @@ Arquivo: `Assets/NprLab/Data/Combat/fight.json`, UTF-8 sem BOM. A raiz é um obj
 | H_AIR_2 | H_SLAM | 280 |
 | H_SLAM | H_DODGE | 240 |
 | H_SLAM | H_PARRY | 240 |
-| H_SLAM | H_HEAVY | 240 |
-| H_SLAM | H_LAUNCH | 240 |
-| H_SLAM | H_ULT | 240 |
+| H_SLAM | H_HEAVY | 330 |
+| H_SLAM | H_LAUNCH | 330 |
+| H_SLAM | H_ULT | 330 |
 | H_SLAM | H_LIGHT_1 | 500 |
 | H_SLAM | H_RUN | 560 |
 | H_DODGE | H_COUNTER | 100 |
@@ -197,6 +217,8 @@ Arquivo: `Assets/NprLab/Data/Combat/fight.json`, UTF-8 sem BOM. A raiz é um obj
 - Par que não está na tabela não cancela. Toda ação que chega ao fim volta para `H_IDLE` ou `H_RUN`, ou cai se estiver no ar.
 - `H_PARRY` e `H_COUNTER` só existem dentro das janelas da seção 5. Fora delas, Ataque segue a sequência normal.
 - `H_LAUNCH` que levantou o inimigo só cancela em `H_DODGE`, `H_AIR_1` e `H_SLAM`. Sem levantar, valem as outras linhas, menos `H_AIR_1` e `H_SLAM`.
+- Cancelamento de ataque em ataque abre no último acerto da ação ou depois: com o buffer, apertar cedo nunca custa um acerto. Só a esquiva corta antes, sempre por escolha.
+- A linha de `H_LIGHT_1` em `H_IDLE`, `H_RUN` e `H_DODGE` vale para o golpe leve da vez, dado pela memória de combo (seção 5). Não há linhas extras para isso.
 - Cancelar antes do contato perde o golpe. Cancelar `H_HEAVY` antes de soltar (`heavy_carga_min`) não gasta energia.
 - `H_COUNTER` e `H_PARRY` continuam em `H_LIGHT_3`, para o acerto defensivo entrar no meio do combo.
 
@@ -214,33 +236,31 @@ A esquiva interrompe o hitstop dos golpes da própria heroína, por isso ele nã
 
 ## 3. Inimigo
 
-| id | golpe | fase | sinal_visual | sinal_sonoro | sinal_ate_ativo_ms | antecipacao_ms | ativo_ms | recuperacao_ms | contato_ms | alcance_m | avanco_m | dano | postura | energia | hitstop_ms | empurrao_m | invulneravel_ms | distancia_uso_m | espera_ms |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| E_IDLE | n/a | 0 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | 0 | n/a | n/a | n/a | n/a | n/a | 0 | n/a | n/a |
-| E_MOVE | n/a | 0 | n/a | passos | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | 0 | n/a | n/a |
-| E_FAST | 1 | 1 | corpo de lado, arma recuada no quadril; um traço reto | chiado curto e agudo | 450 | 450 | 80 | 500 | 470 | 2.0 | 1.2 | 22 | n/a | n/a | 50 | 0.4 | 0 | 3.0 | 900 |
-| E_FAST | 1 | 2 | corpo de lado, arma recuada no quadril; um traço reto | chiado curto e agudo | 380 | 380 | 80 | 420 | 400 | 2.0 | 1.2 | 25 | n/a | n/a | 50 | 0.4 | 0 | 3.0 | 600 |
-| E_COMBO | 1 | 1 | braços abertos, peito à mostra; dois traços paralelos | duas batidas secas | 500 | 500 | 80 | 120 | 520 | 2.0 | 0.8 | 14 | n/a | n/a | 50 | 0.3 | 0 | 2.6 | n/a |
-| E_COMBO | 2 | 1 | arma cruza para o outro lado; resta um traço | uma batida seca | 330 | 330 | 90 | 600 | 355 | 2.0 | 0.8 | 16 | n/a | n/a | 50 | 0.6 | 0 | n/a | 1100 |
-| E_COMBO | 1 | 2 | braços abertos, peito à mostra; três traços paralelos | três batidas secas | 420 | 420 | 80 | 100 | 440 | 2.0 | 0.8 | 10 | n/a | n/a | 50 | 0.3 | 0 | 2.6 | n/a |
-| E_COMBO | 2 | 2 | arma cruza para o outro lado; restam dois traços | uma batida seca | 260 | 260 | 80 | 100 | 280 | 2.0 | 0.8 | 10 | n/a | n/a | 50 | 0.3 | 0 | n/a | n/a |
-| E_COMBO | 3 | 2 | giro com a arma aberta; resta um traço | batida mais grave | 320 | 320 | 90 | 650 | 345 | 2.0 | 0.8 | 16 | n/a | n/a | 50 | 0.6 | 0 | n/a | 800 |
-| E_HEAVY | 1 | 1 | arma erguida acima da cabeça com as duas mãos; anel fecha sobre a ponta e estoura em estrela na janela | zumbido que sobe e sino na janela | 900 | 900 | 100 | 900 | 930 | 2.6 | 1.5 | 36 | n/a | n/a | 110 | 1.5 | 0 | 3.8 | 1300 |
-| E_HEAVY | 1 | 2 | arma erguida acima da cabeça com as duas mãos; anel fecha sobre a ponta e estoura em estrela na janela | zumbido que sobe e sino na janela | 750 | 750 | 100 | 800 | 780 | 2.6 | 1.5 | 38 | n/a | n/a | 110 | 1.5 | 0 | 3.8 | 900 |
-| E_AREA | 1 | 1 | agachado, arma apontada para o chão; círculo desenhado no piso cresce até o raio real | ronco grave contínuo | 1000 | 1000 | 150 | 900 | 1030 | 2.2 | 0 | 30 | n/a | n/a | 100 | 1.5 | 0 | 2.0 | 1300 |
-| E_AREA | 1 | 2 | agachado, arma apontada para o chão; círculo desenhado no piso cresce até o raio real | ronco grave contínuo | 850 | 850 | 150 | 750 | 880 | 2.4 | 0 | 34 | n/a | n/a | 100 | 1.5 | 0 | 2.2 | 900 |
-| E_PHASE2 | n/a | 0 | pose ereta, onda desenhada que afasta a heroína | grito e queda da música | n/a | 0 | n/a | 1800 | n/a | n/a | 0 | n/a | n/a | n/a | n/a | 1.5 | 1800 | n/a | n/a |
-| E_HIT | n/a | 0 | n/a | n/a | n/a | 0 | n/a | 300 | n/a | n/a | 0 | n/a | n/a | n/a | n/a | n/a | 0 | n/a | n/a |
-| E_LAUNCHED | n/a | 0 | n/a | n/a | n/a | 0 | n/a | 2000 | n/a | n/a | 0 | n/a | n/a | n/a | n/a | n/a | 0 | n/a | n/a |
-| E_PARRIED | n/a | 0 | n/a | n/a | n/a | 0 | n/a | 1200 | n/a | n/a | 0 | n/a | n/a | n/a | n/a | n/a | 0 | n/a | n/a |
-| E_BREAK | n/a | 0 | n/a | n/a | n/a | 0 | n/a | 3500 | n/a | n/a | 0 | n/a | n/a | n/a | n/a | n/a | 0 | n/a | n/a |
-| E_DEATH | n/a | 0 | n/a | n/a | n/a | 0 | n/a | 1500 | n/a | n/a | 0 | n/a | n/a | n/a | n/a | n/a | 1500 | n/a | n/a |
+| id | golpe | fase | sinal_visual | sinal_sonoro | sinal_ate_ativo_ms | antecipacao_ms | ativo_ms | recuperacao_ms | contato_ms | alcance_m | avanco_m | dano | energia | hitstop_ms | empurrao_m | invulneravel_ms | distancia_uso_m | espera_ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| E_IDLE | n/a | 0 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | 0 | n/a | n/a | n/a | n/a | 0 | n/a | n/a |
+| E_MOVE | n/a | 0 | n/a | passos | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | 0 | n/a | n/a |
+| E_FAST | 1 | 1 | corpo de lado, arma recuada no quadril; um traço reto | chiado curto e agudo | 450 | 450 | 80 | 500 | 470 | 2.0 | 1.2 | 22 | n/a | 50 | 0.4 | 0 | 3.0 | 900 |
+| E_FAST | 1 | 2 | corpo de lado, arma recuada no quadril; um traço reto | chiado curto e agudo | 380 | 380 | 80 | 420 | 400 | 2.0 | 1.2 | 25 | n/a | 50 | 0.4 | 0 | 3.0 | 600 |
+| E_COMBO | 1 | 1 | braços abertos, peito à mostra; dois traços paralelos | duas batidas secas | 500 | 500 | 80 | 120 | 520 | 2.0 | 0.8 | 14 | n/a | 50 | 0.3 | 0 | 2.6 | n/a |
+| E_COMBO | 2 | 1 | arma cruza para o outro lado; resta um traço | uma batida seca | 330 | 330 | 90 | 600 | 355 | 2.0 | 0.8 | 16 | n/a | 50 | 0.6 | 0 | n/a | 1100 |
+| E_COMBO | 1 | 2 | braços abertos, peito à mostra; três traços paralelos | três batidas secas | 420 | 420 | 80 | 100 | 440 | 2.0 | 0.8 | 10 | n/a | 50 | 0.3 | 0 | 2.6 | n/a |
+| E_COMBO | 2 | 2 | arma cruza para o outro lado; restam dois traços | uma batida seca | 260 | 260 | 80 | 100 | 280 | 2.0 | 0.8 | 10 | n/a | 50 | 0.3 | 0 | n/a | n/a |
+| E_COMBO | 3 | 2 | giro com a arma aberta; resta um traço | batida mais grave | 320 | 320 | 90 | 650 | 345 | 2.0 | 0.8 | 16 | n/a | 50 | 0.6 | 0 | n/a | 800 |
+| E_HEAVY | 1 | 1 | arma erguida acima da cabeça com as duas mãos; anel fecha sobre a ponta e estoura em estrela na janela | zumbido que sobe e sino na janela | 900 | 900 | 100 | 900 | 930 | 2.6 | 1.5 | 36 | n/a | 110 | 1.5 | 0 | 3.8 | 1300 |
+| E_HEAVY | 1 | 2 | arma erguida acima da cabeça com as duas mãos; anel fecha sobre a ponta e estoura em estrela na janela | zumbido que sobe e sino na janela | 750 | 750 | 100 | 800 | 780 | 2.6 | 1.5 | 38 | n/a | 110 | 1.5 | 0 | 3.8 | 900 |
+| E_AREA | 1 | 1 | agachado, arma apontada para o chão; círculo desenhado no piso cresce até o raio real | ronco grave contínuo | 1000 | 1000 | 150 | 900 | 1030 | 2.2 | 0 | 30 | n/a | 100 | 1.5 | 0 | 2.0 | 1300 |
+| E_AREA | 1 | 2 | agachado, arma apontada para o chão; círculo desenhado no piso cresce até o raio real | ronco grave contínuo | 850 | 850 | 150 | 750 | 880 | 2.4 | 0 | 34 | n/a | 100 | 1.5 | 0 | 2.2 | 900 |
+| E_PHASE2 | n/a | 0 | pose ereta, onda desenhada que afasta a heroína | grito e queda da música | n/a | 0 | n/a | 1800 | n/a | n/a | 0 | n/a | n/a | n/a | 1.5 | 1800 | n/a | n/a |
+| E_HIT | n/a | 0 | n/a | n/a | n/a | 0 | n/a | 300 | n/a | n/a | 0 | n/a | n/a | n/a | n/a | 0 | n/a | n/a |
+| E_LAUNCHED | n/a | 0 | n/a | n/a | n/a | 0 | n/a | 2000 | n/a | n/a | 0 | n/a | n/a | n/a | n/a | 0 | n/a | n/a |
+| E_PARRIED | n/a | 0 | n/a | n/a | n/a | 0 | n/a | 1200 | n/a | n/a | 0 | n/a | n/a | n/a | n/a | 0 | n/a | n/a |
+| E_DEATH | n/a | 0 | n/a | n/a | n/a | 0 | n/a | 1500 | n/a | n/a | 0 | n/a | n/a | n/a | n/a | 1500 | n/a | n/a |
 
 **Motivos dos n/a**
 
 | id | campos | motivo |
 | --- | --- | --- |
-| todos | postura | a heroína não tem barra de postura |
 | todos | energia | o inimigo não usa energia |
 | E_IDLE, E_MOVE | golpe, tempos, alcance, dano, hitstop, empurrão | estado contínuo, sem golpe |
 | E_MOVE | avanco_m | depende do tempo; a velocidade está na tabela 5 |
@@ -248,7 +268,7 @@ A esquiva interrompe o hitstop dos golpes da própria heroína, por isso ele nã
 | E_COMBO | espera_ms fora do último golpe | a espera só começa no fim da ação |
 | E_COMBO | distancia_uso_m fora do primeiro golpe | a distância só é avaliada ao iniciar a ação |
 | E_PHASE2 | golpe, sinal_ate_ativo, ativo, contato, alcance, dano, hitstop | transição sem dano; empurra a heroína se ela estiver a menos de fase2_empurra_raio |
-| E_HIT, E_LAUNCHED, E_PARRIED, E_BREAK, E_DEATH | sinais, golpe, ativo, contato, alcance, dano, hitstop, empurrão | reação: os valores vêm do golpe da heroína (tabela 1) |
+| E_HIT, E_LAUNCHED, E_PARRIED, E_DEATH | sinais, golpe, ativo, contato, alcance, dano, hitstop, empurrão | reação: os valores vêm do golpe da heroína (tabela 1) |
 | todos os que não atacam | distancia_uso_m, espera_ms | só ataques são escolhidos por distância e têm espera |
 
 **Notas**
@@ -256,7 +276,6 @@ A esquiva interrompe o hitstop dos golpes da própria heroína, por isso ele nã
 - **Arma:** espada longa, de uma mão. A segunda mão entra no cabo **só** em `E_HEAVY`; por isso a pose de duas mãos já identifica o ataque aparável.
 - **E_LAUNCHED:** etapas `launched_sobe`, `launched_suspenso`, `launched_cai` e `launched_levanta`. `H_SLAM` que acerta o derruba na hora e pula para `launched_levanta`. Altura: `launched_altura`.
   Pela rota mais rápida, `H_SLAM` acerta 110 + 260 + 280 + 240 = 890 ms depois de ele subir. A suspensão vai até 1200, então sobram 310 ms de folga.
-- **E_BREAK:** etapas `break_entra`, `break_fica` e `break_sai`.
 - **Reação da heroína:** `E_FAST` e `E_COMBO` causam `H_HIT_LIGHT`; `E_HEAVY` e `E_AREA` causam `H_HIT_HEAVY`.
 
 ### 3b. Linha do tempo das ações com vários golpes (contada do início da ação)
@@ -268,11 +287,32 @@ A esquiva interrompe o hitstop dos golpes da própria heroína, por isso ele nã
 | E_COMBO | 1 | 2 | 0 | 420 | 440 | 500 | 600 |
 | E_COMBO | 2 | 2 | 600 | 860 | 880 | 940 | 1040 |
 | E_COMBO | 3 | 2 | 1040 | 1360 | 1385 | 1450 | 2100 |
-| H_ULT | 1 | n/a | 0 | 500 | 520 | 600 | 700 |
-| H_ULT | 2 | n/a | 700 | 850 | 870 | 950 | 1050 |
-| H_ULT | 3 | n/a | 1050 | 1400 | 1430 | 1550 | 2150 |
+| H_LIGHT_3 | 1 | n/a | 0 | 150 | 170 | 220 | 220 |
+| H_LIGHT_3 | 2 | n/a | 220 | 230 | 240 | 270 | 480 |
+| H_LIGHT_4 | 1 | n/a | 0 | 220 | 250 | 300 | 300 |
+| H_LIGHT_4 | 2 | n/a | 300 | 310 | 320 | 350 | 350 |
+| H_LIGHT_4 | 3 | n/a | 350 | 380 | 390 | 430 | 700 |
+| H_HEAVY | 1 | n/a | 0 | 420 | 450 | 490 | 490 |
+| H_HEAVY | 2 | n/a | 490 | 510 | 520 | 550 | 550 |
+| H_HEAVY | 3 | n/a | 550 | 580 | 590 | 630 | 1000 |
+| H_LAUNCH | 1 | n/a | 0 | 160 | 190 | 220 | 220 |
+| H_LAUNCH | 2 | n/a | 220 | 240 | 260 | 290 | 600 |
+| H_AIR_1 | 1 | n/a | 0 | 120 | 140 | 180 | 180 |
+| H_AIR_1 | 2 | n/a | 180 | 200 | 210 | 240 | 450 |
+| H_AIR_2 | 1 | n/a | 0 | 130 | 150 | 180 | 180 |
+| H_AIR_2 | 2 | n/a | 180 | 200 | 210 | 230 | 230 |
+| H_AIR_2 | 3 | n/a | 230 | 260 | 270 | 300 | 490 |
+| H_SLAM | 1 | n/a | 0 | 200 | 240 | 280 | 280 |
+| H_SLAM | 2 | n/a | 280 | 310 | 330 | 370 | 700 |
+| H_ULT | 1 | n/a | 0 | 500 | 520 | 560 | 600 |
+| H_ULT | 2 | n/a | 600 | 690 | 700 | 720 | 740 |
+| H_ULT | 3 | n/a | 740 | 830 | 840 | 860 | 880 |
+| H_ULT | 4 | n/a | 880 | 970 | 980 | 1000 | 1020 |
+| H_ULT | 5 | n/a | 1020 | 1110 | 1120 | 1140 | 1160 |
+| H_ULT | 6 | n/a | 1160 | 1410 | 1430 | 1480 | 1510 |
+| H_ULT | 7 | n/a | 1510 | 1550 | 1560 | 1650 | 2150 |
 
-`fase` é n/a em `H_ULT` porque só o inimigo tem fases.
+`fase` é n/a nas ações da heroína porque só o inimigo tem fases.
 
 **Conta do critério 7.** `H_DODGE` cancela em `H_DODGE` a partir de 300 ms. O intervalo usado é o mais apertado: do fim do ativo de um golpe ao início do ativo do seguinte.
 
@@ -288,12 +328,46 @@ Quem leva o primeiro golpe também pode esquivar do segundo: o hitstop para os d
 
 | id | como_eu_vejo | como_eu_respondo | o_que_eu_ganho | aparavel |
 | --- | --- | --- | --- | --- |
-| E_FAST | corpo de lado, arma no quadril, um traço reto; chiado agudo | esquivar para o lado ou para trás. Bom: esquiva perfeita | 500 ms (fase 1) ou 420 ms (fase 2) de recuperação para bater. Perfeita: H_COUNTER, com 20 de dano, 15 de postura e 8 de energia | não |
+| E_FAST | corpo de lado, arma no quadril, um traço reto; chiado agudo | esquivar para o lado ou para trás. Bom: esquiva perfeita | 500 ms (fase 1) ou 420 ms (fase 2) de recuperação para bater. Perfeita: H_COUNTER, com 20 de dano e 8 de energia | não |
 | E_COMBO | braços abertos; o número de traços é o número de golpes | uma esquiva por golpe, no ritmo das batidas; ou sair do alcance. Bom: esquiva perfeita em qualquer golpe | 600 ou 650 ms de recuperação após o último golpe. Perfeita: H_COUNTER interrompe o resto da sequência | não |
-| E_HEAVY | arma acima da cabeça, anel que fecha e estrela na ponta; zumbido e sino | esquivar para o lado. Bom: Ataque quando a estrela estoura (aparo) ou esquiva perfeita | 900 ou 800 ms de recuperação. Aparo: 10 de dano, 50 de postura, 12 de energia e o inimigo parado por 1200 ms | sim |
-| E_AREA | agachado, arma no chão, círculo no piso que mostra o raio real; ronco grave | sair do círculo correndo ou esquivar para fora. Bom: esquiva perfeita | 900 ou 750 ms de recuperação. Perfeita: H_COUNTER, com 20 de dano, 15 de postura e 8 de energia | não |
+| E_HEAVY | arma acima da cabeça, anel que fecha e estrela na ponta; zumbido e sino | esquivar para o lado. Bom: Ataque quando a estrela estoura (aparo) ou esquiva perfeita | 900 ou 800 ms de recuperação. Aparo: 10 de dano, 12 de energia e o inimigo parado por 1200 ms | sim |
+| E_AREA | agachado, arma no chão, círculo no piso que mostra o raio real; ronco grave | sair do círculo correndo ou esquivar para fora. Bom: esquiva perfeita | 900 ou 750 ms de recuperação. Perfeita: H_COUNTER, com 20 de dano e 8 de energia | não |
 
 Os sinais diferem em pose (de lado, aberto, erguido, agachado) e em forma desenhada (um traço, vários traços, anel com estrela, círculo no piso). Funcionam sem cor e sem som. A estrela é exclusiva de `E_HEAVY`.
+
+### 4b. Destaque por acerto (vfx-artist e camera-feel-designer)
+Intensidade de 1 (quase nada) a 5 (toma a cena). Guia de apresentação: não vai para o JSON.
+
+| id | golpe | efeito | camera | intensidade |
+| --- | --- | --- | --- | --- |
+| H_LIGHT_1 | 1 | arco fino e poucas faíscas no ponto do acerto | parada | 1 |
+| H_LIGHT_2 | 1 | arco fino para o lado oposto, faíscas subindo | parada | 1 |
+| H_LIGHT_3 | 1 | arco largo na horizontal, chapa de cor no contato | toque leve na direção do corte | 2 |
+| H_LIGHT_3 | 2 | risco do segundo gume, sem clarão | parada | 1 |
+| H_LIGHT_4 | 1 | arco vertical cheio, estouro desenhado no chão | tranco curto para baixo | 3 |
+| H_LIGHT_4 | 2 | raio curto saindo do estouro | parada | 1 |
+| H_LIGHT_4 | 3 | segundo raio, mais longe e mais fino | parada | 1 |
+| H_HEAVY | 1 | silhueta do alvo contra uma chapa clara; o maior arco fora da explosão | tranco forte e leve aproximação | 4 |
+| H_HEAVY | 2 | raio que persegue o alvo empurrado | assenta | 2 |
+| H_HEAVY | 3 | último raio, já apagando | parada | 1 |
+| H_LAUNCH | 1 | arco de baixo para cima e linhas verticais | sobe junto, sem tremer | 3 |
+| H_LAUNCH | 2 | risco do segundo gume na subida | parada | 1 |
+| H_AIR_1 | 1 | arco curto, faíscas que caem | parada | 2 |
+| H_AIR_1 | 2 | risco fino | parada | 1 |
+| H_AIR_2 | 1 | anel de corte em volta dela | parada | 2 |
+| H_AIR_2 | 2 | mesmo anel, mais fino | parada | 1 |
+| H_AIR_2 | 3 | anel se abre e some, limpando a cena para a descida | começa a baixar | 1 |
+| H_SLAM | 1 | coluna vertical e rachadura desenhada no chão | tranco forte para baixo | 4 |
+| H_SLAM | 2 | onda rasteira até o alcance real de 3.0 m | assenta | 2 |
+| H_ULT | 1 | núcleo do machado abre; fundo escurece por cor, não por passe novo | aproxima | 3 |
+| H_ULT | 2 a 5 | um raio por acerto, cada um de um lado; nunca dois ao mesmo tempo | parada | 2 |
+| H_ULT | 6 | o maior estouro do jogo, precedido por 250 ms de quase nada | recua e treme uma vez | 5 |
+| H_ULT | 7 | onda no chão e raios que se apagam | assenta | 2 |
+
+- **Um grito por vez:** 5 só em `H_ULT` 6; 4 só em `H_HEAVY` 1 e `H_SLAM` 1. Efeito novo de intensidade 3 ou mais apaga os restos do anterior.
+- Acerto de intensidade 1 dura até 120 ms e não mexe na câmera (inicial).
+- Os corpos ficam legíveis em todo acerto: o efeito não cobre o contato entre lâmina e alvo nem o rosto dela.
+- `H_COUNTER` e `H_PARRY` entram aqui quando forem liberados.
 
 ## 5. Sistema
 
@@ -301,12 +375,7 @@ Os sinais diferem em pose (de lado, aberto, erguido, agachado) e em forma desenh
 | --- | --- | --- | --- |
 | vida_heroina | 400 | pontos | não recupera durante a luta; em 0, H_DEATH |
 | vida_inimigo | 2100 | pontos | em 0, E_DEATH |
-| limiar_fase2 | 1050 | pontos | ao chegar aqui, E_PHASE2, uma vez por luta. Se ele estiver em E_BREAK ou E_LAUNCHED, ou durante H_ULT, a transição espera o fim; o dano continua valendo |
-| postura_inimigo_max | 180 | pontos | começa cheia; em 0, E_BREAK. Volta a 180 ao fim de E_BREAK e em E_PHASE2 |
-| postura_recupera_espera | 3000 | ms | tempo sem perder postura até começar a recuperar |
-| postura_recupera_taxa | 2 | pontos/s | até o máximo; não recupera em E_PARRIED nem em E_LAUNCHED |
-| quebra_duracao | 3500 | ms | E_BREAK: o inimigo não age e não perde postura |
-| quebra_dano_pct | 120 | % | dano recebido durante E_BREAK; arredonda para baixo |
+| limiar_fase2 | 1050 | pontos | ao chegar aqui, E_PHASE2, uma vez por luta. Se ele estiver em E_LAUNCHED, ou durante H_ULT, a transição espera o fim; o dano continua valendo |
 | energia_max | 100 | pontos | começa em 0; o excesso se perde; não diminui com o tempo |
 | energia_ganho | n/a | pontos | coluna energia da tabela 1, uma vez por golpe que acerta |
 | energia_custo_heavy | 30 | pontos | cobrada ao soltar (a partir de heavy_carga_min), acertando ou não |
@@ -320,7 +389,7 @@ Os sinais diferem em pose (de lado, aberto, erguido, agachado) e em forma desenh
 | contra_ataque_janela | 700 | ms | tempo real após a esquiva perfeita em que Ataque vira H_COUNTER |
 | aparo_janela | 180 | ms | os 180 ms antes do início do ativo de E_HEAVY |
 | aparo_repeticao | 250 | ms | não vale se houve outro toque de Ataque nesse tempo antes de a janela abrir |
-| lancamento_imunidade | 8000 | ms | depois de E_LAUNCHED, o inimigo recebe o dano de H_LAUNCH mas não sobe |
+| lancamento_imunidade | 2000 | ms | depois de E_LAUNCHED, o inimigo recebe o dano de H_LAUNCH mas não sobe |
 | velocidade_heroina | 4.4 | m/s | H_RUN; é o runSpeed atual do PlayMode.cs. Não há caminhada |
 | velocidade_inimigo | 2.5 | m/s | E_MOVE |
 | arco_heroina | 120 | graus | arco frontal total de todo golpe da heroína, metade para cada lado; H_PARRY não confere arco, porque o comando já é o acerto |
@@ -346,16 +415,26 @@ Os sinais diferem em pose (de lado, aberto, erguido, agachado) e em forma desenh
 | launched_cai | 300 | ms | terceira etapa de E_LAUNCHED |
 | launched_levanta | 500 | ms | última etapa de E_LAUNCHED; H_SLAM que acerta pula direto para ela |
 | launched_altura | 2.0 | m | altura de E_LAUNCHED na etapa suspensa |
-| break_entra | 400 | ms | primeira etapa de E_BREAK |
-| break_fica | 2600 | ms | segunda etapa de E_BREAK |
-| break_sai | 500 | ms | última etapa de E_BREAK |
 | fase2_empurra_raio | 2.4 | m | E_PHASE2 empurra a heroína se ela estiver a menos disso |
 | fora_tela_espera | 2500 | ms | tempo tentando entrar no quadro até poder atacar de fora, só com E_FAST ou E_HEAVY |
 | fase2_par_espera | 300 | ms | espera entre os dois ataques de um par da fase 2, no lugar da espera_ms do primeiro |
+| combo_memoria | 700 | ms | tempo, no relógio da heroína, em que correr, esquivar ou parar não devolve o combo leve ao golpe 1 |
+| alvo_distancia_inicial | 4 | m | distância entre os dois no início da luta, centrados no piso |
+| alvo_recarga | 700 | ms | tempo com a vida do alvo de treino em 0 até ela encher de novo |
 
 `energia_ganho` é n/a porque depende do golpe; `acerto_validade`, porque sai dos tempos de cada linha.
 
-As etapas somam a duração da ação: `launched_*` = 2000 ms (`E_LAUNCHED`) e `break_*` = 3500 ms (`E_BREAK` e `quebra_duracao`). Mudou uma, muda a soma.
+As etapas `launched_*` somam a duração de `E_LAUNCHED`, 2000 ms. Mudou uma, muda a soma.
+
+`lancamento_imunidade` baixou de 8000 para 2000 ms: com 8 s, a rota aérea sairia uma vez e travaria. Com 2 s, cabe uma sequência leve no chão entre duas subidas, e o alvo nunca fica preso no ar.
+
+### Memória de combo
+Problema: segurando uma direção, `H_RUN` entra em 300 ms e o clique seguinte voltava ao golpe 1.
+- **Regra:** quando um golpe leve sai para `H_RUN`, `H_DODGE` ou `H_IDLE`, a heroína guarda o próximo golpe da sequência por `combo_memoria`. Ataque dentro desse tempo dá o golpe guardado, assim que a linha de `H_LIGHT_1` daquela origem permitir: 0 em `H_IDLE` e `H_RUN`, 200 em `H_DODGE`.
+- **O que guarda:** se o golpe já passou do `contato_ms` da linha 1, o seguinte, tenha acertado ou não. Se a esquiva o cortou antes, o mesmo golpe, porque ele não saiu. Depois de `H_LIGHT_4`, o golpe 1.
+- **Contagem:** começa quando o leve termina ou é cancelado, no relógio da heroína, então para no hitstop. Correr e esquivar não reiniciam a contagem. Vale o instante em que o golpe começa, não o do clique. Aos 700 exatos, já acabou.
+- **O que zera:** o tempo acabar; sofrer golpe; começar qualquer outro ataque (`H_HEAVY`, `H_LAUNCH`, aéreos, `H_SLAM`, `H_ULT`); reiniciar a luta. Depois deles vale a tabela 2.
+- **Por que 700:** cobre duas esquivas seguidas (300 + 200 = 500 ms) e ainda sobra o tempo do buffer. Entre dois cliques correndo, o limite passa de 340 para 1040 ms depois de `H_LIGHT_1`.
 
 **Conta de `inimigo_giro_vel` (inicial).** Quem corre em volta a 4.4 m/s pede 4.4 / distância, em radianos por segundo:
 - a 3.0 m (`distancia_uso_m` de `E_FAST`): 84 graus/s; a 2.0 m: 126; a 1.2 m (`parada_distancia`): 210. Com 240, ele acompanha a corrida em qualquer distância, com 14% de folga no pior caso.
@@ -368,17 +447,17 @@ A trava de giro coincide com a abertura da esquiva perfeita (200 ms). Depois del
 Se dois comandos valem no mesmo passo de simulação, vence o primeiro desta lista: `H_DODGE`, `H_COUNTER`, `H_PARRY`, `H_ULT`, `H_HEAVY`, `H_LAUNCH`, ataque leve ou aéreo, `H_RUN`. O perdedor é descartado e não vai para o buffer. Defesa vem primeiro porque é o comando que o jogador mais lamenta perder.
 
 ### Energia: H_HEAVY contra H_ULT
-- As duas usam o mesmo núcleo. O jogador escolhe: gastar 30 agora para tirar postura, ou juntar 100 para a explosão. O jogo nunca escolhe por ele.
+- As duas usam o mesmo núcleo. O jogador escolhe: gastar 30 agora num golpe forte, ou juntar 100 para a explosão. O jogo nunca escolhe por ele.
+- **Quanto vale:** descontado o que os leves fariam no mesmo tempo, `H_HEAVY` rende 38 de dano por 30 de energia, e `H_ULT`, 186 por 100. Guardar rende mais; gastar rende antes.
 - **Menos de 30:** Pesado não sai. O machado solta uma faísca apagada com som seco, a ação atual continua e o comando não vai para o buffer.
 - **De 30 a 99:** Pesado sai. Explosão é recusada com o mesmo aviso.
 - **100:** as duas saem. Usar Pesado baixa para 70 e adia a explosão.
 - `H_SLAM` pelo botão Pesado, no ar, não gasta energia.
 
 ### Armadura e reação do inimigo
-- Do início do sinal ao fim do último ativo, golpe comum causa dano e postura, mas não interrompe. Só interrompem: `H_PARRY` (em `E_HEAVY`), `H_COUNTER`, `H_ULT` e postura em 0.
+- Do início do sinal ao fim do último ativo, golpe comum causa dano, mas não interrompe. Só interrompem: `H_PARRY` (em `E_HEAVY`), `H_COUNTER` e `H_ULT`.
 - Em `E_IDLE`, `E_MOVE` e na recuperação de um ataque, todo acerto causa `E_HIT`. **A recuperação e a espera entre ataques continuam correndo durante `E_HIT`**: bater não encurta a recuperação dele nem o prende para sempre. Ele só volta a agir quando `E_HIT` e a recuperação acabaram, e um novo sinal pode interromper `E_HIT` quando a espera termina.
-- Postura em 0 leva a `E_BREAK` na hora, inclusive em `E_PARRIED`. Em `E_LAUNCHED`, `E_BREAK` começa ao tocar o chão, no lugar de `launched_levanta`.
-- `H_LAUNCH` levanta o inimigo em `E_IDLE`, `E_MOVE`, `E_HIT`, `E_PARRIED`, `E_BREAK` ou recuperação, se ele não estiver imune. Levantá-lo encerra `E_PARRIED` ou `E_BREAK`.
+- `H_LAUNCH` levanta o inimigo em `E_IDLE`, `E_MOVE`, `E_HIT`, `E_PARRIED` ou recuperação, se ele não estiver imune. Levantá-lo encerra `E_PARRIED`.
 - Após `H_COUNTER` ou `H_ULT`: `E_HIT`. Após o aparo: `E_PARRIED`. A `espera_ms` do ataque interrompido começa quando a reação acaba.
 - A heroína gira para o inimigo no início de cada golpe.
 
@@ -462,82 +541,40 @@ O que dispara também é o **comando**: toque de Ataque com a heroína no chão,
 
 ## 7. Conta da luta
 
-Os perfis são **suposições**, não medições. O D1 mede os valores reais e refaz a conta.
+Só o lado da heroína, contra alvo parado, com todo comando no primeiro instante permitido e todo acerto valendo. É teto de projeto, não medição. Todos os tempos já somam o hitstop e vão até ela poder dar o próximo golpe leve.
 
-**Base comum**
-- Combo completo: 10 + 11 + 13 + 22 = 56 de dano em 4 golpes. Média de **14 de dano, 2 de postura e 2 de energia por acerto leve** (postura e energia: 1 + 1 + 2 + 4 = 8 em 4).
-- Combo no ritmo máximo: 240 + 260 + 310 + 520 = 1330 ms, mais 190 de hitstop = 1520 ms. Teto de 2.63 acertos por segundo.
-- Acerto leve em `E_BREAK`: 14 × 1.2 = 16.8.
-- `H_ULT`: 130 de dano, 40 de postura, 2150 + 310 de hitstop = 2.46 s. `H_HEAVY`: 40 de dano, 30 de postura, cerca de 1.0 s.
-- O arredondamento e a recuperação de postura (que exige 3 s sem acertar) ficam fora da conta.
+### 7.1 Rotas
 
-### 7.1 Perfis
+| rota | sequência | conta_ms | total_ms | acertos | dano | energia | acertos_por_s | dano_por_s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Base | leve 1, 2, 3, 4 | 240 + 260 + 310 + 520, mais 190 | 1520 | 7 | 56 | 8 | 4.6 | 36.8 |
+| Martelo | leve 1, 2, 3, 4, pesado | 240 + 260 + 310 + 390 + 750, mais 300 | 2250 | 10 | 126 | -22 | 4.4 | 56.0 |
+| Subida | leve 1, 2, 3, lançador, aéreo 1, aéreo 2, descida | 240 + 260 + 240 + 300 + 260 + 280 + 500, mais 390 | 2470 | 13 | 106 | 15 | 5.3 | 42.9 |
+| Tempestade | Subida, com explosão na descida | 1580 + 330 + 1800, mais 610 | 4320 | 20 | 366 | -85 | 4.6 | 84.7 |
 
-| perfil | atacando_pct | defendendo_pct | reposicionando_pct | acertos_por_s_atacando | acertos_leves_por_min |
-| --- | --- | --- | --- | --- | --- |
-| iniciante | 40 | 45 | 15 | 2.0 | 48 |
-| bom | 45 | 40 | 15 | 2.3 | 62 |
+**Antes e depois**
 
-Esses acertos por minuto valem fora de `E_BREAK`, `E_PHASE2`, `H_ULT`, `H_HEAVY` e das ações especiais, que têm tempo próprio nas contas abaixo.
+| rota | total_ms | acertos_por_s | dano_por_s |
+| --- | --- | --- | --- |
+| Base | 1520 → 1520 | 2.6 → 4.6 | 36.8 → 36.8 |
+| Martelo | 2110 → 2250 | 2.4 → 4.4 | 45.5 → 56.0 |
+| Subida | 2400 → 2470 | 2.9 → 5.3 | 39.2 → 42.9 |
+| Tempestade | 4250 → 4320 | 2.4 → 4.6 | 52.7 → 84.7 |
 
-### 7.2 Iniciante: sem aparo, sem esquiva perfeita, sem lançador
-Usa 2 `H_HEAVY` por fase e 1 `H_ULT` na fase 2. Em cada `E_BREAK` acerta 6 leves (2.0 por segundo durante 3 s): 6 × 16.8 = 100.8.
+- **O que mudou de dano:** `H_HEAVY` de 40 para 70, `H_SLAM` de 24 para 36, `H_ULT` de 130 para 260. Leves, lançador e aéreos mantêm o total e dividem entre os acertos.
+- **Por que a cadência dos leves ficou:** 2.63 golpes por segundo já passam das seis personagens do estudo. O que faltava era densidade, e 4.6 acertos por segundo entra na faixa das que batem várias vezes (3.6 a 4.5, com pico maior).
+- **Por que `H_ULT` dobrou:** com 130, ela rendia só 52 de dano a mais que bater com leves no mesmo tempo. Agora rende 186.
+- **70 a 140 ms a mais** nas rotas com cancelamento: é o preço de o cancelamento abrir depois do último acerto.
 
-| item | fase 1 | fase 2 |
-| --- | --- | --- |
-| vida a tirar | 1050 | 1050 |
-| 2 H_HEAVY | 80 | 80 |
-| 1 E_BREAK | 100.8 | 100.8 |
-| H_ULT | 0 | 130 |
-| resta para leves | 869.2 | 739.2 |
-| acertos leves (resta / 14) | 62.1 | 52.8 |
-| tempo dos leves (acertos / 0.8) | 77.6 s | 66.0 s |
-| tempo de H_HEAVY + E_BREAK + H_ULT | 2 + 3.5 + 0 = 5.5 s | 2 + 3.5 + 2.46 = 7.96 s |
-| **tempo da fase** | **83.1 s** | **74.0 s** |
-| postura tirada (precisa de 180) | 62×2 + 60 = 184 | 52×2 + 60 + 40 = 204 |
+### 7.2 Energia e ciclo
+- Alternando Subida e Base, por causa de `lancamento_imunidade`: 23 de energia e 162 de dano a cada 3990 ms.
+- Quatro voltas (92) mais uma Subida (15) enchem o núcleo. Ciclo com a explosão no fim: 4 × 3990 + 4320 = 20.3 s e 4 × 162 + 366 = 1014 de dano. São **50 de dano por segundo**.
+- Teto contra os 2100 de vida: 42 s assim, 57 s só com leves.
 
-**Total: 83.1 + 1.8 (`E_PHASE2`) + 74.0 = 158.9 s**, entre 120 e 180.
-- A quebra da fase 1 cabe por pouco: 60 leves + 2 `H_HEAVY` tiram 180 de postura e 920 de vida. A quebra leva a 1020.8, ainda abaixo de 1050.
-- Tempo total = 114.9 / (acertos por segundo) + 15.26. **O critério vale de 42 a 65 acertos por minuto**; o perfil está em 48.
-- Se ele nunca usar `H_HEAVY`, junta energia para 3 `H_ULT` (1 na fase 1, 2 na fase 2). Mesmo sem contar nenhuma quebra: (2100 - 390) / 14 / 0.8 + 3×2.46 + 1.8 = 161.9 s.
+### 7.3 A refazer quando o inimigo voltar a atacar
+Dependem do tempo que ele obriga a defender e saíram daqui: perfis do iniciante e do bom, duração de 120 a 180 s, uso de aparo e contra-ataque, e `vida_inimigo`. O limite de 90 s para o jogador bom também.
 
-### 7.3 Energia (critério 11)
-
-| momento | conta | saldo |
-| --- | --- | --- |
-| fase 1, ganho | 62×2 + 6×2 (quebra) | 136 |
-| fase 1, 2 H_HEAVY | 136 - 60 | 76 |
-| E_PHASE2 enche | até 100 | 100 |
-| H_ULT | 100 - 100 | 0 |
-| fase 2, ganho | 52×2 + 6×2 | 116 |
-| fase 2, 2 H_HEAVY | 116 - 60 | 56 |
-
-- **Sem a carga de `E_PHASE2`** ele também chega: entra na fase 2 com 76 e completa 100 com mais 12 acertos leves.
-- **Pior caso:** quem gasta tudo em `H_HEAVY` nunca juntaria 100 sozinho. A carga de `E_PHASE2` garante o núcleo cheio 1 vez em toda luta que chega à fase 2.
-
-### 7.4 Jogador bom
-Usa 4 aparos, 8 contra-ataques, 3 rotas aéreas, 4 `H_HEAVY` e 2 `H_ULT`. Quebra a postura 3 vezes, com 7 leves em cada: 7 × 16.8 = 117.6.
-
-| item | quantidade | dano | postura | energia | tempo_s |
-| --- | --- | --- | --- | --- | --- |
-| H_PARRY | 4 | 40 | 200 | 48 | 1.6 |
-| H_DODGE + H_COUNTER | 8 | 160 | 120 | 64 | 4.8 |
-| rota aérea | 3 | 180 | 60 | 33 | 4.8 |
-| H_HEAVY | 4 | 160 | 120 | -120 | 4.0 |
-| H_ULT | 2 | 260 | 80 | -200 | 4.92 |
-| leves em E_BREAK | 21 | 352.8 | 0 | 42 | 10.5 |
-| E_PHASE2 | 1 | 0 | 0 | 0 | 1.8 |
-| **soma** | n/a (itens diferentes) | **1152.8** | **580** | **-133** | **32.42** |
-
-- Rota aérea: `H_LAUNCH` + `H_AIR_1` + `H_AIR_2` + `H_SLAM` = 14 + 10 + 12 + 24 = 60 de dano, 20 de postura, 11 de energia. Tempo: 300 + 260 + 280 + 500 + 260 de hitstop = 1600 ms.
-- Leves: (2100 - 1152.8) / 14 = 67.7 acertos. A 0.45 × 2.3 = 1.035 por segundo, são 65.4 s.
-- **Total: 65.4 + 32.4 = 97.8 s**, acima de 90 e 61 s mais rápido que o iniciante.
-- Postura: 580 + 67.7×2 = 715. Três quebras usam 540; a quarta exigiria 720.
-- Energia: 67.7×2 - 133 = +2, sem contar a carga de `E_PHASE2`.
-- Ataques sofridos: (97.8 - 10.5 - 1.8 - 4.92) / 2.78 = 29, dos quais 1 em 6 é `E_HEAVY`, ou seja, 4 a 5. Quatro aparos cabem.
-- **Limite:** com mais de 70 acertos leves por minuto, a luta cai abaixo de 90 s. Um jogador quase perfeito (60% do tempo atacando) ficaria perto de 81 s. Se isso aparecer no D1, o primeiro valor a mexer é `vida_inimigo`, conferindo de novo o iniciante.
-
-### 7.5 Sobrevivência (critério 13)
+### 7.4 Sobrevivência (critério 13)
 Um erro é levar o ataque inteiro, com todos os golpes de `E_COMBO`.
 
 | ataque | dano_fase_1 | dano_fase_2 |
@@ -550,11 +587,11 @@ Um erro é levar o ataque inteiro, com todos os golpes de `E_COMBO`.
 - Pior erro: 38. Cinco erros: 190, sobram 210. Ela aguenta **10 dos piores erros** (380) e cai no 11º (418).
 - Nenhum ataque tira mais de 9.5% da vida cheia.
 - Dano médio por ataque: fase 1 (2×22 + 2×30 + 36 + 30) / 6 = 28.3; fase 2 (2×25 + 2×36 + 38 + 34) / 6 = 32.3; média 30.3.
-- O iniciante enfrenta (83.1 - 3.5) / 3.075 + (74.0 - 5.96) / 2.493 = 25.9 + 27.3 = 53 ataques. Errando 20%, são 11 erros e 333 de dano: vence com 67 de vida. Perde se errar mais de 13, cerca de 25%.
+- Quantos ataques o iniciante enfrenta e com quanta vida vence: **a refazer**, junto com 7.3.
 
 ## 8. Pendências
 1. **50 ms de resposta visível.** A 30 FPS, cada quadro dura 33.3 ms. Um comando logo após a leitura espera até 33.3 ms e só aparece no quadro seguinte: 66.7 ms no pior caso, sem contar tela e controle. O alvo continua 50 ms; o D1 mede.
-2. **Perfis da seção 7 são suposições.** O D1 deve registrar: acertos por minuto, porcentagem de tempo atacando e defendendo, erros por luta, quebras, uso de `H_HEAVY` e `H_ULT`, e duração.
+2. **As contas da seção 7 são teto, sem erro humano.** O D1 deve registrar: acertos por minuto, porcentagem de tempo atacando e defendendo, erros por luta, uso de `H_HEAVY` e `H_ULT`, e duração.
 3. **Aparo e esquiva perfeita por comando, com trava contra repetição,** são decisões desta ficha. O DEMO.md diz "golpear no brilho"; aqui o toque no brilho já conta como golpe. Confirmar com o Renan jogando.
 4. **Carga do núcleo em `E_PHASE2`** é regra nova, criada para cumprir o critério 11. Confirmar com o Renan.
 5. **Câmera lenta só no inimigo.** Se parecer estranho, testar o mundo inteiro mais lento.
@@ -562,3 +599,7 @@ Um erro é levar o ataque inteiro, com todos os golpes de `E_COMBO`.
 7. **`Slash` atual** tem contato em 417 ms e não serve para `H_LIGHT_1` (130 ms). O D1 precisa de clipe provisório ou corte.
 8. **Largura de 6 m** deixa só 0.6 m de cada lado de `E_AREA` da fase 2 quando o inimigo está no meio, e o canto é o pior lugar. Observar no D1.
 9. **Giro dentro de `E_COMBO`.** Com a trava de 200 ms, ele gira de 14° a 31° entre golpes. Uma esquiva lateral no primeiro pode tirar a heroína do arco dos seguintes, e a seção 4 pede uma esquiva por golpe. Decidir na fatia B, jogando; o primeiro valor a mexer é a trava só nos golpes 2 e 3.
+10. **Acertos extras com 0 de hitstop.** Se parecerem fracos, testar 20 ms só no último acerto de `H_LIGHT_4`, antes de mexer em qualquer outro.
+11. **Densidade do combo leve.** Se ainda parecer ralo, dar um segundo acerto a `H_LIGHT_2`; a cadência fica por último.
+12. **Vida do inimigo e duração da luta** foram calculadas com postura e com ataques dele. Refazer quando ele voltar a atacar.
+13. **Aproximação automática maior** (hoje, o avanço de cada golpe): só se o Renan sentir golpe no vazio. Não há medida na referência.
