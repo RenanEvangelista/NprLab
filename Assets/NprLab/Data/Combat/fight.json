@@ -220,6 +220,9 @@
     {"parametro": "altura_acerto_max", "valor": 1.0, "unidade": "m", "regra": "maior diferença de altura entre os dois para um golpe acertar, inclusive; vale para todos, menos H_ULT"},
     {"parametro": "altura_acerto_ult", "valor": 3.0, "unidade": "m", "regra": "o mesmo limite, só para H_ULT; cobre o alvo suspenso"},
     {"parametro": "slam_descida", "valor": 120, "unidade": "ms", "regra": "parte final da descida de H_SLAM, que termina no chão no contato_ms da linha 1; antes disso ela segura a altura"},
-    {"parametro": "esquiva_ar_descida", "valor": 200, "unidade": "ms", "regra": "tempo de H_DODGE iniciada no ar até tocar o chão, de qualquer altura"}
+    {"parametro": "esquiva_ar_descida", "valor": 200, "unidade": "ms", "regra": "tempo de H_DODGE iniciada no ar até tocar o chão, de qualquer altura"},
+    {"parametro": "avanco_limite", "valor": 5.0, "unidade": "m", "regra": "maior distância até o alvo, no início do golpe e inclusive, em que o avanço estica; além dela vale só avanco_m"},
+    {"parametro": "avanco_destino", "valor": 1.8, "unidade": "m", "regra": "distância do alvo a que o avanço esticado leva até o contato_ms da linha 1; se avanco_m levar mais perto, vale avanco_m"},
+    {"parametro": "avanco_vel_max", "valor": 24, "unidade": "m/s", "regra": "velocidade máxima do avanço esticado, no relógio da heroína"}
   ]
 }
