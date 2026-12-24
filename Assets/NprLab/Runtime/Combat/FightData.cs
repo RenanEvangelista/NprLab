@@ -17,7 +17,7 @@ namespace NprLab.Combat
         readonly Dictionary<string, float> system = new Dictionary<string, float>();
 
         public readonly int HeroineHealth, EnemyHealth;
-        public readonly long BufferUs, BufferLight4Us, AimLockUs, ComboMemoryUs, TargetRefillMs;
+        public readonly long BufferUs, BufferLight4Us, AimLockUs, ComboMemoryUs, TargetRefillMs, RunStartUs, RunStopUs;
         public readonly float HeroineSpeed, EnemySpeed, EnemyTurnSpeed, FloorHalfX, FloorHalfZ, FloorCenterZ, StopDistance, StartDistance, ApproachLimit, ApproachGoal, ApproachMaxSpeed;
 
         public static FightData FromJson(string json) => new FightData(JsonUtility.FromJson<FightFile>(json));
@@ -36,6 +36,8 @@ namespace NprLab.Combat
             StopDistance = Param("parada_distancia"); StartDistance = Param("alvo_distancia_inicial");
             ApproachLimit = Param("avanco_limite"); ApproachGoal = Param("avanco_destino"); ApproachMaxSpeed = Param("avanco_vel_max");
             ComboMemoryUs = Us(Param("combo_memoria")); TargetRefillMs = (long)Param("alvo_recarga");
+
+            RunStartUs = Us(ParamOrZero("corrida_arranque_ms")); RunStopUs = Us(ParamOrZero("corrida_freada_ms"));
 
             float heroineArc = Param("arco_heroina") / 2f, enemyArc = Param("arco_inimigo") / 2f, areaArc = Param("arco_e_area") / 2f;
             foreach (var row in file.heroina)
@@ -81,6 +83,9 @@ namespace NprLab.Combat
         /// <summary>A value of table 5 by its name in the ficha. Throws when it is absent or n/a.</summary>
         public float Param(string name) => system.TryGetValue(name, out float v) && v >= 0f ? v
             : throw new FormatException($"fight.json: 'sistema' has no value for '{name}'");
+
+        /// <summary>For rules that may be off: no value means none of it.</summary>
+        float ParamOrZero(string name) => system.TryGetValue(name, out float v) && v > 0f ? v : 0f;
 
         ActionData Slot(ActionId id, int phase) => actions[(int)id * Phases + phase - 1] ??= new ActionData();
 

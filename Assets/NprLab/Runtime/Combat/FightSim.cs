@@ -27,6 +27,7 @@ namespace NprLab.Combat
         bool approaching;                                // decided once, when her strike starts
         FightInput pending;
         Vector3 enemyMove;
+        Vector3 running;                                 // her velocity in H_RUN, and in H_IDLE while she brakes
 
         public event Action<CombatEvent> ActionStarted, HitLanded, Died, FightReset;
 #pragma warning disable CS0067                           // B raises these
@@ -79,6 +80,7 @@ namespace NprLab.Combat
             if (!heroine.Frozen) bufferAgeUs += StepUs;
             Move(heroine, enemy, heroineDelta, data.HeroineSpeed);
             Move(enemy, heroine, enemyDelta, data.EnemySpeed);
+            Separate(heroineDelta);
             // same step: hers counts first, so a double knockout is a win
             Strike(heroine, enemy);
             Strike(enemy, heroine);
@@ -87,7 +89,7 @@ namespace NprLab.Combat
         void Restart(int newSeed)
         {
             seed = newSeed;
-            timeUs = nextDecideUs = bufferAgeUs = 0; buffered = Command.None; enemyMove = Vector3.zero; memoryEndUs = 0;
+            timeUs = nextDecideUs = bufferAgeUs = 0; buffered = Command.None; enemyMove = running = Vector3.zero; memoryEndUs = 0;
             State = FightState.Fighting; Phase = 1;
             // the camera looks towards -z, so +x is the left of the screen: her side, under her health bar
             heroine.Spawn(new Vector3(data.StartDistance / 2f, 0f, data.FloorCenterZ), -90f, data.HeroineHealth);
@@ -254,11 +256,11 @@ namespace NprLab.Combat
 
             var step = Vector3.zero;
             bool keepOut = true;
-            if (f.Data.Lines.Length == 0) step = f.Heading * (speed * deltaUs * 1e-6f);
+            if (f.Data.Lines.Length == 0) step = (f == heroine ? Accelerate(deltaUs) : f.Heading * speed) * (deltaUs * 1e-6f);
             else
             {
                 ref readonly var line = ref f.Data.Lines[f.Line];
-                if (line.Advance > 0f)
+                if (line.Advance > 0f && !(f == heroine && line.Strikes && TooClose))      // too close, Separate takes her back instead
                 {
                     // a strike closes in until contact; a dodge spreads over its whole length
                     long end = line.Strikes ? line.ContactUs : line.EndUs, was = Math.Max(f.ActionUs - deltaUs, line.StartUs);
@@ -277,9 +279,53 @@ namespace NprLab.Combat
 
             var next = f.Position + step;
             if (keepOut) next = KeepOut(f.Position, next, other.Position);
-            next.x = Mathf.Clamp(next.x, -data.FloorHalfX, data.FloorHalfX);
-            next.z = Mathf.Clamp(next.z, data.FloorCenterZ - data.FloorHalfZ, data.FloorCenterZ + data.FloorHalfZ);
-            f.Position = next;
+            f.Position = OnFloor(next);
+        }
+
+        Vector3 OnFloor(Vector3 p)
+        {
+            p.x = Mathf.Clamp(p.x, -data.FloorHalfX, data.FloorHalfX);
+            p.z = Mathf.Clamp(p.z, data.FloorCenterZ - data.FloorHalfZ, data.FloorCenterZ + data.FloorHalfZ);
+            return p;
+        }
+
+        /// <summary>
+        /// Her running velocity after this much time. It always points where she faces, so a turn never slides sideways:
+        /// up to 90 degrees keeps the speed, and turning back loses it all.
+        /// </summary>
+        Vector3 Accelerate(long deltaUs)
+        {
+            float now = running.magnitude, want = heroine.Heading.magnitude * data.HeroineSpeed;
+            var way = want > 0f ? heroine.Heading.normalized : running.normalized;
+            if (want > 0f && now > 0f) now *= Mathf.Clamp01(1f + Vector3.Dot(running / now, way));
+            long ramp = want > now ? data.RunStartUs : data.RunStopUs;
+            now = ramp > 0 ? Mathf.MoveTowards(now, want, data.HeroineSpeed * deltaUs / ramp) : want;
+            return running = way * now;
+        }
+
+        bool TooClose => Flat(enemy.Position - heroine.Position).magnitude < data.StopDistance - 1e-4f;
+
+        /// <summary>
+        /// A dodge may leave her inside him. A strike takes her back to the stop distance exactly on the contact, anything else at running speed.
+        /// Where the border holds her, he gives way.
+        /// </summary>
+        void Separate(long deltaUs)
+        {
+            if (deltaUs <= 0 || State != FightState.Fighting || heroine.Action == ActionId.H_DODGE || !TooClose) return;
+            var gap = Flat(enemy.Position - heroine.Position);
+            float distance = gap.magnitude, missing = data.StopDistance - distance;
+            float walked = distance - Flat(enemy.Position - heroine.Previous).magnitude, back = data.HeroineSpeed * deltaUs * 1e-6f - walked;
+            if (heroine.Data.Lines.Length > 0)
+            {
+                ref readonly var line = ref heroine.Data.Lines[heroine.Line];
+                long was = heroine.ActionUs - deltaUs;
+                if (line.Strikes && was < line.ContactUs) back = missing * Math.Min(1f, deltaUs / (float)(line.ContactUs - was));
+            }
+            back = Mathf.Clamp(back, 0f, missing);
+            var toHim = distance > 1e-4f ? gap / distance : heroine.Forward;
+            heroine.Position = OnFloor(heroine.Position - toHim * back);
+            float lost = distance + back - Flat(enemy.Position - heroine.Position).magnitude;
+            if (lost > 1e-4f) enemy.Position = OnFloor(enemy.Position + toHim * lost);
         }
 
         void AimEnemy(long deltaUs)
@@ -346,6 +392,8 @@ namespace NprLab.Combat
             {
                 if (!KeepsCombo(action)) memoryEndUs = 0;                      // any strike uses it up; so do a hit taken and death
                 else if (IsLight(f.Action)) RememberCombo();
+                if (action == ActionId.H_DODGE) running = heading * data.HeroineSpeed;       // running out of a dodge is already at full speed
+                else if (action != ActionId.H_RUN && !(action == ActionId.H_IDLE && f.Action == ActionId.H_RUN)) running = Vector3.zero;
             }
             f.Set(action, data.Action(action, Phase));
             f.Heading = heading;
