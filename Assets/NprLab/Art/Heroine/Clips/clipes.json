@@ -1,6 +1,6 @@
 {
   "linhas": [
-    {"acao": "guarda",    "clipe": "GUARDA",     "entrada_ms": 160},
+    {"acao": "guarda",    "clipe": "GUARDA",     "entrada_ms": 160, "maos": 1},
     {"acao": "corrida",   "clipe": "CORRIDA",    "velocidade": 5.5, "entrada_ms": 130},
     {"acao": "arrancada", "clipe": "ARRANCADA",  "inicio_ms": 0, "saida_ms": -1, "entrada_ms": 100},
     {"acao": "freada",    "clipe": "FREADA",     "inicio_ms": 0, "saida_ms": -1, "entrada_ms": 100},
@@ -8,10 +8,11 @@
     {"acao": "curva_d",   "clipe": "CURVA_D",    "inicio_ms": 0, "saida_ms": -1, "entrada_ms": 80},
     {"acao": "H_DODGE",   "clipe": "ESQUIVA",    "inicio_ms": 0, "saida_ms": -1, "entrada_ms": 50},
     {"acao": "esquiva_recuo", "clipe": "ESQUIVA_RECUO", "inicio_ms": 0, "saida_ms": -1, "entrada_ms": 50},
-    {"acao": "H_LIGHT_1", "clipe": "COMBO_LEVE", "inicio_ms": 0,    "contato_ms": 167,  "saida_ms": 333,  "entrada_ms": 90},
-    {"acao": "H_LIGHT_2", "clipe": "COMBO_LEVE", "inicio_ms": 333,  "contato_ms": 450,  "saida_ms": 617,  "entrada_ms": 70},
-    {"acao": "H_LIGHT_3", "clipe": "COMBO_LEVE", "inicio_ms": 617,  "contato_ms": 783,  "saida_ms": 1050, "entrada_ms": 70, "entradas": [{"de": "H_SLAM", "entrada_ms": 130}]},
-    {"acao": "H_LIGHT_4", "clipe": "COMBO_LEVE", "inicio_ms": 1050, "contato_ms": 1500, "saida_ms": 1950, "entrada_ms": 70},
+    {"acao": "H_LIGHT_1", "clipe": "COMBO_LEVE", "inicio_ms": 0,    "contato_ms": 200,  "saida_ms": 333,  "entrada_ms": 90, "maos": 1},
+    {"acao": "H_LIGHT_2", "clipe": "COMBO_LEVE", "inicio_ms": 333,  "contato_ms": 467,  "saida_ms": 617,  "entrada_ms": 70, "maos": 1},
+    {"acao": "H_LIGHT_3", "clipe": "COMBO_LEVE", "inicio_ms": 617,  "contato_ms": 779,  "saida_ms": 1050, "entrada_ms": 70, "maos": 1, "entradas": [{"de": "H_SLAM", "entrada_ms": 130}]},
+    {"acao": "H_LIGHT_4", "clipe": "COMBO_LEVE", "inicio_ms": 1050, "contato_ms": 1500, "saida_ms": 1950, "entrada_ms": 70, "maos": 1},
+    {"acao": "combo_fim", "clipe": "COMBO_FIM",  "inicio_ms": 0,    "saida_ms": -1,     "entrada_ms": 50, "maos": 1},
     {"acao": "H_HEAVY",   "clipe": "PESADO",     "inicio_ms": 0,    "contato_ms": 317,  "saida_ms": 850,  "entrada_ms": 80},
     {"acao": "pesado_carga", "clipe": "CARGA",   "inicio_ms": 0,    "saida_ms": -1,     "entrada_ms": 100},
     {"acao": "H_LAUNCH",  "clipe": "LANCADOR",   "inicio_ms": 0,    "contato_ms": 167,  "saida_ms": -1,   "entrada_ms": 90},

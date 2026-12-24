@@ -272,9 +272,11 @@ namespace NprLab.Combat
             bool other = Array.IndexOf(Environment.GetCommandLineArgs(), "-nprCombo") >= 0;
             var head = Array.Find(director.heroineBody.GetComponentsInChildren<Transform>(), h => h.name.EndsWith("Head", StringComparison.OrdinalIgnoreCase));
             var clips = director.heroineBody.GetComponentInChildren<ClipFighter>();
-            var moves = new System.Text.StringBuilder("frame,action,hit,clip,palm,holdL,holdR,lx,lz,rx,rz,hips,ahead,distance,ly,ry,ms,stop,himAction,himY\n");
+            var moves = new System.Text.StringBuilder("frame,action,hit,clip,palm,holdL,holdR,lx,lz,rx,rz,hips,ahead,distance,ly,ry,ms,stop,himAction,himY,gap,inside,lineX,lineZ,edgeX,edgeY,edgeZ\n");
             bool kit = Array.IndexOf(Environment.GetCommandLineArgs(), "-nprKit") >= 0;
             Seen her = new Seen(director.heroineBody), him = new Seen(director.enemyBody);
+            var axe = Array.Find(director.heroineBody.GetComponentsInChildren<Transform>(), h => h.name == "Axe");
+            var axeMesh = axe != null ? axe.GetComponentInChildren<MeshFilter>() : null;
             yield return Frames(30);
             director.Sim.HitLanded += e => last = e.Action + ":" + e.Hit;
             Vector3 through = Vector3.zero; float inside = 0f, his = 0f, seen = 0f, shown = 0f;
@@ -307,8 +309,8 @@ namespace NprLab.Combat
                 track.Append(string.Format(numbers, "{0},{1},{2},{3},{4:0.000},{5:0.00},{6:0.0000},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000},{11:0.0000},{12:0.00},{13:0.00},{14:0.0},{15:0.000},{16:0.000},{17:0.000},{18:0.000},{19},{20:0.00},{21:0.000},{22:0.000}\n",
                     f, part, Heroine.Action, last, way.magnitude, Mathf.Abs(turning), turn.y, turn.x, turn.z, eye.position.x, eye.position.y, eye.position.z, rig.view.fieldOfView, rig.AssistSpeed, beside, inside, his, seen, shown,
                     rig.Reframing ? 1 : 0, Shader.GetGlobalFloat("_VerseRush"), rig.view.WorldToViewportPoint(head.position).x, rig.view.WorldToViewportPoint(head.position).y));
-                if (clips != null) moves.Append(string.Format(numbers, "{0},{1},{2},{3:0.0000},{4:0.0000},{5},{6},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000},{11:0.000},{12:0.000},{13:0.000},{14:0.000},{15:0.000},{16},{17},{18},{19:0.000}\n",
-                    f, Heroine.Action, last, clips.ClipSeconds, clips.PalmGap, clips.Holds(true) ? 1 : 0, clips.Holds(false) ? 1 : 0, clips.ToeAt(true).x, clips.ToeAt(true).z, clips.ToeAt(false).x, clips.ToeAt(false).z, clips.HipsHeight, clips.Ahead, way.magnitude, clips.ToeAt(true).y, clips.ToeAt(false).y, Heroine.ActionMs, Heroine.InHitstop ? 1 : 0, Enemy.Action, Enemy.Position.y));
+                if (clips != null) moves.Append(string.Format(numbers, "{0},{1},{2},{3:0.0000},{4:0.0000},{5},{6},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000},{11:0.000},{12:0.000},{13:0.000},{14:0.000},{15:0.000},{16},{17},{18},{19:0.000}{20}\n",
+                    f, Heroine.Action, last, clips.ClipSeconds, clips.PalmGap, clips.Holds(true) ? 1 : 0, clips.Holds(false) ? 1 : 0, clips.ToeAt(true).x, clips.ToeAt(true).z, clips.ToeAt(false).x, clips.ToeAt(false).z, clips.HipsHeight, clips.Ahead, way.magnitude, clips.ToeAt(true).y, clips.ToeAt(false).y, Heroine.ActionMs, Heroine.InHitstop ? 1 : 0, Enemy.Action, Enemy.Position.y, axeMesh != null ? Blade(him, axeMesh, axe, way.normalized, numbers) : ",,,,,,,"));
                 if (!pictures) continue;
                 var full = ScreenCapture.CaptureScreenshotAsTexture();
                 File.WriteAllBytes(Path.Combine(folder, $"f{recorded++:0000}.jpg"), full.EncodeToJPG(95));
@@ -317,6 +319,31 @@ namespace NprLab.Combat
             File.WriteAllText(Path.Combine(folder, "track.csv"), track.ToString());
             if (clips != null) File.WriteAllText(Path.Combine(folder, "clips.csv"), moves.ToString());         // for checking contacts, the left hand and the feet
             Application.Quit(0);
+        }
+
+        /// <summary>
+        /// The head of the axe against his body: the shortest way between them and how many of his vertices are in it, then where its middle is from him,
+        /// to the right of her line to him and along it, and where on the head he is nearest. Metres; the head is the box of its mesh from the lower end of the blades up.
+        /// </summary>
+        static string Blade(Seen him, MeshFilter mesh, Transform axe, Vector3 line, IFormatProvider numbers)
+        {
+            var low = Array.Find(axe.GetComponentsInChildren<Transform>(), t => t.name == "blade_base");
+            var box = mesh.sharedMesh.bounds;
+            Vector3 up = mesh.transform.InverseTransformDirection(axe.parent.up), a = box.min, b = box.max;
+            int along = Mathf.Abs(up.x) > 0.7f ? 0 : Mathf.Abs(up.y) > 0.7f ? 1 : 2;
+            float foot = mesh.transform.InverseTransformPoint(low.position)[along];
+            if (up[along] > 0f) a[along] = foot; else b[along] = foot;
+            float least = float.MaxValue; int within = 0; var nearest = Vector3.zero;
+            foreach (var p in him.Points())
+            {
+                var q = mesh.transform.InverseTransformPoint(p);
+                var on = new Vector3(Mathf.Clamp(q.x, a.x, b.x), Mathf.Clamp(q.y, a.y, b.y), Mathf.Clamp(q.z, a.z, b.z));
+                float away = Vector3.Distance(p, mesh.transform.TransformPoint(on));
+                if (away <= 1e-5f) within++;
+                if (away < least) { least = away; nearest = on - (a + b) * 0.5f; }
+            }
+            var middle = mesh.transform.TransformPoint((a + b) * 0.5f) - him.Root.position;
+            return string.Format(numbers, ",{0:0.000},{1},{2:0.000},{3:0.000},{4:0.000},{5:0.000},{6:0.000}", least, within, Vector3.Dot(middle, Vector3.Cross(Vector3.up, line)), Vector3.Dot(middle, line), nearest.x, nearest.y, nearest.z);
         }
 
         static readonly string[] Parts = { "parada", "corrida", "combo 1", "pausa", "esquiva", "corre para longe", "meia-volta", "combo 2 some de vista", "pausa 2", "atravessa", "combo 3", "vira 90 graus", "esquiva sem direcao", "recuo e golpe", "recuo e corrida", "fim" };
@@ -417,8 +444,16 @@ namespace NprLab.Combat
             /// <summary>Share of its vertices inside the picture.</summary>
             public float Inside { get; private set; }
 
+            public readonly Transform Root;
+            /// <summary>His skin in the world, without the scarf.</summary>
+            public System.Collections.Generic.IEnumerable<Vector3> Points()
+            {
+                for (int i = 0; i < skins.Length; i++) { var all = Bake(skins[i]); for (int k = 0; k < all.Length; k++) if (!scarf[i][k]) yield return all[k]; }
+            }
+
             public Seen(Transform root)
             {
+                Root = root;
                 skins = root.GetComponentsInChildren<SkinnedMeshRenderer>();
                 // the weights are not readable in a player: pull the scarf bones away and see which vertices follow
                 bool IsScarf(Transform t) => t.name.StartsWith("scarf", StringComparison.OrdinalIgnoreCase);

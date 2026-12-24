@@ -14,7 +14,7 @@ namespace NprLab.Combat
         public sealed class Row
         {
             /// <summary>An ActionId, or for movement: guarda, corrida (one row per gait), arrancada, freada, curva_e, curva_d; esquiva_recuo: H_DODGE when she goes back;
-            /// pesado_carga: loop while H_HEAVY is held; queda: the fall without a slam and its landing. In the air FightSim brings the height, so the clip has only what the hips do around it.</summary>
+            /// pesado_carga: loop while H_HEAVY is held; queda: the fall without a slam and its landing; combo_fim: H_LIGHT_4 from its contact on, when no other strike was asked for. In the air FightSim brings the height, so the clip has only what the hips do around it.</summary>
             public string acao;
             public string clipe;
             /// <summary>contato_ms -1: no contact, the clip is fitted to the length of the action, so it always plays whole. saida_ms: where she goes back to the guard; -1 is the end of the clip.</summary>
@@ -25,6 +25,8 @@ namespace NprLab.Combat
             public Entry[] entradas = Array.Empty<Entry>();
             /// <summary>Gaits only: the speed over the floor the clip was made for, m/s.</summary>
             public float velocidade;
+            /// <summary>Hands on the handle in this clip. 1: the left one is free and nothing pulls it, however close it passes. 2: it holds whenever the clip has it on the handle.</summary>
+            public int maos = 2;
         }
 
         [Serializable]
@@ -41,7 +43,7 @@ namespace NprLab.Combat
         public int Clip;                                 // -1: missing
         public float Start, Contact, Exit, Enter, Speed;
         public float[] EnterAfter;                       // by ActionId, seconds; 0: Enter. Null: always Enter
-        public bool Loop;
+        public bool Loop, OneHand;
         public Vector3 From, Way;                        // hips on the floor plane at Start, and from there to the reference instant
         public float WayEnd;
         public Vector3[] Path;                           // starts, stops and turns only: the hips on the floor, 60 per second from Start
@@ -70,7 +72,7 @@ namespace NprLab.Combat
         }
 
         /// <summary>Share of the way done, which ends at the contact.</summary>
-        public float Done(float seconds) => Loop ? seconds / WayEnd : Mathf.Clamp01((seconds - Start) / Mathf.Max(WayEnd - Start, 0.001f));
+        public float Done(float seconds) => WayEnd <= Start ? 1f : Loop ? seconds / WayEnd : Mathf.Clamp01((seconds - Start) / Mathf.Max(WayEnd - Start, 0.001f));
 
         /// <summary>Same as Done, but as the hips go in the clip: slow while she winds up, then all at once.</summary>
         public float Gone(float seconds)

@@ -74,6 +74,9 @@ namespace NprLab.Combat
 
         // ---- time ----
 
+        /// <summary>For the pose only: the player already asked for the next light attack.</summary>
+        public bool AttackAsked => buffered == Command.Attack;
+
         /// <summary>Advances by real time. Button presses go to the first step of this call, or wait for the next call if no step fits.</summary>
         public void Advance(long deltaUs, in FightInput input)
         {

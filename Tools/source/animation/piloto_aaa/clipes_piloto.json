@@ -1,0 +1,9 @@
+{
+  "linhas": [
+    {"acao": "H_LIGHT_1", "clipe": "COMBO_LEVE", "inicio_ms": 0,    "contato_ms": 200,  "saida_ms": 333,  "entrada_ms": 90},
+    {"acao": "H_LIGHT_2", "clipe": "COMBO_LEVE", "inicio_ms": 333,  "contato_ms": 467,  "saida_ms": 617,  "entrada_ms": 70},
+    {"acao": "H_LIGHT_3", "clipe": "COMBO_LEVE", "inicio_ms": 617,  "contato_ms": 783,  "saida_ms": 1050, "entrada_ms": 70},
+    {"acao": "H_LIGHT_4", "clipe": "COMBO_LEVE", "inicio_ms": 1050, "contato_ms": 1500, "saida_ms": 1950, "entrada_ms": 70},
+    {"acao": "combo_fim", "clipe": "COMBO_FIM",  "inicio_ms": 0,    "saida_ms": -1,     "entrada_ms": 50}
+  ]
+}

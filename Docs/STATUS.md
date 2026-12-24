@@ -1,5 +1,11 @@
 # Andamento da demo
 
+> **Projeto encerrado por enquanto em 24/12/2026, por decisão do Renan.** Motivo: o resultado das animações e a qualidade dos agents de animação e de efeitos ficaram abaixo do que ele queria. Ele pretende voltar quando os agents estiverem melhores. O repositório fica como estudo.
+>
+> **Onde parou:** versão 7 jogável (kit com pesado, lançador, aéreos e mergulho; 205 testes) e estilo Neon aprovado por ele. O combo com uma mão entrou no projeto e compila, mas **não foi conferido nem testado**. Os raios do estilo Neon estavam no começo e não entraram.
+>
+> **O que aprendemos:** poses por script chegaram a cerca de 6,5 de 10 na avaliação do crítico visual, e o animator estimou 6 ou 7 como teto. Agents que só veem quadros parados não julgam ritmo nem peso. Para retomar, comece por movimento capturado ou clipes profissionais, e só depois efeitos e câmera.
+
 Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada etapa. É por aqui que uma conversa nova retoma o trabalho.
 
 **Marco atual:** D1 (specs) e D2 (refino do modelo), em paralelo

@@ -1,0 +1,2 @@
+import json,os,numpy as np; D=os.path.dirname(os.path.abspath(__file__)); a=json.load(open(D+'/rest_4cor.json')); b=json.load(open(D+'/rest.json'))
+print('CMP ossos',a['bones']==b['bones'],'M',abs(np.array(a['M'])-np.array(b['M'])).max(),'axe',abs(np.array(a['axe'])-np.array(b['axe'])).max(),'dedos',max(abs(np.array(a['fingers'][n])-np.array(b['fingers'][n])).max() for n in a['fingers']),'grip',{l:abs(np.array(a['grip'][l])-np.array(b['grip'][l])).max() for l in a['grip']})
