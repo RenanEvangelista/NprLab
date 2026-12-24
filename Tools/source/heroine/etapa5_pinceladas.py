@@ -98,4 +98,4 @@ if __name__ == '__main__':
     bpy.ops.wm.open_mainfile(filepath=os.path.join(TRAB, '4_cor.blend')); bpy.data.objects['heroina_rig'].data.pose_position = 'REST'; bpy.context.view_layer.update(); ruim = 0
     for n in ('heroina', 'machado'):
         d = malha(bpy.data.objects[n]); img, m, r = assar(d); a = os.path.join(TRAB, f'stroke_map_{n}.png'); gravar(a, img); v = ler_mapa(pixels(a), m); ok = min(r['cobertura'], v['cobertura']) >= .99; ruim += not ok; print('PASSA' if ok else 'FALHA', '13', n, r, 'lido do arquivo', v)
-    sys.exit(1 if ruim else 0)
+    sys.exit(3 if ruim else 0)                                      # 3: criterio nao cumprido, mapa gravado; 1: erro

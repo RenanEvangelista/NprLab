@@ -16,7 +16,8 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D2 refino do modelo, etapas 1 e 2 (malha e rig) | character-artist | 1 | **aprovado pelo Renan em 24/12/2026** (forma e poses). 36.056 e 8.858 triângulos. Ressalvas: emenda do cabelo no ombro esquerdo, axila amassa com braços erguidos |
 | D2 UV e cor, até a Parada 2 | character-artist | 1 | **casaco B aprovado pelo Renan** (24/12/2026) (imagens 3 a 6 em `Docs/Refs/bowa/3dmodels/trabalho`). Só a B passa no critério 10. Corpo novo avaliado: recomendado só para criar animações, sem trocar o modelo |
 | D2 etapa 5: mapa de pinceladas | character-artist | 4 | heroína passa (99,67%). **Machado não cumpre o critério 13: 98,93%, pede 99%**; a falta está em parafusos de 1 a 2 cm. Espera o Renan aceitar ou não |
-| D2 etapa 6: FBX finais; depois, cor pensada para a pipeline Verse, a partir do render na Unity | character-artist | 1 | em andamento, casaco B |
+| D2 etapa 6: FBX finais | character-artist | 1 | pronta: critérios 14 e 15 passam, conferidos no Blender; falta ver a importação na Unity. Mão esquerda entra até 9 mm no cabo, com ajuste de 10 mm a aplicar nos clipes |
+| D2 cor pensada para a pipeline Verse | character-artist | 0 | espera capturas da heroína na Unity (`Results/heroina_unity`) |
 | D1 specs | game-director | 1 | prontas em `Docs/specs/D1-*.md`, conferidas pelo coordenador. Fatias A, B e C; só a A está congelada |
 | D1-A dados (`fight.json`) e lacunas da ficha | combat-designer | 1 | pronto: ficha e JSON iguais, conferidos por script |
 | D1-A contratos, simulação, comandos e HUD, com inimigo parado como alvo | gameplay-engineer | 1 | pronto fora da Unity: critérios 1 a 6 passam em programa de console, refeito pelo coordenador. HUD e mouse não vistos |
