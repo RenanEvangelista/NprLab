@@ -6,9 +6,9 @@
     {"acao": "freada",    "clipe": "FREADA",     "inicio_ms": 0, "saida_ms": -1, "entrada_ms": 100},
     {"acao": "curva_e",   "clipe": "CURVA_E",    "inicio_ms": 0, "saida_ms": -1, "entrada_ms": 80},
     {"acao": "curva_d",   "clipe": "CURVA_D",    "inicio_ms": 0, "saida_ms": -1, "entrada_ms": 80},
-    {"acao": "H_LIGHT_1", "clipe": "COMBO_LEVE", "inicio_ms": 50,   "contato_ms": 217,  "saida_ms": 335,  "entrada_ms": 90},
-    {"acao": "H_LIGHT_2", "clipe": "COMBO_LEVE", "inicio_ms": 327,  "contato_ms": 500,  "saida_ms": 640,  "entrada_ms": 90},
-    {"acao": "H_LIGHT_3", "clipe": "COMBO_LEVE", "inicio_ms": 640,  "contato_ms": 933,  "saida_ms": 1090, "entrada_ms": 90},
-    {"acao": "H_LIGHT_4", "clipe": "COMBO_LEVE", "inicio_ms": 1110, "contato_ms": 1533, "saida_ms": 2000, "entrada_ms": 90}
+    {"acao": "H_LIGHT_1", "clipe": "COMBO_LEVE", "inicio_ms": 0,    "contato_ms": 200,  "saida_ms": 400,  "entrada_ms": 90},
+    {"acao": "H_LIGHT_2", "clipe": "COMBO_LEVE", "inicio_ms": 400,  "contato_ms": 517,  "saida_ms": 717,  "entrada_ms": 70},
+    {"acao": "H_LIGHT_3", "clipe": "COMBO_LEVE", "inicio_ms": 717,  "contato_ms": 900,  "saida_ms": 1233, "entrada_ms": 70},
+    {"acao": "H_LIGHT_4", "clipe": "COMBO_LEVE", "inicio_ms": 1233, "contato_ms": 1850, "saida_ms": 2350, "entrada_ms": 70}
   ]
 }
