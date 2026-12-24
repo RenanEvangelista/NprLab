@@ -49,6 +49,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 - 24/12/2026: quer animações bem frenéticas e efeitos de grande impacto, como em Wuthering Waves. Entra na spec da D1-A2: referência de ritmo estudada pelo combat-designer antes de mexer na ficha, e uma primeira leva de efeitos de impacto do vfx-artist já nessa versão, sem esperar o D4. Limites: ação legível, nenhum passe novo de tela cheia, p99 de 33,33 ms.
 - 24/12/2026: respondeu "ok" ao pedido de aprovação da forma e das poses da heroína; o artista segue para a cor (Parada 2).
 - 24/12/2026: **jogou a prévia da versão 1 e não gostou.** Animações dos golpes duras, travadas, nada fluidas nem realistas; câmera sem efeito percebido durante os ataques. Referência: Augusta, de Wuthering Waves (arma pesada, fluida, com impacto no golpe e na câmera). Consequência: o corpo deixa de usar poucas poses paradas em 12 por segundo; a D1-A2 só volta depois que o combo leve agradar.
+- 24/12/2026: **foco em qualidade gráfica, animação e combate.** Resposta ao comando e FPS ficam para depois e não travam esta primeira demonstração: o critério 7 (resposta) e a escolha entre 30 e 60 FPS estão adiados, não aprovados. As medições continuam sendo registradas.
 
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.
