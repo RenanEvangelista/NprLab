@@ -30,7 +30,8 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D1-A avanço até o alvo | combat-designer, gameplay-engineer | 1 | pronto: segurando direção, 7 acertos e 56 de dano no executável |
 | D1-A movimento contínuo (corpo em todo quadro, IK, inércia no tecido): prova com leve 3 e pesado | animator | 1 | **espera o Renan**, vídeos em `Results/movimento_v1`. O sistema toca clipes de outras fontes (GLB ou FBX). Pés ainda deslizam em 1/4 dos quadros junto ao chão; leves 1, 2 e 4 ainda sem clipe. Pede contato em 290 ms (leve 3) e 640 ms (pesado). Ainda numa cópia |
 | Combo de 4 golpes animado à mão no rig da heroína, com o machado dela | animator | 1 | em andamento; primeiro um esboço em vídeo para o Renan |
-| D1-A câmera atrás da heroína, livre no mouse, com correção suave para o inimigo | camera-feel-designer | 4 | **espera o Renan jogar** `Builds/Jogar_camera_v3`; vídeo em `Results/camera_v3/final/video`. Sem inclinação nem impacto nos golpes 1 a 3. Fraco: ele fica grande na frente quando ela dá a volta. O roteiro do `FightRunner` e o critério 10 precisam ser refeitos para esta vista |
+| Corrida, arrancada, freada, curva e guarda no rig da heroína | animator | 0 | logo depois do esboço do combo |
+| D1-A câmera atrás da heroína, livre no mouse, com correção suave para o inimigo | camera-feel-designer | 4 | **aprovada pelo Renan jogando** `Builds/Jogar_camera_v3` (24/12/2026): não mudar posição, distância nem velocidade de volta. Sem inclinação nem impacto nos golpes 1 a 3. Fraco: ele fica grande na frente quando ela dá a volta. O roteiro do `FightRunner` e o critério 10 precisam ser refeitos para esta vista |
 | Efeitos de impacto na Unity e fundo sem prédios (315° a 45°) | graphics-engineer | 1 | em andamento, com a Unity |
 | D1-A2 contratos, regras, comandos e barra de energia | gameplay-engineer | 1 | em andamento, numa cópia |
 | D1-A testes, `FightRunner` e medição | qa-performance, depois visual-critic | 1 | 86 de 86 testes passam; medidor pronto (`Tools/run_fight.ps1`). Ensaio não oficial: p99 7,0 ms. **Falham:** enquadramento 58,4% (90,4% sem cachecóis; pede 95%), cerca de 150 bytes por quadro no HUD, resposta a 30 FPS 64,6 ms (pede 50; a 60 FPS dá 32). Medição oficial espera animação, câmera e efeitos |
@@ -57,6 +58,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 - 24/12/2026: **recusou a câmera do ciclo 3** (dor de cabeça, posição errada). Quer a câmera de Wuthering Waves: atrás da personagem, movida pelo jogador durante o combate, com o jogo corrigindo o foco para o inimigo.
 - 24/12/2026: achou uma ferramenta que anima por prompts e vai gerar os clipes; arquivos em `Docs/Refs/animacoes` (fora do Git). Nome, licença e formato da ferramenta ainda não informados.
 - 24/12/2026: quer a heroína e o machado dele no jogo logo. Ferramentas externas de animação seguem em avaliação por ele; por enquanto o animator cria animações realistas e fortes direto no rig.
+- 24/12/2026: **aprovou a câmera**: sem dor de cabeça, gira 360°, volta ao inimigo e distância boas. O que segue ruim para ele: o modelo provisório, a animação dos golpes e a do andar. Essa é a prioridade.
 
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.
