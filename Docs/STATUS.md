@@ -22,11 +22,12 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | Ritmo da heroína: estudo, ficha e JSON sem postura, kit de ataque | combat-designer | 1 | pronto: 1.340 células iguais entre ficha e JSON; 4,60 acertos/s na simulação (antes 2,63). Sensação só se julga jogando |
 | D1-A2 spec e regras de altura | game-director, combat-designer | 1 | prontas: `Docs/specs/D1-a2-kit-ataque.md` e ficha, seção 5. As três rotas fecham no papel; nada simulado |
 | D1-A2 primeira leva de efeitos | vfx-artist | 1 | em andamento, numa cópia fora do projeto |
-| D1-A câmera da luta e impacto | camera-feel-designer | 2 | em andamento, numa cópia: machado sai pelo topo no golpe 4, pés cortados perto da lente, inimigo na frente da lente nos cantos |
+| D1-A câmera da luta e impacto | camera-feel-designer | 2 | pronta e vista no executável (`Results/fight_a4`): machado inteiro no golpe 4 e ninguém na frente da lente. Ela ocupa 44 a 45% da altura de perto (antes 56%). No canto a 245° a composição fica fraca |
 | D1-A montagem da cena e executável | graphics-engineer | 1 | pronta: o executável abre e a heroína bate no alvo; vazio lateral coberto; laboratório idêntico pixel a pixel, segundo o agent |
 | D1-A integração: memória de combo, reação do alvo, lados e HUD | gameplay-engineer | 1 | pronta: jogada com teclado e mouse simulados; combo de 7 acertos e 56 de dano. Arco do golpe 3 fica de perfil e quase não aparece (vfx-artist) |
-| D1-A avanço até o alvo: segurando direção, o golpe 4 saiu a 3,4 m e errou o acerto principal | combat-designer, depois gameplay-engineer | 1 | em andamento |
-| D1-A testes, capturas e medição | qa-performance, depois visual-critic | 0 | espera a integração e a câmera |
+| D1-A avanço até o alvo | combat-designer, gameplay-engineer | 1 | pronto: segurando direção, 7 acertos e 56 de dano no executável |
+| D1-A desenho da investida no avanço longo | animator | 1 | em andamento, numa cópia |
+| D1-A testes, `FightRunner` e medição | qa-performance, depois visual-critic | 1 | testes e medidor em andamento; medição oficial espera investida, efeitos e nenhum outro agent rodando |
 
 ## Decisões do Renan
 - 23/12/2026: demo com uma heroína original de machado, um inimigo, combate no estilo de Wuthering Waves.

@@ -6,7 +6,7 @@ namespace NprLab.Combat
     /// <summary>Two health bars, the key list, the combo counter, the result and the F1 panel. Text is cached; only the F1 panel builds strings.</summary>
     public sealed class FightHud : MonoBehaviour, IFightPresenter
     {
-        const float DesignHeight = 720f, ComboSeconds = 1f, KeysSeconds = 10f;
+        const float DesignHeight = 720f, ComboSeconds = 1.5f, KeysSeconds = 10f;
         static readonly Color Ink = new Color(0.06f, 0.04f, 0.12f, 0.85f), HeroineColor = new Color(0.93f, 0.22f, 0.66f), EnemyColor = new Color(1f, 0.62f, 0.2f);
         static readonly ActionId[] Watched = { ActionId.H_DODGE, ActionId.H_LIGHT_1, ActionId.H_LIGHT_2, ActionId.H_LIGHT_3, ActionId.H_LIGHT_4, ActionId.H_RUN };
 

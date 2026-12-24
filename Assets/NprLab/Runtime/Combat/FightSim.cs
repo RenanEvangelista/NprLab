@@ -21,9 +21,10 @@ namespace NprLab.Combat
         readonly Fighter heroine = new Fighter(FighterId.Heroine), enemy = new Fighter(FighterId.Enemy);
 
         int seed;
-        long timeUs, carryUs, nextDecideUs, bufferAgeUs, memoryEndUs;       // memoryEndUs is on her clock, so hitstop holds it
+        long timeUs, carryUs, nextDecideUs, bufferAgeUs, bufferLimitUs, memoryEndUs;       // memoryEndUs is on her clock, so hitstop holds it
         Command buffered;
         ActionId memory;                                 // light attack kept while she runs, dodges or stops
+        bool approaching;                                // decided once, when her strike starts
         FightInput pending;
         Vector3 enemyMove;
 
@@ -103,7 +104,7 @@ namespace NprLab.Combat
         {
             if (heroine.Action == ActionId.H_DEATH) return;
             if (IsLight(heroine.Action) && heroine.Done) RememberCombo();       // before an attack given at this very instant
-            if (bufferAgeUs > data.BufferUs) buffered = Command.None;
+            if (bufferAgeUs > bufferLimitUs) buffered = Command.None;
 
             var fresh = input.DodgeDown ? Command.Dodge : input.AttackDown ? Command.Attack : Command.None;   // the loser is dropped
             bool freshOpen = IsOpen(fresh), bufferedOpen = IsOpen(buffered);
@@ -115,7 +116,10 @@ namespace NprLab.Combat
             }
             var ready = bufferedOpen ? buffered : Command.None;
             if (bufferedOpen) buffered = Command.None;
-            if (fresh != Command.None && !freshOpen) { buffered = fresh; bufferAgeUs = 0; }
+            if (fresh != Command.None && !freshOpen) {
+                buffered = fresh; bufferAgeUs = 0;
+                bufferLimitUs = fresh == Command.Attack && heroine.Action == ActionId.H_LIGHT_4 ? data.BufferLight4Us : data.BufferUs;
+            }
             if (ready != Command.None) { Execute(ready, input.Move); return; }
 
             if (heroine.HitstopUs > 0) return;
@@ -186,8 +190,21 @@ namespace NprLab.Combat
                 Begin(heroine, target, move.sqrMagnitude > 1e-4f ? move.normalized : -heroine.Forward);      // no stick: straight back
                 return;
             }
-            heroine.Face(Flat(enemy.Position - heroine.Position));
+            var toEnemy = Flat(enemy.Position - heroine.Position);
+            heroine.Face(toEnemy);
+            approaching = Approaches(target) && toEnemy.magnitude <= data.ApproachLimit + 1e-4f;
             Begin(heroine, target, heroine.Forward);
+        }
+
+        /// <summary>Strikes whose first line stretches to reach the enemy. The air ones and H_ULT keep their fixed advance.</summary>
+        static bool Approaches(ActionId a) => IsLight(a) || a == ActionId.H_HEAVY || a == ActionId.H_LAUNCH;
+
+        /// <summary>Stretched advance of this step: whatever is missing to arrive at the goal exactly on the contact, never slower than the table.</summary>
+        float ApproachStep(in ActionLine line, long wasUs, long movedUs)
+        {
+            float missing = Flat(enemy.Position - heroine.Position).magnitude - data.ApproachGoal;
+            float speed = Mathf.Min(missing / ((line.ContactUs - wasUs) * 1e-6f), data.ApproachMaxSpeed);
+            return Mathf.Max(speed, line.Advance / ((line.ContactUs - line.StartUs) * 1e-6f)) * movedUs * 1e-6f;
         }
 
         // ---- enemy ----
@@ -246,7 +263,7 @@ namespace NprLab.Combat
                     // a strike closes in until contact; a dodge spreads over its whole length
                     long end = line.Strikes ? line.ContactUs : line.EndUs, was = Math.Max(f.ActionUs - deltaUs, line.StartUs);
                     long moved = Math.Min(f.ActionUs, end) - was;
-                    if (moved > 0) step = f.Heading * (line.Advance * moved / (end - line.StartUs));
+                    if (moved > 0) step = f.Heading * (f == heroine && approaching && f.Line == 0 && line.Strikes ? ApproachStep(line, was, moved) : line.Advance * moved / (end - line.StartUs));
                     keepOut = f.Action != ActionId.H_DODGE;                    // the only action that passes through him
                 }
                 if (f.PushLeft != Vector3.zero)
@@ -345,7 +362,9 @@ namespace NprLab.Combat
             var f = id == FighterId.Heroine ? heroine : enemy;
             var view = View(f);
             // adds the part of a step left over from the last frame, so 5 ms steps never show as jitter
-            view.Position += (f.Position - f.Previous) * (carryUs / (float)StepUs);
+            // ... except once a strike has arrived: she would show past her stop and come back
+            bool arrived = f.HitstopUs > 0 || f.Data.Lines.Length > 0 && f.Data.Lines[f.Line].Strikes && f.ActionUs >= f.Data.Lines[f.Line].ContactUs;
+            if (!arrived) view.Position += (f.Position - f.Previous) * (carryUs / (float)StepUs);
             return view;
         }
 

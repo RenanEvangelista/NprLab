@@ -11,6 +11,8 @@ namespace NprLab.Combat
         readonly FightCameraSettings settings;
         Vector3 aim, aimSpeed, aimTarget;
         float distance, distanceSpeed, distanceTarget;
+        Vector2 shift, shiftSpeed, shiftTarget;                       // of the eye, along the picture: x right, y up
+        float side = 1f;                                              // side of the lens where he passes
 
         public FightCameraRig(FightCameraSettings settings)
         {
@@ -32,6 +34,7 @@ namespace NprLab.Combat
         {
             aim = aimTarget = AimFor(heroine, enemy); aimSpeed = Vector3.zero;
             distance = distanceTarget = DistanceFor(heroine, enemy); distanceSpeed = 0f;
+            shift = shiftTarget = ShiftFor(heroine, enemy); shiftSpeed = Vector2.zero;
         }
 
         public void Step(Vector3 heroine, Vector3 enemy, Vector2 look, float dt)
@@ -49,19 +52,25 @@ namespace NprLab.Combat
             float held = Mathf.Max(needed, needed + (distanceTarget - needed) * Mathf.Exp(-settings.closeRate * dt));
             Damped.Follow(ref distance, ref distanceSpeed, distanceTarget, held, settings.distanceRate, dt);
             distanceTarget = held;
+
+            var newShift = ShiftFor(heroine, enemy);
+            Damped.Follow(ref shift.x, ref shiftSpeed.x, shiftTarget.x, newShift.x, settings.shiftRate, dt);
+            Damped.Follow(ref shift.y, ref shiftSpeed.y, shiftTarget.y, newShift.y, settings.shiftRate, dt);
+            shiftTarget = newShift;
         }
 
         /// <summary>Places the eye. Push is a fraction of the picture height, zoom a fraction of the distance; both add to the follow without feeding it.</summary>
         public void Place(Vector3 push, float zoom)
         {
             var back = Rotation * Vector3.back;
+            var middle = aim + Rotation * new Vector3(shift.x, shift.y, 0f);
             float d = distance;
-            if (back.x > 1e-4f) d = Mathf.Min(d, (settings.eyeMaxX - aim.x) / back.x);
-            else if (back.x < -1e-4f) d = Mathf.Min(d, (settings.eyeMaxX + aim.x) / -back.x);
-            if (back.z > 1e-4f) d = Mathf.Min(d, (settings.eyeMaxZ - aim.z) / back.z);
+            if (back.x > 1e-4f) d = Mathf.Min(d, (settings.eyeMaxX - middle.x) / back.x);
+            else if (back.x < -1e-4f) d = Mathf.Min(d, (settings.eyeMaxX + middle.x) / -back.x);
+            if (back.z > 1e-4f) d = Mathf.Min(d, (settings.eyeMaxZ - middle.z) / back.z);
 
             float pictureHeight = 2f * d * HalfHeight;
-            var eye = aim + back * (d * (1f - zoom)) + push * pictureHeight;
+            var eye = middle + back * (d * (1f - zoom)) + push * pictureHeight;
             eye.y = Mathf.Max(eye.y, settings.eyeMinHeight);
             Eye = eye;
         }
@@ -86,23 +95,63 @@ namespace NprLab.Combat
         Vector3 AimFor(Vector3 heroine, Vector3 enemy) =>
             heroine + Vector3.ClampMagnitude((enemy - heroine) * settings.enemyWeight, settings.maxAimOffset) + Vector3.up * settings.aimHeight;
 
-        /// <summary>Grows with the separation, and more when somebody close to the lens would be cut.</summary>
+        /// <summary>Grows with the separation, and more when somebody would not fit whole.</summary>
         float DistanceFor(Vector3 heroine, Vector3 enemy)
         {
             float d = Mathf.Lerp(settings.nearDistance, settings.apartDistance, Mathf.InverseLerp(settings.nearSeparation, settings.farSeparation, (enemy - heroine).magnitude));
-            return Mathf.Min(settings.maxDistance, Mathf.Max(d, Mathf.Max(DistanceToFit(heroine), DistanceToFit(enemy))));
+            float high = HalfHeight * (1f - settings.pictureMargin), wide = high * Aspect;
+            float tall = Reach(new Vector3(0f, 1f, -high), heroine, enemy) + Reach(new Vector3(0f, -1f, -high), heroine, enemy);
+            float broad = Reach(new Vector3(1f, 0f, -wide), heroine, enemy) + Reach(new Vector3(-1f, 0f, -wide), heroine, enemy);
+            return Mathf.Min(settings.maxDistance, Mathf.Max(d, Mathf.Max(tall / (2f * high), broad / (2f * wide))));
         }
 
-        /// <summary>Distance from the aim at which this whole body is inside the picture, margin included.</summary>
-        float DistanceToFit(Vector3 body)
+        /// <summary>The smallest shift that puts everybody inside at the current distance. She wins when both do not fit.</summary>
+        Vector2 ShiftFor(Vector3 heroine, Vector3 enemy)
         {
-            Vector3 feet = InCamera(body - aim), head = InCamera(body + Vector3.up * settings.bodyHeight - aim);
-            float half = HalfHeight * (1f - settings.pictureMargin);
-            float tall = Mathf.Max(Mathf.Abs(feet.y) / half - feet.z, Mathf.Abs(head.y) / half - head.z);
-            float wide = (Mathf.Max(Mathf.Abs(feet.x), Mathf.Abs(head.x)) + settings.bodyRadius) / (half * Aspect) - Mathf.Min(feet.z, head.z);
-            return Mathf.Max(tall, wide) + settings.bodyRadius;
+            float high = HalfHeight * (1f - settings.pictureMargin), wide = high * Aspect;
+            float forHim = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(settings.letGoFrom, settings.letGoTo, (enemy - heroine).magnitude));
+            float y = forHim > 0f ? forHim * Inside(0f, 1, high, enemy, heroine, settings.enemyTop) : 0f;
+            float x = forHim > 0f ? forHim * Inside(0f, 0, wide, enemy, heroine, settings.enemyTop) : 0f;
+            return new Vector2(Inside(PassBy(x, heroine, enemy), 0, wide, heroine, enemy, settings.heroineTop), Inside(y, 1, high, heroine, enemy, settings.heroineTop));
         }
 
+        float Inside(float wanted, int axis, float half, Vector3 body, Vector3 other, float top)
+        {
+            var normal = new Vector3(0f, 0f, -half);
+            normal[axis] = 1f; float least = Reach(normal, body, other, top) - half * distance;
+            normal[axis] = -1f; float most = half * distance - Reach(normal, body, other, top);
+            return least > most ? (least + most) * 0.5f : Mathf.Clamp(wanted, least, most);
+        }
+
+        /// <summary>When he is far from her and on the lens side, slides the eye so he neither covers her nor stands at the lens.</summary>
+        float PassBy(float x, Vector3 heroine, Vector3 enemy)
+        {
+            Vector3 her = InCamera(heroine - aim), him = InCamera(enemy - aim);
+            float toHim = him.z + distance, toHer = her.z + distance, apart = toHer - toHim;
+            float atLens = settings.lensClearance * Mathf.SmoothStep(1f, 0f, (Mathf.Abs(toHim) - settings.lensClearance) / settings.lensClearanceFade);
+            // sideways distance from the eye to him that opens the view of her, when she is about straight ahead
+            float inFront = toHim > 0f && apart > 0f ? settings.viewClearance * toHer / apart * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(settings.farSeparation - settings.viewClearanceFade, settings.farSeparation, apart)) : 0f;
+            float room = Mathf.Max(atLens, Mathf.Min(inFront, settings.lensClearance));
+            float beside = side * (him.x - x);
+            // changes side only when he is clearly on the other one; in line with her he is near zero, where any noise would choose
+            if (beside < -settings.sideHold) { side = -side; beside = -beside; }
+            return x - side * Mathf.Max(0f, room - beside);
+        }
+
+        float Reach(Vector3 normal, Vector3 heroine, Vector3 enemy) => Mathf.Max(Reach(normal, heroine, enemy, settings.heroineTop), Reach(normal, enemy, heroine, settings.enemyTop));
+
+        /// <summary>
+        /// How far the fighter goes along a direction given in camera space, measured from the aim. Its shape is three level circles: hem, head and weapon.
+        /// The coat hangs away from the other fighter, whom both face in combat; the real facing would move the camera at every turn.
+        /// </summary>
+        float Reach(Vector3 normal, Vector3 body, Vector3 other, float top)
+        {
+            var world = Rotation * normal;
+            var hem = Vector3.ClampMagnitude(body - other, 1f) * (settings.coatLength - settings.coatRadius);
+            float level = Mathf.Sqrt(world.x * world.x + world.z * world.z), feet = Vector3.Dot(world, body - aim);
+            return feet + Mathf.Max(Vector3.Dot(world, hem) + level * settings.coatRadius,
+                Mathf.Max(level * settings.bodyRadius + world.y * settings.bodyHeight, level * settings.weaponRadius + world.y * top));
+        }
         float HalfHeight => Mathf.Tan(VerticalFovDeg * 0.5f * Mathf.Deg2Rad);
 
         Vector3 InCamera(Vector3 offset) => new Quaternion(-Rotation.x, -Rotation.y, -Rotation.z, Rotation.w) * offset;

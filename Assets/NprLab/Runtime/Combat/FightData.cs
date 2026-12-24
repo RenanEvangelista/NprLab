@@ -17,8 +17,8 @@ namespace NprLab.Combat
         readonly Dictionary<string, float> system = new Dictionary<string, float>();
 
         public readonly int HeroineHealth, EnemyHealth;
-        public readonly long BufferUs, AimLockUs, ComboMemoryUs, TargetRefillMs;
-        public readonly float HeroineSpeed, EnemySpeed, EnemyTurnSpeed, FloorHalfX, FloorHalfZ, FloorCenterZ, StopDistance, StartDistance;
+        public readonly long BufferUs, BufferLight4Us, AimLockUs, ComboMemoryUs, TargetRefillMs;
+        public readonly float HeroineSpeed, EnemySpeed, EnemyTurnSpeed, FloorHalfX, FloorHalfZ, FloorCenterZ, StopDistance, StartDistance, ApproachLimit, ApproachGoal, ApproachMaxSpeed;
 
         public static FightData FromJson(string json) => new FightData(JsonUtility.FromJson<FightFile>(json));
 
@@ -30,10 +30,11 @@ namespace NprLab.Combat
                 if (!system.TryAdd(s.parametro, s.valor)) throw new FormatException($"fight.json: '{s.parametro}' appears twice in 'sistema'");
 
             HeroineHealth = (int)Param("vida_heroina"); EnemyHealth = (int)Param("vida_inimigo");
-            BufferUs = Us(Param("buffer")); AimLockUs = Us(Param("inimigo_giro_trava"));
+            BufferUs = Us(Param("buffer")); BufferLight4Us = Us(Param("buffer_light_4")); AimLockUs = Us(Param("inimigo_giro_trava"));
             HeroineSpeed = Param("velocidade_heroina"); EnemySpeed = Param("velocidade_inimigo"); EnemyTurnSpeed = Param("inimigo_giro_vel");
             FloorHalfX = Param("piso_x") / 2f; FloorHalfZ = Param("piso_z") / 2f; FloorCenterZ = Param("piso_centro_z");
             StopDistance = Param("parada_distancia"); StartDistance = Param("alvo_distancia_inicial");
+            ApproachLimit = Param("avanco_limite"); ApproachGoal = Param("avanco_destino"); ApproachMaxSpeed = Param("avanco_vel_max");
             ComboMemoryUs = Us(Param("combo_memoria")); TargetRefillMs = (long)Param("alvo_recarga");
 
             float heroineArc = Param("arco_heroina") / 2f, enemyArc = Param("arco_inimigo") / 2f, areaArc = Param("arco_e_area") / 2f;
