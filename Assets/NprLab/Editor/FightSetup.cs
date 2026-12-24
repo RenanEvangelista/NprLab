@@ -80,6 +80,7 @@ namespace NprLab.EditorTools
             director.heroineBody = heroineBody; director.enemyBody = enemyBody;
             director.presenters = new MonoBehaviour[] { heroineAnimator, enemyAnimator, rig, hud };
             var capture = root.AddComponent<FightCapture>(); capture.director = director; capture.rig = rig;
+            var runner = root.AddComponent<FightRunner>(); runner.director = director; runner.rig = rig; runner.heroine = heroineAnimator;
 
             if (!EditorSceneManager.SaveScene(scene, FightScene)) throw new IOException("Could not save " + FightScene);
         }

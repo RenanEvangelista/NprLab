@@ -28,9 +28,9 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D1-A integração: memória de combo, reação do alvo, lados e HUD | gameplay-engineer | 1 | pronta: jogada com teclado e mouse simulados; combo de 7 acertos e 56 de dano. Arco do golpe 3 fica de perfil e quase não aparece (vfx-artist) |
 | D1-A avanço até o alvo | combat-designer, gameplay-engineer | 1 | pronto: segurando direção, 7 acertos e 56 de dano no executável |
 | D1-A movimento contínuo (corpo em todo quadro, IK, inércia no tecido): prova com leve 3 e pesado | animator | 1 | em andamento, numa cópia. **Aprovação de animação só por vídeo em velocidade real, nunca por tira.** Investida em poses fica guardada |
-| D1-A câmera com impacto que se sente (hoje 2 a 7 px nos leves 1 a 3) | camera-feel-designer | 0 | próxima vaga |
+| D1-A câmera com impacto que se sente e enquadramento | camera-feel-designer | 3 | em andamento, com a Unity |
 | D1-A2 contratos, regras, comandos e barra de energia | gameplay-engineer | 1 | em andamento, numa cópia |
-| D1-A testes, `FightRunner` e medição | qa-performance, depois visual-critic | 1 | testes e medidor em andamento; medição oficial espera investida, efeitos e nenhum outro agent rodando |
+| D1-A testes, `FightRunner` e medição | qa-performance, depois visual-critic | 1 | 86 de 86 testes passam; medidor pronto (`Tools/run_fight.ps1`). Ensaio não oficial: p99 7,0 ms. **Falham:** enquadramento 58,4% (90,4% sem cachecóis; pede 95%), cerca de 150 bytes por quadro no HUD, resposta a 30 FPS 64,6 ms (pede 50; a 60 FPS dá 32). Medição oficial espera animação, câmera e efeitos |
 | D1-A prévia jogável | coordenador | 1 | entregue ao Renan em `Builds/Jogar_v1_previa`, sem investida nem efeitos; **recusada pelo Renan**: animação travada e câmera sem impacto |
 
 ## Decisões do Renan
