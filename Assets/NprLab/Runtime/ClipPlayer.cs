@@ -26,6 +26,7 @@ namespace NprLab
         int current = -1;
         float[] weights;
         double[] times;
+        string[] names = Array.Empty<string>();          // AnimationClip.name allocates on every read
 
         void OnEnable()
         {
@@ -36,6 +37,7 @@ namespace NprLab
             graph = PlayableGraph.Create("NprLab.ClipPlayer");
             graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
             mixer = AnimationMixerPlayable.Create(graph, clips.Length);
+            names = Array.ConvertAll(clips, c => c != null ? c.name : "");
             for (int i = 0; i < clips.Length; i++)
             {
                 var p = AnimationClipPlayable.Create(graph, clips[i]);
@@ -60,7 +62,7 @@ namespace NprLab
 
         public bool Play(string clipName, bool fromStart = false)
         {
-            int i = Array.FindIndex(clips, c => c != null && c.name.EndsWith(clipName, StringComparison.Ordinal));
+            int i = IndexOf(clipName);
             if (i < 0) return false;
             if (i == current && !fromStart) return true;
             if (current < 0) weights[i] = 1f;
@@ -68,9 +70,32 @@ namespace NprLab
             return true;
         }
 
+        /// <summary>Index of the first clip whose name ends like this, or -1.</summary>
+        public int IndexOf(string clipName)
+        {
+            for (int i = 0; i < names.Length; i++) if (names[i].EndsWith(clipName, StringComparison.Ordinal)) return i;
+            return -1;
+        }
+
+        /// <summary>
+        /// Shows one exact frame at once, with no crossfade and no clock of its own. For callers that own the time, such as the fight.
+        /// Do not mix with Play and Tick on the same character.
+        /// </summary>
+        public void Pose(int clip, float seconds)
+        {
+            if (!graph.IsValid() || clip < 0) return;
+            for (int i = 0; i < clips.Length; i++) mixer.SetInputWeight(i, weights[i] = i == clip ? 1f : 0f);
+            current = clip;
+            double len = Math.Max(clips[clip].length, 0.01f);
+            times[clip] = clips[clip].isLooping ? seconds % len : Math.Min(seconds, len);
+            mixer.GetInput(clip).SetTime(times[clip]);
+            graph.Evaluate(0f);
+            PoseChanged?.Invoke();
+        }
+
         public float NormalizedTime => current < 0 ? 1f : (float)(times[current] / Math.Max(clips[current].length, 0.01f));
 
-        public string CurrentClip => current < 0 ? "" : clips[current].name;
+        public string CurrentClip => current < 0 ? "" : names[current];
         public float ClipTime => current < 0 ? 0f : (float)times[current];
 
         public void Tick(float dt)

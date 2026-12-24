@@ -18,8 +18,9 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D1-A dados (`fight.json`) e lacunas da ficha | combat-designer | 1 | pronto: ficha e JSON iguais, conferidos por script |
 | D1-A contratos, simulação, comandos e HUD, com inimigo parado como alvo | gameplay-engineer | 1 | pronto fora da Unity: critérios 1 a 6 passam em programa de console, refeito pelo coordenador. HUD e mouse não vistos |
 | D1-A IA do inimigo | enemy-engineer | 1 | pausada a pedido do Renan: `EnemyBrain` escrito, medição não concluída. Retomar depois que o combo agradar |
-| D1-A animação provisória da heroína | animator | 1 | em andamento |
-| Ficha, JSON, DEMO.md e specs: tirar postura; nova função do pesado e do aparo; conta da luta; **memória de combo** (hoje segurar direção zera o combo se o clique demora mais de 340 ms) | combat-designer, depois gameplay-engineer e game-director | 0 | espera uma vaga; a memória de combo deve entrar antes do executável |
+| D1-A animação provisória da heroína | animator | 1 | pronta fora da Unity: 4 golpes distintos nas tiras, contatos em 130, 140, 170 e 250 ms. Falta ligar na cena |
+| Ritmo da heroína: estudo de Wuthering Waves, ficha e JSON sem postura, memória de combo, kit de ataque frenético | combat-designer | 1 | em andamento |
+| Tirar postura do DEMO.md e das specs | game-director | 0 | junto com a spec da D1-A2 |
 | D1-A2 kit completo de ataque contra o alvo: spec, depois simulação, animação e efeitos | game-director primeiro | 0 | espera uma vaga; entra depois da ficha sem postura |
 | D1-A câmera da luta | camera-feel-designer | 1 | em andamento |
 | D1-A cena, integração e medição | graphics-engineer, gameplay-engineer, qa-performance | 0 | em série, com a Unity |
