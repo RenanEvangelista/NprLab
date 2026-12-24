@@ -6,7 +6,8 @@ Leia também `Docs/DESIGN.md` (documento técnico completo) antes de mudar arqui
 ## O que é
 Protótipo em Unity 6 URP de um Soulslike cujo visual segue **Homem-Aranha no Aranhaverso** e **Gato de Botas 2**.
 Não é cel shading e não é Hi-Fi Rush, Guilty Gear Strive nem Sifu.
-Objetivo atual: uma demo técnica pequena que valide tecnologia, fidelidade, estabilidade em movimento e desempenho **antes** de investir em personagens.
+Objetivo atual, definido pelo Renan em 23/12/2026: uma **demo simples e jogável**, com uma heroína original de machado contra um inimigo e combate frenético no estilo de Wuthering Waves.
+Escopo, marcos e donos de arquivo em `Docs/DEMO.md`. O trabalho é feito com os agents de `.claude/agents/`, coordenados pelo fluxo `/demo`.
 
 ## Com quem você trabalha
 - Renan: engenheiro de software sênior, novo em Unity, não é artista 3D. Responda em português do Brasil, com passos concretos quando ele precisar clicar em algo.
@@ -36,7 +37,8 @@ Unity correta: **6000.3.31f1**, em `C:\Program Files\Unity\Hub\Editor\6000.3.31f
 Na raiz do projeto. O modo batch exige o editor **fechado** neste projeto (senão a Unity recusa abrir).
 ```powershell
 # monta cena, materiais e pipeline e gera o executável
-& "C:\Program Files\Unity\Hub\Editor\6000.3.31f1\Editor\Unity.exe" -batchmode -quit -projectPath "$PWD" -executeMethod NprLab.EditorTools.LabSetup.SetUpAndBuild -logFile Logs\build.log | Out-Null
+# pelo Unity CLI: a Unity.exe chamada direto não acha a licença Personal (código 198)
+unity run "$PWD" --log-file Logs\build.log --no-tail --non-interactive -- -executeMethod NprLab.EditorTools.LabSetup.SetUpAndBuild
 # compila, captura imagens, mede estabilidade e desempenho
 powershell -ExecutionPolicy Bypass -File Tools\run_lab.ps1 -Quick     # teste rápido
 powershell -ExecutionPolicy Bypass -File Tools\run_lab.ps1            # protocolo completo, uns 25 min
@@ -89,6 +91,7 @@ Prévia do `VerseCore.hlsl` sem Unity (também precisa de `pip install slangpy`)
 **Ainda não feito:** executável, medição oficial, estabilidade em Unity, comparação do golpe na câmera do jogo com o quadro aprovado, tecla 3 (Cel), andar e correr vistos por mim.
 
 ## Próximos passos, em ordem
+**Substituído por `Docs/DEMO.md`.** Os itens 1 e 2 estão feitos. Os defeitos do item 3 continuam valendo como lição para a heroína nova.
 1. Criar o repositório Git (não há nenhum; combine com o Renan) para poder comparar e desfazer. O `.gitignore` já existe.
 2. Rodar `run_lab.ps1 -Quick`, corrigir o que falhar e olhar as imagens.
 3. Corrigir os defeitos vistos no render. As causas são hipóteses:
