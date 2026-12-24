@@ -15,9 +15,9 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D2 spec do refino do modelo | game-director | 1 | pronta em `Docs/specs/D2-refino-modelo.md`, conferida pelo coordenador |
 | D2 refino da heroína e do machado | character-artist | 1 | em andamento: etapas 1 e 2, até a Parada 1 |
 | D1 specs | game-director | 1 | prontas em `Docs/specs/D1-*.md`, conferidas pelo coordenador. Fatias A, B e C; só a A está congelada |
-| D1-A dados (`fight.json`) e lacunas da ficha | combat-designer | 1 | em andamento |
+| D1-A dados (`fight.json`) e lacunas da ficha | combat-designer | 1 | pronto: ficha e JSON iguais, conferidos por script |
 | D1-A contratos, simulação, comandos e HUD | gameplay-engineer | 1 | em andamento |
-| D1-A IA do inimigo | enemy-engineer | 0 | espera os contratos |
+| D1-A IA do inimigo | enemy-engineer | 1 | em andamento |
 | D1-A animação provisória e câmera | animator, camera-feel-designer | 0 | espera os contratos |
 | D1-A cena, integração e medição | graphics-engineer, gameplay-engineer, qa-performance | 0 | em série, com a Unity |
 
