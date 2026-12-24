@@ -15,6 +15,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D2 spec do refino do modelo | game-director | 1 | pronta em `Docs/specs/D2-refino-modelo.md`, conferida pelo coordenador |
 | D2 refino do modelo, etapas 1 e 2 (malha e rig) | character-artist | 1 | **aprovado pelo Renan em 24/12/2026** (forma e poses). 36.056 e 8.858 triângulos. Ressalvas: emenda do cabelo no ombro esquerdo, axila amassa com braços erguidos |
 | D2 UV e cor, até a Parada 2 | character-artist | 1 | **espera o Renan**: casaco A, B ou C (imagens 3 a 6 em `Docs/Refs/bowa/3dmodels/trabalho`). Só a B passa no critério 10. Corpo novo avaliado: recomendado só para criar animações, sem trocar o modelo |
+| D2 etapas 5 e 6: mapa de pinceladas e FBX finais | character-artist | 1 | em andamento, com o casaco B provisório (as três texturas ficam trocáveis; **a cor ainda não foi aprovada**) |
 | D1 specs | game-director | 1 | prontas em `Docs/specs/D1-*.md`, conferidas pelo coordenador. Fatias A, B e C; só a A está congelada |
 | D1-A dados (`fight.json`) e lacunas da ficha | combat-designer | 1 | pronto: ficha e JSON iguais, conferidos por script |
 | D1-A contratos, simulação, comandos e HUD, com inimigo parado como alvo | gameplay-engineer | 1 | pronto fora da Unity: critérios 1 a 6 passam em programa de console, refeito pelo coordenador. HUD e mouse não vistos |
@@ -28,6 +29,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D1-A integração: memória de combo, reação do alvo, lados e HUD | gameplay-engineer | 1 | pronta: jogada com teclado e mouse simulados; combo de 7 acertos e 56 de dano. Arco do golpe 3 fica de perfil e quase não aparece (vfx-artist) |
 | D1-A avanço até o alvo | combat-designer, gameplay-engineer | 1 | pronto: segurando direção, 7 acertos e 56 de dano no executável |
 | D1-A movimento contínuo (corpo em todo quadro, IK, inércia no tecido): prova com leve 3 e pesado | animator | 1 | **espera o Renan**, vídeos em `Results/movimento_v1`. O sistema toca clipes de outras fontes (GLB ou FBX). Pés ainda deslizam em 1/4 dos quadros junto ao chão; leves 1, 2 e 4 ainda sem clipe. Pede contato em 290 ms (leve 3) e 640 ms (pesado). Ainda numa cópia |
+| Combo de 4 golpes animado à mão no rig da heroína, com o machado dela | animator | 1 | em andamento; primeiro um esboço em vídeo para o Renan |
 | D1-A câmera atrás da heroína, livre no mouse, com correção suave para o inimigo | camera-feel-designer | 4 | em andamento, com a Unity. O ciclo 3 (impacto forte, vista lateral) foi **recusado pelo Renan: dá dor de cabeça e a posição está errada**. Critério 10 precisa ser reescrito para a vista nova |
 | D1-A2 contratos, regras, comandos e barra de energia | gameplay-engineer | 1 | em andamento, numa cópia |
 | D1-A testes, `FightRunner` e medição | qa-performance, depois visual-critic | 1 | 86 de 86 testes passam; medidor pronto (`Tools/run_fight.ps1`). Ensaio não oficial: p99 7,0 ms. **Falham:** enquadramento 58,4% (90,4% sem cachecóis; pede 95%), cerca de 150 bytes por quadro no HUD, resposta a 30 FPS 64,6 ms (pede 50; a 60 FPS dá 32). Medição oficial espera animação, câmera e efeitos |
@@ -53,6 +55,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 - 24/12/2026: entregou um corpo base da heroína, com roupa esportiva, sem casaco, cabelo nem arma, no mesmo esqueleto (65 ossos), para facilitar a animação. Perguntou por ferramentas de IA para criar animações realistas e personalizadas.
 - 24/12/2026: **recusou a câmera do ciclo 3** (dor de cabeça, posição errada). Quer a câmera de Wuthering Waves: atrás da personagem, movida pelo jogador durante o combate, com o jogo corrigindo o foco para o inimigo.
 - 24/12/2026: achou uma ferramenta que anima por prompts e vai gerar os clipes; arquivos em `Docs/Refs/animacoes` (fora do Git). Nome, licença e formato da ferramenta ainda não informados.
+- 24/12/2026: quer a heroína e o machado dele no jogo logo. Ferramentas externas de animação seguem em avaliação por ele; por enquanto o animator cria animações realistas e fortes direto no rig.
 
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.
