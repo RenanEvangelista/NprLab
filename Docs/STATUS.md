@@ -16,9 +16,11 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D2 refino da heroína e do machado | character-artist | 1 | em andamento: etapas 1 e 2, até a Parada 1 |
 | D1 specs | game-director | 1 | prontas em `Docs/specs/D1-*.md`, conferidas pelo coordenador. Fatias A, B e C; só a A está congelada |
 | D1-A dados (`fight.json`) e lacunas da ficha | combat-designer | 1 | pronto: ficha e JSON iguais, conferidos por script |
-| D1-A contratos, simulação, comandos e HUD | gameplay-engineer | 1 | em andamento |
-| D1-A IA do inimigo | enemy-engineer | 1 | em andamento |
-| D1-A animação provisória e câmera | animator, camera-feel-designer | 0 | espera os contratos |
+| D1-A contratos, simulação, comandos e HUD, com inimigo parado como alvo | gameplay-engineer | 1 | em andamento |
+| D1-A IA do inimigo | enemy-engineer | 1 | pausada a pedido do Renan: `EnemyBrain` escrito, medição não concluída. Retomar depois que o combo agradar |
+| D1-A animação provisória da heroína | animator | 1 | em andamento |
+| Tirar postura da ficha, do JSON, do DEMO.md e das specs; dar nova função ao pesado e ao aparo; refazer a conta da luta | combat-designer, depois game-director | 0 | espera uma vaga |
+| D1-A câmera da luta | camera-feel-designer | 0 | espera uma vaga: no máximo 3 agents |
 | D1-A cena, integração e medição | graphics-engineer, gameplay-engineer, qa-performance | 0 | em série, com a Unity |
 
 ## Decisões do Renan
@@ -30,12 +32,15 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 - 24/12/2026: origem da malha: modelo gerado por ele em ferramenta externa (os nomes internos indicam Tripo) e refinado pelos agents no Blender. Arquivos em `Docs/Refs/bowa/3dmodels/`, fora do Git até a licença ser confirmada.
 - 24/12/2026: os modelos saíram do plano pago do Tripo. Podem entrar no Git e em `Assets/` depois de refinados e revisados.
 - 24/12/2026: D1 liberado, em paralelo com o refino. Lembrou que os modelos ainda passam pela revisão do agent especialista e que as animações ainda não existem: o D1 não depende de nenhum dos dois.
+- 24/12/2026: na primeira entrega do D1 o inimigo fica parado como alvo; o foco é a personagem principal batendo nele. Vale sobre o texto da D1-a: `E_FAST` e a IA entram na entrega seguinte.
+- 24/12/2026: removeu o sistema de postura e quebra (barra, `E_BREAK` e recompensas em postura). Vale sobre a ficha, o DEMO.md e as specs até serem corrigidos.
 
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.
 
 ## Perguntas ao Renan, sem pressa
 - Mirar 60 FPS na luta, se a resposta não couber em 50 ms a 30 FPS? Decidir com a medição da fatia A.
+- Adiantar pesado, lançador, aéreo, descida e explosão contra o alvo parado, logo depois do combo leve? (sugerido em 24/12, sem resposta)
 - Tem controle para testar a fatia B?
 
 ## Pendências para a spec do D2
