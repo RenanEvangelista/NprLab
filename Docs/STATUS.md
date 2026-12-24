@@ -14,7 +14,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D0 levantamento de animações | animator | 1 | pronto em `Docs/animation/clip-survey.md`; retarget não testado |
 | D2 spec do refino do modelo | game-director | 1 | pronta em `Docs/specs/D2-refino-modelo.md`, conferida pelo coordenador |
 | D2 refino do modelo, etapas 1 e 2 (malha e rig) | character-artist | 1 | **aprovado pelo Renan em 24/12/2026** (forma e poses). 36.056 e 8.858 triângulos. Ressalvas: emenda do cabelo no ombro esquerdo, axila amassa com braços erguidos |
-| D2 UV e cor, até a Parada 2 | character-artist | 1 | em andamento |
+| D2 UV e cor, até a Parada 2 | character-artist | 1 | **espera o Renan**: casaco A, B ou C (imagens 3 a 6 em `Docs/Refs/bowa/3dmodels/trabalho`). Só a B passa no critério 10. Corpo novo avaliado: recomendado só para criar animações, sem trocar o modelo |
 | D1 specs | game-director | 1 | prontas em `Docs/specs/D1-*.md`, conferidas pelo coordenador. Fatias A, B e C; só a A está congelada |
 | D1-A dados (`fight.json`) e lacunas da ficha | combat-designer | 1 | pronto: ficha e JSON iguais, conferidos por script |
 | D1-A contratos, simulação, comandos e HUD, com inimigo parado como alvo | gameplay-engineer | 1 | pronto fora da Unity: critérios 1 a 6 passam em programa de console, refeito pelo coordenador. HUD e mouse não vistos |
