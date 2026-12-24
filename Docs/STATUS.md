@@ -14,7 +14,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D0 levantamento de animações | animator | 1 | pronto em `Docs/animation/clip-survey.md`; retarget não testado |
 | D2 spec do refino do modelo | game-director | 1 | pronta em `Docs/specs/D2-refino-modelo.md`, conferida pelo coordenador |
 | D2 refino do modelo, etapas 1 e 2 (malha e rig) | character-artist | 1 | **aprovado pelo Renan em 24/12/2026** (forma e poses). 36.056 e 8.858 triângulos. Ressalvas: emenda do cabelo no ombro esquerdo, axila amassa com braços erguidos |
-| D2 UV e cor, até a Parada 2 | character-artist | 0 | próxima vaga (máximo de 3 agents) |
+| D2 UV e cor, até a Parada 2 | character-artist | 1 | em andamento |
 | D1 specs | game-director | 1 | prontas em `Docs/specs/D1-*.md`, conferidas pelo coordenador. Fatias A, B e C; só a A está congelada |
 | D1-A dados (`fight.json`) e lacunas da ficha | combat-designer | 1 | pronto: ficha e JSON iguais, conferidos por script |
 | D1-A contratos, simulação, comandos e HUD, com inimigo parado como alvo | gameplay-engineer | 1 | pronto fora da Unity: critérios 1 a 6 passam em programa de console, refeito pelo coordenador. HUD e mouse não vistos |
@@ -22,7 +22,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D1-A animação provisória da heroína | animator | 1 | pronta fora da Unity: 4 golpes distintos nas tiras, contatos em 130, 140, 170 e 250 ms. Falta ligar na cena |
 | Ritmo da heroína: estudo, ficha e JSON sem postura, kit de ataque | combat-designer | 1 | pronto: 1.340 células iguais entre ficha e JSON; 4,60 acertos/s na simulação (antes 2,63). Sensação só se julga jogando |
 | D1-A2 spec e regras de altura | game-director, combat-designer | 1 | prontas: `Docs/specs/D1-a2-kit-ataque.md` e ficha, seção 5. As três rotas fecham no papel; nada simulado |
-| D1-A2 primeira leva de efeitos | vfx-artist | 1 | em andamento, numa cópia fora do projeto |
+| D1-A2 primeira leva de efeitos | vfx-artist | 1 | tabela 4b inteira desenhada numa cópia, prévias em `Results/efeitos_previa`. Falta Unity: shader, encaixe e custo em ms. Aberto: até 0,5% da tela com 5 a 7 camadas na explosão (limite 4, critério 10) |
 | D1-A câmera da luta e impacto | camera-feel-designer | 2 | pronta e vista no executável (`Results/fight_a4`): machado inteiro no golpe 4 e ninguém na frente da lente. Ela ocupa 44 a 45% da altura de perto (antes 56%). No canto a 245° a composição fica fraca |
 | D1-A montagem da cena e executável | graphics-engineer | 1 | pronta: o executável abre e a heroína bate no alvo; vazio lateral coberto; laboratório idêntico pixel a pixel, segundo o agent |
 | D1-A integração: memória de combo, reação do alvo, lados e HUD | gameplay-engineer | 1 | pronta: jogada com teclado e mouse simulados; combo de 7 acertos e 56 de dano. Arco do golpe 3 fica de perfil e quase não aparece (vfx-artist) |
@@ -30,6 +30,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D1-A desenho da investida no avanço longo | animator | 1 | pronto numa cópia, visto em tiras; entra no projeto quando a qa-performance soltar a Unity |
 | D1-A2 contratos, regras, comandos e barra de energia | gameplay-engineer | 1 | em andamento, numa cópia |
 | D1-A testes, `FightRunner` e medição | qa-performance, depois visual-critic | 1 | testes e medidor em andamento; medição oficial espera investida, efeitos e nenhum outro agent rodando |
+| D1-A prévia jogável | coordenador | 1 | entregue ao Renan em `Builds/Jogar_v1_previa`, sem investida nem efeitos; espera a opinião dele |
 
 ## Decisões do Renan
 - 23/12/2026: demo com uma heroína original de machado, um inimigo, combate no estilo de Wuthering Waves.
