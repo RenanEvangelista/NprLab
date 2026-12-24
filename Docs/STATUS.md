@@ -2,8 +2,8 @@
 
 Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada etapa. É por aqui que uma conversa nova retoma o trabalho.
 
-**Marco atual:** D0 Conceito
-**Esperando o Renan:** origem da malha para o concept dele (recomendado: peças pelo Meshy sobre corpo CC0) e vistas limpas do concept
+**Marco atual:** D0 fechado; D2 em início pelo refino do modelo; D1 aguarda o ok do Renan
+**Esperando o Renan:** plano do Tripo em que os modelos foram gerados (licença) e ok para começar o D1
 
 ## Tarefas
 | Tarefa | Agent | Ciclo | Situação |
@@ -12,6 +12,8 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | D0 ficha de combate | combat-designer | 1 | pronta em `Docs/combat/ficha.md`, tabelas conferidas por script; valores não testados em jogo |
 | D0 conceito da heroína e do machado | Renan | - | escolhido: `Docs/concepts/heroina_escolhida.webp` e `heroina_escolhida_rosto.webp`. Ciclos 1 a 3 do character-artist recusados |
 | D0 levantamento de animações | animator | 1 | pronto em `Docs/animation/clip-survey.md`; retarget não testado |
+| D2 spec do refino do modelo | game-director | 1 | em andamento |
+| D2 refino da heroína e do machado | character-artist | 0 | espera a spec |
 
 ## Decisões do Renan
 - 23/12/2026: demo com uma heroína original de machado, um inimigo, combate no estilo de Wuthering Waves.
@@ -19,6 +21,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 - 23/12/2026: recusou A, B e C do ciclo 1. Motivo: o machado da Bowa tem corte nos dois lados da cabeça, e os três conceitos só tinham de um. C (Bigorna) foi o que mais se aproximou, mas ainda ficou longe do design. Vale daqui em diante: machado de dois gumes, no lugar da cabeça assimétrica.
 - 23/12/2026: gostou da F (Cometa). Pediu para refazer o corpo, que achou básico e pouco feminino: atlético, cintura fina, magro e saudável, como o da Bowa. Não comentou a troca pelo machado da E.
 - 23/12/2026: recusou G e H e criou o próprio concept, em ferramenta externa: cabelo preto longo com tranças finas, casaco comprido roxo com forro magenta, traje escuro com linhas acesas, machado de dois gumes da Cometa com raios magenta. É a direção da heroína. O roxo e preto passam a valer por escolha dele.
+- 24/12/2026: origem da malha: modelo gerado por ele em ferramenta externa (os nomes internos indicam Tripo) e refinado pelos agents no Blender. Arquivos em `Docs/Refs/bowa/3dmodels/`, fora do Git até a licença ser confirmada.
 
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.
