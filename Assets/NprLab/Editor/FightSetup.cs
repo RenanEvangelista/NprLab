@@ -56,7 +56,8 @@ namespace NprLab.EditorTools
             enemyMat.SetTexture("_BaseMap", EnemyAlbedo()); enemyMat.SetTexture("_StrokeMap", strokes);
             roof.SetFloat("_Roof", 1f); roof.EnableKeyword("_VERSE_ROOF");
 
-            AddSurroundings(AddCity(city, roof), city, roof);
+            var set = AddCity(city, roof);
+            AddSurroundings(set, city, roof);
             var heroine = AddCharacter("Heroine model", heroMat);
             var enemy = AddCharacter("Enemy model", enemyMat);
             Transform heroineBody = Body("Heroine", heroine, new Vector3(2f, 0f, 1.5f), -90f), enemyBody = Body("Enemy", enemy, new Vector3(-2f, 0f, 1.5f), 90f);
@@ -64,7 +65,7 @@ namespace NprLab.EditorTools
 
             var light = AddLight(sky);
             var cam = AddCamera("Fight camera");
-            cam.transform.SetPositionAndRotation(new Vector3(1.5f, 1.8f, 6.5f), Quaternion.Euler(9f, 200f, 0f));
+            cam.transform.SetPositionAndRotation(new Vector3(6.4f, 2.2f, 3.3f), Quaternion.Euler(11f, 249f, 0f));     // the rig places it when the fight starts
             var smear = AddSmear(heroine, smearMat);
 
             var root = new GameObject("Fight");
@@ -74,7 +75,7 @@ namespace NprLab.EditorTools
             var heroineAnimator = heroine.gameObject.AddComponent<FighterAnimator>(); heroineAnimator.id = FighterId.Heroine; heroineAnimator.smear = smear;
             var enemyAnimator = enemy.gameObject.AddComponent<FighterAnimator>(); enemyAnimator.id = FighterId.Enemy;
             var director = root.AddComponent<FightDirector>();
-            var rig = root.AddComponent<FightCamera>(); rig.director = director; rig.view = cam;
+            var rig = root.AddComponent<FightCamera>(); rig.director = director; rig.view = cam; rig.obstacles = Obstacles(set);
             var hud = root.AddComponent<FightHud>(); hud.director = director;
             director.fightJson = Need<TextAsset>(FightJson); director.lab = lab; director.practiceTarget = true;
             director.heroineBody = heroineBody; director.enemyBody = enemyBody;
@@ -274,6 +275,13 @@ namespace NprLab.EditorTools
             floor.Add(Copy(slab, Fit(slab, new Vector3(0f, 0f, 15.8f), new Vector3(20f, 1f, 12.4f))));
 
             Place("City copies", around, city); Place("Roof copies", floor, roof);
+        }
+
+        /// <summary>What stands on the roof, for the camera. The slab and the long slanted parapet are left out.</summary>
+        static Bounds[] Obstacles(GameObject set)
+        {
+            var boxes = Pieces(set.GetComponentsInChildren<MeshFilter>().First(f => f.name.StartsWith("Roof"))).OrderByDescending(p => p.bounds.size.x * p.bounds.size.z).Select(p => p.bounds).ToArray();
+            return boxes.Skip(2).ToArray();
         }
 
         static void Place(string name, List<CombineInstance> parts, Material material)

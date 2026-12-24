@@ -3,16 +3,15 @@ using UnityEngine;
 namespace NprLab.Combat
 {
     /// <summary>
-    /// The mathematics of the fight camera, without scene objects. Only the mouse turns it: following and framing just move the eye,
-    /// so a held movement key keeps its world direction.
+    /// The mathematics of the fight camera, without scene objects. It stands behind her, over the right shoulder. The mouse always rules the angles;
+    /// after a pause it turns by itself, slowly, until the enemy shows beside her. The horizon is always level.
     /// </summary>
     public sealed class FightCameraRig
     {
         readonly FightCameraSettings settings;
-        Vector3 aim, aimSpeed, aimTarget;
-        float distance, distanceSpeed, distanceTarget;
-        Vector2 shift, shiftSpeed, shiftTarget;                       // of the eye, along the picture: x right, y up
-        float side = 1f;                                              // side of the lens where he passes
+        Vector3 pivot, pivotSpeed, pivotTarget;
+        float distance, distanceSpeed, distanceTarget, sinceMouse, turnSpeed;
+        float turnWay;                                                // -1 or 1 while correcting, 0 at rest
 
         public FightCameraRig(FightCameraSettings settings)
         {
@@ -20,69 +19,107 @@ namespace NprLab.Combat
             YawDeg = settings.startYaw; PitchDeg = settings.startPitch; Rotation = Turn(YawDeg, PitchDeg);
         }
 
-        /// <summary>Of the scene camera. Set before Snap and Step.</summary>
+        /// <summary>Of the scene camera. Set before Project.</summary>
         public float VerticalFovDeg { get; set; } = 46f;
         public float Aspect { get; set; } = 16f / 9f;
+        /// <summary>What the camera may not go through. Null for none.</summary>
+        public Bounds[] Obstacles { get; set; }
 
         public float YawDeg { get; private set; }
         public float PitchDeg { get; private set; }
         public Vector3 Eye { get; private set; }
         public Quaternion Rotation { get; private set; }
+        /// <summary>Degrees per second of the turn it makes by itself.</summary>
+        public float AssistSpeed => turnSpeed;
 
-        /// <summary>Jumps to the final framing and keeps the angles. For the start and the restart, when the fighters themselves jump.</summary>
-        public void Snap(Vector3 heroine, Vector3 enemy)
+        /// <summary>Jumps to the starting view. For the start and the restart, when the fighters themselves jump.</summary>
+        public void Snap(Vector3 heroine)
         {
-            aim = aimTarget = AimFor(heroine, enemy); aimSpeed = Vector3.zero;
-            distance = distanceTarget = DistanceFor(heroine, enemy); distanceSpeed = 0f;
-            shift = shiftTarget = ShiftFor(heroine, enemy); shiftSpeed = Vector2.zero;
+            YawDeg = settings.startYaw; PitchDeg = settings.startPitch; Rotation = Turn(YawDeg, PitchDeg);
+            turnSpeed = turnWay = 0f; sinceMouse = 0f;
+            pivot = pivotTarget = heroine + Vector3.up * settings.pivotHeight; pivotSpeed = Vector3.zero;
+            distance = distanceTarget = Free(); distanceSpeed = 0f;
+            Place();
         }
 
-        public void Step(Vector3 heroine, Vector3 enemy, Vector2 look, float dt)
+        public void Step(in FighterView heroine, Vector3 enemy, Vector2 look, float dt)
         {
-            YawDeg = Mathf.Clamp(YawDeg + look.x * settings.yawPerMouseUnit, settings.minYaw, settings.maxYaw);
+            if (dt <= 0f) return;
+            sinceMouse = look.sqrMagnitude > 1e-6f ? 0f : sinceMouse + dt;
+            float wanted = settings.assist && sinceMouse >= settings.assistDelay ? Correction(heroine, enemy) : 0f;
+            if (wanted == 0f) turnWay = 0f;
+            float ease = sinceMouse < settings.assistDelay ? settings.assistLetGo : settings.assistEase;
+            turnSpeed += (wanted - turnSpeed) * (1f - Mathf.Exp(-ease * dt));
+            YawDeg = Mathf.Repeat(YawDeg + look.x * settings.yawPerMouseUnit + turnSpeed * dt, 360f);
             PitchDeg = Mathf.Clamp(PitchDeg - look.y * settings.pitchPerMouseUnit, settings.minPitch, settings.maxPitch);
             Rotation = Turn(YawDeg, PitchDeg);
 
-            var newAim = AimFor(heroine, enemy);
-            Damped.Follow(ref aim, ref aimSpeed, aimTarget, newAim, settings.aimRate, dt);
-            aimTarget = newAim;
+            var target = heroine.Position + Vector3.up * settings.pivotHeight;
+            Damped.Follow(ref pivot.x, ref pivotSpeed.x, pivotTarget.x, target.x, settings.followRate, dt);
+            Damped.Follow(ref pivot.z, ref pivotSpeed.z, pivotTarget.z, target.z, settings.followRate, dt);
+            Damped.Follow(ref pivot.y, ref pivotSpeed.y, pivotTarget.y, target.y, settings.verticalRate, dt);
+            pivotTarget = target;
 
-            // the target opens at once and closes slowly; the follow itself has a single rate, so it never overshoots or depends on the frame rate
-            float needed = DistanceFor(heroine, enemy);
-            float held = Mathf.Max(needed, needed + (distanceTarget - needed) * Mathf.Exp(-settings.closeRate * dt));
-            Damped.Follow(ref distance, ref distanceSpeed, distanceTarget, held, settings.distanceRate, dt);
-            distanceTarget = held;
-
-            var newShift = ShiftFor(heroine, enemy);
-            Damped.Follow(ref shift.x, ref shiftSpeed.x, shiftTarget.x, newShift.x, settings.shiftRate, dt);
-            Damped.Follow(ref shift.y, ref shiftSpeed.y, shiftTarget.y, newShift.y, settings.shiftRate, dt);
-            shiftTarget = newShift;
+            float free = Free();
+            Damped.Follow(ref distance, ref distanceSpeed, distanceTarget, free, free < distance ? settings.closeInRate : settings.backOffRate, dt);
+            distanceTarget = free;
+            Place();
         }
 
-        /// <summary>From the eye to the plane where the fighters are.</summary>
-        public float Distance { get; private set; }
-
-        /// <summary>Places the eye. The impact is added outside, on top of this pose, so it feeds neither the follow nor her commands.</summary>
-        public void Place()
+        /// <summary>
+        /// The speed that brings the enemy beside her, or 0 when he already is well placed. Never faster than its limit,
+        /// so passing him, when the way to him flips, only starts a slow turn.
+        /// </summary>
+        float Correction(in FighterView heroine, Vector3 enemy)
         {
-            var back = Rotation * Vector3.back;
-            var middle = aim + Rotation * new Vector3(shift.x, shift.y, 0f);
-            float d = distance;
-            if (back.x > 1e-4f) d = Mathf.Min(d, (settings.eyeMaxX - middle.x) / back.x);
-            else if (back.x < -1e-4f) d = Mathf.Min(d, (settings.eyeMaxX + middle.x) / -back.x);
-            if (back.z > 1e-4f) d = Mathf.Min(d, (settings.eyeMaxZ - middle.z) / back.z);
+            Vector3 way = enemy - heroine.Position; way.y = 0f;
+            float apart = way.magnitude;
+            bool moving = heroine.Action == ActionId.H_RUN, busy = !moving && heroine.Action != ActionId.H_IDLE;
+            if (apart < 0.3f || !busy && apart > settings.assistRange) return 0f;
+            float heading = Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg;
+            if (moving && Mathf.Abs(Mathf.DeltaAngle(heroine.FacingDeg, heading)) > 135f) return 0f;        // she is leaving: let her
 
-            Distance = d;
-            var eye = middle + back * d;
+            float beside = Mathf.DeltaAngle(YawDeg, heading);         // positive: he is to the right of the view
+            float least = Mathf.Lerp(settings.clearNear, settings.clearFar, Mathf.InverseLerp(1.2f, 4f, apart)), most = least + settings.deadZone;
+            if (turnWay != 0f) { least += settings.settleInside; most -= settings.settleInside; }
+            if (Mathf.Repeat(beside - least, 360f) <= most - least) return 0f;
+            // both ways round to the zone; the one already begun stays unless it gets clearly longer, or she could make it swing by moving behind
+            float right = Mathf.Repeat(beside - most, 360f), leftward = Mathf.Repeat(least - beside, 360f);
+            float left = right - turnWay * 60f <= leftward + turnWay * 60f ? right : -leftward;
+            if (Mathf.Abs(left) < 0.2f) return 0f;
+            turnWay = Mathf.Sign(left);
+            float limit = busy ? Mathf.Lerp(settings.assistSpeedInStrike, settings.assistSpeedInStrikeFar, Mathf.InverseLerp(20f, 90f, Mathf.Abs(left))) : settings.assistSpeed;
+            return Mathf.Clamp(left * settings.assistArrive, -limit, limit);
+        }
+
+        Vector3 Shoulder => pivot + Rotation * new Vector3(settings.shoulder, 0f, 0f);
+
+        void Place()
+        {
+            var eye = Shoulder + Rotation * new Vector3(0f, 0f, -distance);
             eye.y = Mathf.Max(eye.y, settings.eyeMinHeight);
             Eye = eye;
+        }
+
+        /// <summary>How far back the eye may go before an obstacle.</summary>
+        float Free()
+        {
+            float free = settings.distance;
+            if (Obstacles == null) return free;
+            var ray = new Ray(Shoulder, Rotation * Vector3.back);
+            for (int i = 0; i < Obstacles.Length; i++)
+            {
+                var box = Obstacles[i]; box.Expand(settings.obstacleMargin * 2f);
+                if (box.IntersectRay(ray, out float at)) free = Mathf.Min(free, Mathf.Max(at, settings.minDistance));
+            }
+            return free;
         }
 
         /// <summary>Picture coordinates from 0 to 1, with y up. False when the point is behind the eye.</summary>
         public bool Project(Vector3 point, out Vector2 picture)
         {
-            var p = InCamera(point - Eye);
-            float half = HalfHeight * p.z;
+            var p = new Quaternion(-Rotation.x, -Rotation.y, -Rotation.z, Rotation.w) * (point - Eye);
+            float half = Mathf.Tan(VerticalFovDeg * 0.5f * Mathf.Deg2Rad) * p.z;
             picture = half > 1e-4f ? new Vector2(0.5f + 0.5f * p.x / (half * Aspect), 0.5f + 0.5f * p.y / half) : Vector2.zero;
             return half > 1e-4f;
         }
@@ -94,69 +131,5 @@ namespace NprLab.Combat
             float sy = Mathf.Sin(y), cy = Mathf.Cos(y), sp = Mathf.Sin(p), cp = Mathf.Cos(p);
             return new Quaternion(cy * sp, sy * cp, -sy * sp, cy * cp);
         }
-
-        Vector3 AimFor(Vector3 heroine, Vector3 enemy) =>
-            heroine + Vector3.ClampMagnitude((enemy - heroine) * settings.enemyWeight, settings.maxAimOffset) + Vector3.up * settings.aimHeight;
-
-        /// <summary>Grows with the separation, and more when somebody would not fit whole.</summary>
-        float DistanceFor(Vector3 heroine, Vector3 enemy)
-        {
-            float d = Mathf.Lerp(settings.nearDistance, settings.apartDistance, Mathf.InverseLerp(settings.nearSeparation, settings.farSeparation, (enemy - heroine).magnitude));
-            float high = HalfHeight * (1f - settings.pictureMargin), wide = high * Aspect;
-            float tall = Reach(new Vector3(0f, 1f, -high), heroine, enemy) + Reach(new Vector3(0f, -1f, -high), heroine, enemy);
-            float broad = Reach(new Vector3(1f, 0f, -wide), heroine, enemy) + Reach(new Vector3(-1f, 0f, -wide), heroine, enemy);
-            return Mathf.Min(settings.maxDistance, Mathf.Max(d, Mathf.Max(tall / (2f * high), broad / (2f * wide))));
-        }
-
-        /// <summary>The smallest shift that puts everybody inside at the current distance. She wins when both do not fit.</summary>
-        Vector2 ShiftFor(Vector3 heroine, Vector3 enemy)
-        {
-            float high = HalfHeight * (1f - settings.pictureMargin), wide = high * Aspect;
-            float forHim = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(settings.letGoFrom, settings.letGoTo, (enemy - heroine).magnitude));
-            float y = forHim > 0f ? forHim * Inside(0f, 1, high, enemy, heroine, settings.enemyTop) : 0f;
-            float x = forHim > 0f ? forHim * Inside(0f, 0, wide, enemy, heroine, settings.enemyTop) : 0f;
-            return new Vector2(Inside(PassBy(x, heroine, enemy), 0, wide, heroine, enemy, settings.heroineTop), Inside(y, 1, high, heroine, enemy, settings.heroineTop));
-        }
-
-        float Inside(float wanted, int axis, float half, Vector3 body, Vector3 other, float top)
-        {
-            var normal = new Vector3(0f, 0f, -half);
-            normal[axis] = 1f; float least = Reach(normal, body, other, top) - half * distance;
-            normal[axis] = -1f; float most = half * distance - Reach(normal, body, other, top);
-            return least > most ? (least + most) * 0.5f : Mathf.Clamp(wanted, least, most);
-        }
-
-        /// <summary>When he is far from her and on the lens side, slides the eye so he neither covers her nor stands at the lens.</summary>
-        float PassBy(float x, Vector3 heroine, Vector3 enemy)
-        {
-            Vector3 her = InCamera(heroine - aim), him = InCamera(enemy - aim);
-            float toHim = him.z + distance, toHer = her.z + distance, apart = toHer - toHim;
-            float atLens = settings.lensClearance * Mathf.SmoothStep(1f, 0f, (Mathf.Abs(toHim) - settings.lensClearance) / settings.lensClearanceFade);
-            // sideways distance from the eye to him that opens the view of her, when she is about straight ahead
-            float inFront = toHim > 0f && apart > 0f ? settings.viewClearance * toHer / apart * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(settings.farSeparation - settings.viewClearanceFade, settings.farSeparation, apart)) : 0f;
-            float room = Mathf.Max(atLens, Mathf.Min(inFront, settings.lensClearance));
-            float beside = side * (him.x - x);
-            // changes side only when he is clearly on the other one; in line with her he is near zero, where any noise would choose
-            if (beside < -settings.sideHold) { side = -side; beside = -beside; }
-            return x - side * Mathf.Max(0f, room - beside);
-        }
-
-        float Reach(Vector3 normal, Vector3 heroine, Vector3 enemy) => Mathf.Max(Reach(normal, heroine, enemy, settings.heroineTop), Reach(normal, enemy, heroine, settings.enemyTop));
-
-        /// <summary>
-        /// How far the fighter goes along a direction given in camera space, measured from the aim. Its shape is three level circles: hem, head and weapon.
-        /// The coat hangs away from the other fighter, whom both face in combat; the real facing would move the camera at every turn.
-        /// </summary>
-        float Reach(Vector3 normal, Vector3 body, Vector3 other, float top)
-        {
-            var world = Rotation * normal;
-            var hem = Vector3.ClampMagnitude(body - other, 1f) * (settings.coatLength - settings.coatRadius);
-            float level = Mathf.Sqrt(world.x * world.x + world.z * world.z), feet = Vector3.Dot(world, body - aim);
-            return feet + Mathf.Max(Vector3.Dot(world, hem) + level * settings.coatRadius,
-                Mathf.Max(level * settings.bodyRadius + world.y * settings.bodyHeight, level * settings.weaponRadius + world.y * top));
-        }
-        float HalfHeight => Mathf.Tan(VerticalFovDeg * 0.5f * Mathf.Deg2Rad);
-
-        Vector3 InCamera(Vector3 offset) => new Quaternion(-Rotation.x, -Rotation.y, -Rotation.z, Rotation.w) * offset;
     }
 }

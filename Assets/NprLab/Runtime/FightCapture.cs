@@ -8,7 +8,7 @@ namespace NprLab.Combat
     /// <summary>
     /// Pictures of a scripted fight, for checking the scene: NprLabLuta.exe -nprFightShots folder
     /// Without the argument it does nothing. It measures nothing; the FightRunner will.
-    /// Every frame of a played sequence, for a video at real speed: NprLabLuta.exe -nprFightVideo folder [-nprImpactOff]
+    /// Every frame of a played sequence, for a video at real speed: NprLabLuta.exe -nprFightVideo folder [-nprImpactOff] [-nprNoFrames]
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class FightCapture : MonoBehaviour
@@ -17,6 +17,7 @@ namespace NprLab.Combat
         {
             public FightInput Next;
             public Vector2 NextLook;
+            public Vector2 Keys;                                       // as WASD: relative to the camera
             public Vector2 Look { get; private set; }
             public bool DebugPanel { get; set; }
             public bool CameraImpact { get; set; } = true;
@@ -24,7 +25,8 @@ namespace NprLab.Combat
             public FightInput Read(float cameraYawDeg)
             {
                 var now = Next;
-                Next = new FightInput { Move = now.Move };                 // a press lasts one frame, a direction stays
+                if (Keys != Vector2.zero) now.Move = FightCameraRig.Turn(cameraYawDeg) * Vector3.ClampMagnitude(new Vector3(Keys.x, 0f, Keys.y), 1f);
+                Next = new FightInput { Move = Next.Move };                 // a press lasts one frame, a direction stays
                 Look = NextLook; NextLook = Vector2.zero;
                 return now;
             }
@@ -113,33 +115,116 @@ namespace NprLab.Combat
         readonly System.Text.StringBuilder track = new System.Text.StringBuilder();
         int recorded;
 
-        /// <summary>Two full combos, a dodge, a moving combo. Same commands at the same frames on every run, so two videos can be laid side by side.</summary>
+        /// <summary>
+        /// Eighteen seconds as a player would do them: runs to him, full combo, turns the camera during the next one and lets go, goes around him, passes through him and strikes again.
+        /// track.csv has the camera of every frame, for the comfort numbers, and what is seen of both bodies every third frame.
+        /// </summary>
         IEnumerator Video()
         {
             var numbers = System.Globalization.CultureInfo.InvariantCulture;
+            bool pictures = Array.IndexOf(Environment.GetCommandLineArgs(), "-nprNoFrames") < 0;
             string last = "";
-            track.Append("frame,action,ms,hit,distance,herX,herY,farX,farY,fov\n");
-            var far = new Vector3(-8f, 6f, -30f);                      // a point of the city, to see how the background moves
+            track.Append("frame,part,action,hit,distance,mouse,yaw,pitch,roll,x,y,z,fov,assist,beside,herInside,himInside,himSeen,herSeen\n");
+            Seen her = new Seen(director.heroineBody), him = new Seen(director.enemyBody);
             yield return Frames(30);
             director.Sim.HitLanded += e => last = e.Action + ":" + e.Hit;
-            for (int f = 0; f < 600; f++)
+            Vector3 through = Vector3.zero; float inside = 0f, his = 0f, seen = 0f, shown = 0f;
+            for (int f = 0; f < 1140; f++)
             {
                 float t = f / 60f;
-                bool strike = t > 0.9f && t < 4.6f || t > 6f && t < 9f;
-                script.Next.Move = t > 0.4f && t < 0.75f ? Vector3.left : t > 4.8f && t < 5.4f ? Vector3.forward + Vector3.right : t > 6f && t < 9f ? Vector3.left * 0.7f : Vector3.zero;
-                script.Next.AttackDown = strike && f % 6 == 0;
-                script.Next.DodgeDown = f == 330;
+                Vector3 way = Enemy.Position - Heroine.Position; way.y = 0f;
+                string part = t < 0.8f ? "parada" : t < 1.9f ? "corrida" : t < 5f ? "combo" : t < 5.9f ? "mouse" : t < 9f ? "volta ao inimigo" : t < 9.6f ? "pausa" : t < 12.6f ? "da a volta" : t < 13.6f ? "pausa 2" : t < 14.2f ? "atravessa" : "combo 2";
+                script.Keys = Vector2.zero; script.Next.Move = Vector3.zero;
+                if (t > 0.8f && t < 1.3f) script.Keys = new Vector2(1f, -1f);                    // away and to the side, then straight at him
+                else if (t >= 1.3f && t < 2.2f && way.magnitude > 1.9f) script.Next.Move = way.normalized;
+                else if (part == "da a volta") script.Next.Move = (Vector3.Cross(Vector3.up, way.normalized) * -1f + way.normalized * Mathf.Clamp(way.magnitude - 2.4f, -1f, 1f)).normalized;
+                else if (part == "atravessa") { if (through == Vector3.zero) through = way.normalized; script.Next.Move = through; }
+                script.Next.AttackDown = (t > 2.2f && t < 8.4f || t > 14.6f && t < 17.6f) && f % 6 == 0;
+                script.Next.DodgeDown = f == (int)(13.7f * 60f);                                // the dodge passes through him
+                float turning = part == "mouse" ? Mathf.Sin((t - 5f) / 0.9f * Mathf.PI) : 0f;     // about 85 degrees to the left, while she strikes
+                script.NextLook = new Vector2(-turning, turning * 0.1f);
                 last = "";
                 yield return new WaitForEndOfFrame();
-                Vector3 a = rig.view.WorldToViewportPoint(Heroine.Position + Vector3.up), b = rig.view.WorldToViewportPoint(far);
-                track.Append(string.Format(numbers, "{0},{1},{2},{3},{4:0.000},{5:0.0},{6:0.0},{7:0.0},{8:0.0},{9:0.00}\n", f, Heroine.Action, Heroine.ActionMs, last,
-                    Vector3.Distance(Heroine.Position, Enemy.Position), a.x * 1280f, a.y * 720f, b.x * 1280f, b.y * 720f, rig.view.fieldOfView));
+
+                if (f % 3 == 0)
+                {
+                    her.Measure(rig.view); him.Measure(rig.view);
+                    inside = her.Inside; his = him.Inside; seen = him.Share(her); shown = her.Share(him);
+                }
+                var eye = rig.view.transform; var turn = eye.eulerAngles;
+                float beside = Mathf.DeltaAngle(turn.y, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg);
+                track.Append(string.Format(numbers, "{0},{1},{2},{3},{4:0.000},{5:0.00},{6:0.0000},{7:0.0000},{8:0.0000},{9:0.0000},{10:0.0000},{11:0.0000},{12:0.00},{13:0.00},{14:0.0},{15:0.000},{16:0.000},{17:0.000},{18:0.000}\n",
+                    f, part, Heroine.Action, last, way.magnitude, Mathf.Abs(turning), turn.y, turn.x, turn.z, eye.position.x, eye.position.y, eye.position.z, rig.view.fieldOfView, rig.AssistSpeed, beside, inside, his, seen, shown));
+                if (!pictures) continue;
                 var full = ScreenCapture.CaptureScreenshotAsTexture();
                 File.WriteAllBytes(Path.Combine(folder, $"f{recorded++:0000}.jpg"), full.EncodeToJPG(95));
                 Destroy(full);
             }
             File.WriteAllText(Path.Combine(folder, "track.csv"), track.ToString());
             Application.Quit(0);
+        }
+
+        /// <summary>What the picture shows of a body: coat and all, without scarf and weapon. The mesh is dense, so its vertices fill a grid of 8 pixel squares.</summary>
+        sealed class Seen
+        {
+            const int W = 160, H = 90;
+            readonly SkinnedMeshRenderer[] skins; readonly bool[][] scarf;
+            readonly Mesh baked = new Mesh(); readonly System.Collections.Generic.List<Vector3> points = new System.Collections.Generic.List<Vector3>();
+            readonly float[] depth = new float[W * H];
+
+            /// <summary>Share of its vertices inside the picture.</summary>
+            public float Inside { get; private set; }
+
+            public Seen(Transform root)
+            {
+                skins = root.GetComponentsInChildren<SkinnedMeshRenderer>();
+                // the weights are not readable in a player: pull the scarf bones away and see which vertices follow
+                bool IsScarf(Transform t) => t.name.StartsWith("scarf", StringComparison.OrdinalIgnoreCase);
+                var chains = Array.FindAll(root.GetComponentsInChildren<Transform>(), t => IsScarf(t) && !IsScarf(t.parent));
+                var before = Array.ConvertAll(skins, Bake);
+                foreach (var t in chains) t.position += Vector3.up * 100f;
+                var after = Array.ConvertAll(skins, Bake);
+                foreach (var t in chains) t.position -= Vector3.up * 100f;
+                scarf = new bool[skins.Length][];
+                for (int i = 0; i < skins.Length; i++) { scarf[i] = new bool[before[i].Length]; for (int k = 0; k < scarf[i].Length; k++) scarf[i][k] = Vector3.Distance(before[i][k], after[i][k]) > 10f; }
+            }
+
+            Vector3[] Bake(SkinnedMeshRenderer s) { s.BakeMesh(baked, true); return Array.ConvertAll(baked.vertices, s.transform.TransformPoint); }
+
+            public void Measure(Camera view)
+            {
+                Array.Clear(depth, 0, depth.Length);
+                int all = 0, within = 0;
+                var clip = view.projectionMatrix * view.worldToCameraMatrix;
+                for (int i = 0; i < skins.Length; i++)
+                {
+                    skins[i].BakeMesh(baked, true); baked.GetVertices(points);
+                    var world = skins[i].transform.localToWorldMatrix;
+                    for (int k = 0; k < points.Count; k++)
+                    {
+                        if (scarf[i][k]) continue;
+                        var p = world.MultiplyPoint3x4(points[k]);
+                        if (p.y < 0f) continue;                        // the coat goes through the floor in the leaning poses
+                        all++;
+                        var c = clip * new Vector4(p.x, p.y, p.z, 1f);
+                        if (c.w <= 0.1f) continue;
+                        float x = c.x / c.w * 0.5f + 0.5f, y = c.y / c.w * 0.5f + 0.5f;
+                        if (x < 0f || x >= 1f || y < 0f || y >= 1f) continue;
+                        within++;
+                        int at = (int)(y * H) * W + (int)(x * W);
+                        if (depth[at] == 0f || c.w < depth[at]) depth[at] = c.w;
+                    }
+                }
+                Inside = all > 0 ? within / (float)all : 0f;
+            }
+
+            /// <summary>Share of its picture not covered by the other, which counts only where it is nearer.</summary>
+            public float Share(Seen other)
+            {
+                int own = 0, free = 0;
+                for (int i = 0; i < depth.Length; i++) if (depth[i] > 0f) { own++; if (other.depth[i] == 0f || other.depth[i] > depth[i]) free++; }
+                return own > 0 ? free / (float)own : 0f;
+            }
         }
 
         IEnumerator Combo(string name, bool shots)
@@ -162,16 +247,17 @@ namespace NprLab.Combat
 
         IEnumerator Turns(string name)
         {
-            foreach (var (yaw, pitch) in new[] { (145f, 9f), (145f, 20f), (145f, 2f), (200f, 9f), (245f, 9f), (245f, 20f), (245f, 2f) })
+            for (int yaw = 0; yaw < 360; yaw += 45)
             {
                 var s = rig.settings;
-                script.NextLook = new Vector2((yaw - rig.YawDeg) / s.yawPerMouseUnit, 100f);          // all the way up, then down to the wanted pitch
+                float pitch = yaw % 90 == 0 ? s.startPitch : s.minPitch;                         // low on the diagonals, where the most horizon shows
+                script.NextLook = new Vector2(Mathf.DeltaAngle(rig.YawDeg, yaw) / s.yawPerMouseUnit, 100f);     // all the way up, then down to the wanted pitch
                 yield return null; yield return null;
                 script.NextLook = new Vector2(0f, (s.minPitch - pitch) / s.pitchPerMouseUnit);
-                yield return Frames(50);
-                yield return Shot($"{name}_{yaw:0}_{pitch:0}");
+                yield return Frames(30);                                                         // before the correction starts
+                yield return Shot($"{name}_{yaw:000}");
             }
-            script.NextLook = new Vector2((200f - rig.YawDeg) / rig.settings.yawPerMouseUnit, 0f);
+            script.NextLook = new Vector2(Mathf.DeltaAngle(rig.YawDeg, rig.settings.startYaw) / rig.settings.yawPerMouseUnit, 0f);
             yield return Frames(3);
         }
 

@@ -11,51 +11,40 @@ namespace NprLab.Combat
         [Tooltip("Degrees per unit of Mouse X / Mouse Y.")] public float yawPerMouseUnit = 2.5f;
         public float pitchPerMouseUnit = 1.8f;
 
-        [Header("Angles, degrees. The city only exists on the sunset side")]
-        public float startYaw = 200f;
-        public float minYaw = 145f, maxYaw = 245f;
-        public float startPitch = 9f, minPitch = 2f, maxPitch = 20f;
+        [Header("Angles, degrees. The yaw is free")]
+        public float startYaw = 249f;
+        public float startPitch = 11f, minPitch = -6f, maxPitch = 42f;
 
-        [Header("Aim, metres")]
-        public float aimHeight = 0.95f;
-        [Tooltip("0 aims at the heroine, 0.5 at the middle.")] public float enemyWeight = 0.42f;
-        [Tooltip("Beyond this the aim stops moving towards him, so she never leaves the picture.")] public float maxAimOffset = 1.9f;
+        [Header("Behind her, metres")]
+        public float distance = 4.8f;
+        [Tooltip("Height of the point the camera looks at.")] public float pivotHeight = 1.3f;
+        [Tooltip("To the right of her, so she stands a little to the left of the picture.")] public float shoulder = 0.65f;
 
-        [Header("Distance, metres")]
-        public float nearDistance = 3.4f;
-        [Tooltip("With the fighters at the far separation, side by side.")] public float apartDistance = 5.5f;
-        [Tooltip("Limit when somebody is close to the lens and needs more room.")] public float maxDistance = 6.5f;
-        [Tooltip("Fighters this close or closer get the near distance.")] public float nearSeparation = 1.4f;
-        public float farSeparation = 4f;
+        [Header("Follow rates, 1/s. Higher is tighter. Only her position is followed, never the pose")]
+        public float followRate = 8f;
+        public float verticalRate = 6f;
 
-        [Header("What has to fit in the picture, metres")]
-        public float bodyHeight = 1.8f;
-        public float bodyRadius = 0.35f;
-        [Tooltip("From the middle of the body to the hem behind it, in the longest lunge.")] public float coatLength = 1.6f;
-        [Tooltip("Half the width of the hem.")] public float coatRadius = 0.55f;
-        [Tooltip("The axe raised in the fourth strike. Always reserved, so no strike moves the camera.")] public float heroineTop = 2.95f;
-        [Tooltip("The sword in guard.")] public float enemyTop = 2.05f;
-        [Tooltip("How far a raised weapon leans from the body.")] public float weaponRadius = 0.4f;
-        [Tooltip("Free fraction kept at each border.")] public float pictureMargin = 0.06f;
+        [Header("Turn towards the enemy")]
+        public bool assist = true;
+        [Tooltip("Seconds without mouse before it may start.")] public float assistDelay = 0.6f;
+        [Tooltip("With her this close, or while she strikes.")] public float assistRange = 5f;
+        [Tooltip("Degrees between the view and the way to him, at which he shows beside her: with both together, and at 4 m.")] public float clearNear = 28f;
+        public float clearFar = 17f;
+        [Tooltip("Dead zone: degrees beyond that without any correction.")] public float deadZone = 24f;
+        [Tooltip("Once started, it goes this far into the dead zone before it rests.")] public float settleInside = 6f;
+        [Tooltip("Degrees per second at most.")] public float assistSpeed = 46f;
+        [Tooltip("The same during a strike or a dodge: with him a little out of place, and with him 90 degrees or more out.")] public float assistSpeedInStrike = 20f;
+        public float assistSpeedInStrikeFar = 42f;
+        [Tooltip("1/s. How the speed falls as it arrives, and how fast it changes.")] public float assistArrive = 1.6f;
+        public float assistEase = 4f;
+        [Tooltip("1/s. How fast it lets go when the mouse moves.")] public float assistLetGo = 25f;
 
-        [Header("When he is far and on the lens side")]
-        [Tooltip("Between these separations the camera stops trying to keep him whole.")] public float letGoFrom = 5.2f;
-        public float letGoTo = 6.5f;
-        [Tooltip("The eye slides sideways to stay this far from his middle.")] public float lensClearance = 2.2f;
-        [Tooltip("The slide starts this much earlier.")] public float lensClearanceFade = 1.2f;
-        [Tooltip("Free space between him and the line from the eye to her.")] public float viewClearance = 0.8f;
-        [Tooltip("This one starts so many metres before the far separation.")] public float viewClearanceFade = 0.8f;
-        [Tooltip("How far he crosses to the other side before the eye changes side.")] public float sideHold = 0.5f;
-
-        [Header("Follow rates, 1/s. Higher is tighter")]
-        public float aimRate = 8f;
-        public float distanceRate = 12f;
-        [Tooltip("Slow, so the distance does not breathe with every combo.")] public float closeRate = 1f;
-        [Tooltip("Of the shift that keeps everybody inside the picture.")] public float shiftRate = 12f;
-
-        [Header("Where the eye may be, metres. The floor goes to x = 20 and z = 22")]
-        public float eyeMaxX = 18f;
-        public float eyeMaxZ = 18f, eyeMinHeight = 0.35f;
+        [Header("Obstacles, metres")]
+        public float obstacleMargin = 0.3f;
+        public float minDistance = 1.6f;
+        [Tooltip("1/s. Closer, then back to the full distance.")] public float closeInRate = 12f;
+        public float backOffRate = 2.5f;
+        public float eyeMinHeight = 0.35f;
 
         [Header("Impact")]
         public ImpactSettings impact = new ImpactSettings();
