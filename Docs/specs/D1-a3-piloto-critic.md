@@ -20,3 +20,23 @@
 5. **Braço livre e finais com atitude** (G1 P4, G2 P7, G4 P10): contrapeso oposto à arma, rosto visível, um final assinado por golpe, no padrão de G3 P7.
 
 Poses mais fortes: G1 P7, G2 P3 de lado, G3 P7, G4 P5. Mais fracas: G1 P5, G2 P5, G3 P5, G4 P3.
+
+---
+
+# Rodada 2: refinar, média de cerca de 6,5 (era 5,6)
+| Eixo | G1 | G2 | G3 | G4 |
+| --- | --- | --- | --- | --- |
+| Pose | 6 | 7 | 6 | 7 |
+| Silhueta | 7 | 6 | 6 | 5 |
+| Coerência do corpo | 6 | 6 | 6 | 6 |
+| Transferência de peso | 6 | 7 | 6 | 7 |
+| Trajetória da arma | 7 | 8 | 7 | 7 |
+| Coordenação | 6 | 6 | 6 | 7 |
+| Expressão | 6 | 7 | 7 | 7 |
+
+As correções 1 a 4 ficaram parciais; a 5, feita nos golpes 2 e 3. Pose mais fraca: G4 P2, de trás (coluna, arma escondida).
+
+**O que ainda mais pesa:**
+1. Contato do G4 (P6 a P8): descer em diagonal, mão fora da linha do ombro, cabo visível de trás, lâmina até o chão; uma pose entre P5 e P6 com a arma à frente e acima da cabeça.
+2. Contatos do G1 (P5) e do G2 (P5): quadril sobre o pé da frente, perna de trás esticada, tronco para o alvo; as pernas mudam entre o contato e a pose seguinte.
+3. Subida do G4 (P2): tronco girado e arma ao lado do corpo. Pouso do G3 (P6): joelhos mais dobrados e quadril mais baixo.
