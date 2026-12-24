@@ -16,6 +16,12 @@ namespace NprLab.Combat
         /// <summary>Camera reaction to the hits. Scripts keep it on.</summary>
         bool CameraImpact => true;
 
+        /// <summary>Drawn effects of the hits. Scripts keep them on.</summary>
+        bool Effects => true;
+
+        /// <summary>True for one frame: practice only, fills the energy.</summary>
+        bool FillEnergy => false;
+
         /// <summary>The player wants to see the keys again.</summary>
         bool ShowKeys => false;
     }

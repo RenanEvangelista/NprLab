@@ -30,4 +30,10 @@ namespace NprLab.Combat
         void Bind(IFightView fight);
         void Present(float dt);
     }
+
+    /// <summary>A presenter that F3 can hide. FightDirector sets it.</summary>
+    public interface IFightEffects
+    {
+        bool Visible { get; set; }
+    }
 }

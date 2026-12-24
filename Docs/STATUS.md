@@ -45,6 +45,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 | Esquiva que termina dentro do inimigo | gameplay-engineer | 1 | corrigida, 128 testes no console: atravessa, encurta ou contorna (1,6 a 3,6 m). Na versão 6 |
 | Pés na esquiva de comprimento variável, saída do recuo e pulo da corrida para o golpe 1 | graphics-engineer | 2 | na versão 6: pior deslize de 281 para cerca de 30 mm por quadro. Aberto: na entrada do golpe 1 os dois pés saem do chão por 10 quadros; correr contra a borda patina (72 mm); atacar correndo de costas para ele dá um tranco no quadril (até 396 mm) |
 | Rastros grandes que seguem a lâmina e peso do acerto | vfx-artist | 2 | prontos: **versão 6 com o Renan**, `Builds/Jogar_v6_rastros`; vídeo em `Results/efeitos_v2`. 128 testes na Unity. GPU p99 de 2,58 ms, não oficial; um pico isolado de 13,2 ms sem explicação. Falta o crítico visual |
+| **D1-A3 kit completo e queda que bate** (versões 7 e 8) | combat-designer, gameplay-engineer, animator; depois câmera, efeitos e integração | 1 | ficha pronta (7 rotas, 1561 células iguais ao JSON); regras, comandos, recargas e HUD em uGUI juntados, **205 de 205 testes na Unity**. Em cópias: clipes (animator), efeitos (vfx-artist) e câmera (camera-feel-designer). Aberto: carregar o pesado não aumenta o dano; ultimate em 14,9 s no jogo perfeito |
 | Reação do inimigo à pancada final | animator | 0 | na fila; hoje ele quase não sente |
 | Heroína na sombra (contraluz e rampa por material) e linhas de velocidade na pancada final | graphics-engineer | 1 | pronto: casaco 27% mais claro que o piso na sombra, laranja de 26% para 8% de frente, Lab idêntico, 86 testes. `Results/heroina_sombra_v1`. As linhas (`_VerseRush`) esperam a câmera acionar; não vistas em movimento |
 | D1-A2 contratos, regras, comandos e barra de energia | gameplay-engineer | 1 | em andamento, numa cópia |
@@ -75,6 +76,7 @@ Só o coordenador (a conversa principal) altera este arquivo, ao fim de cada eta
 - 24/12/2026: **aprovou a câmera**: sem dor de cabeça, gira 360°, volta ao inimigo e distância boas. O que segue ruim para ele: o modelo provisório, a animação dos golpes e a do andar. Essa é a prioridade.
 - 24/12/2026: **escolheu o casaco B** e liberou o artista do concept: vale o que melhor encaixa na arte do jogo e na pipeline no estilo Aranhaverso.
 - 24/12/2026: jogou com a heroína: melhorou, ainda não é o ideal. Gostou do giro e do salto final. Quer velocidade, vigor de atleta com superpoder, pegada de hack and slash e câmera profissional, que reenquadre o inimigo quando ele sai de vista no meio do combo. Referência de nível, pedida pela segunda vez: Augusta e Chisa.
+- 24/12/2026: jogou a versão 6: **gostou muito do avanço, dos golpes e dos efeitos.** Falta variedade (básicos, pesados, skills e ultimate) e mais velocidade ou interpolação; no salto, ela deve baixar muito mais rápido, como em Wuthering Waves. Não comentou câmera nem cabelo. Spec: `Docs/specs/D1-a3-kit-completo.md`.
 
 ## Histórico
 - 23/12/2026: plano, 13 agents e fluxo criados. Blender 5.3.1 e Python 3.13 instalados.

@@ -6,15 +6,16 @@ namespace NprLab.Combat
     /// <summary>
     /// The rules of the fight, in fixed 5 ms steps. No engine calls, no randomness, no allocation per step.
     /// Every time window is half open: a window of 250 ms covers 0 to 249 and is closed at 250.
-    /// Slice A: light combo, dodge, E_FAST and light reactions. Comments starting with "B:" or "C:" mark where the next slices plug in.
+    /// In: her whole attack kit, height, energy, E_FAST and light reactions. Comments starting with "B:" mark where parry, counter and his other attacks plug in.
     /// </summary>
     public sealed class FightSim : IFightView
     {
         public const long StepUs = 5000;
         const long DecideUs = 100000;                    // contract in Docs/specs/D1-visao.md
+        const long Held = long.MaxValue;                 // memoryEndUs while the count waits
         const float ImpactHeight = 1.1f;                 // where effects are drawn; no rule reads it
 
-        enum Command { None, Attack, Dodge }             // B: Launch, Heavy, Ult
+        enum Command { None, Dodge, Ult, Heavy, Launch, Comet, Attack }              // in the priority order of the ficha: lower wins
 
         readonly FightData data;
         readonly IEnemyBrain brain;
@@ -23,16 +24,24 @@ namespace NprLab.Combat
         int seed;
         long timeUs, carryUs, nextDecideUs, bufferAgeUs, bufferLimitUs, memoryEndUs;       // memoryEndUs is on her clock, so hitstop holds it
         Command buffered;
-        ActionId memory;                                 // light attack kept while she runs, dodges or stops
+        ActionId memory;                                 // light attack kept while she runs, dodges, stops or uses a skill
         float dodgeLength;                               // decided once, when she dodges
         bool approaching;                                // decided once, when her strike starts
+        bool holding, released, charging;                // Heavy: button down since the press, on its way down, clock waiting
+        long heldUs;
+        bool airborne, dragged;                          // hers; and he comes down with her slam
+        long riseUs, descentStartUs, descentUs;          // riseUs counts from the lift, across actions; the descent from the start of the action
+        float descentFrom;
+        long immuneUntilUs;                              // on his clock
+        long launchReadyUs, cometReadyUs;                // fight time: hitstop does not hold a cooldown
+        Vector3 thrownFrom;                              // where the axe of H_COMET left her hand
         FightInput pending;
         Vector3 enemyMove;
         Vector3 running;                                 // her velocity in H_RUN, and in H_IDLE while she brakes
 
-        public event Action<CombatEvent> ActionStarted, HitLanded, Died, FightReset;
+        public event Action<CombatEvent> ActionStarted, HitLanded, Died, CommandRefused, FightReset;
 #pragma warning disable CS0067                           // B raises these
-        public event Action<CombatEvent> PerfectDodge, Parried, PhaseChanged, CommandRefused;
+        public event Action<CombatEvent> PerfectDodge, Parried, PhaseChanged;
 #pragma warning restore CS0067
 
         public FightState State { get; private set; }
@@ -48,6 +57,9 @@ namespace NprLab.Combat
 
         public void RefillEnemy() { if (enemy.Action != ActionId.E_DEATH) enemy.Health = data.EnemyHealth; }
 
+        /// <summary>Practice and tests only.</summary>
+        public void FillEnergy() { heroine.Energy = data.EnergyMax; }
+
         public FightSim(FightData data, IEnemyBrain brain, int seed)
         {
             this.data = data; this.brain = brain;
@@ -59,7 +71,7 @@ namespace NprLab.Combat
         /// <summary>Advances by real time. Button presses go to the first step of this call, or wait for the next call if no step fits.</summary>
         public void Advance(long deltaUs, in FightInput input)
         {
-            pending.AttackDown |= input.AttackDown; pending.HeavyDown |= input.HeavyDown; pending.LaunchDown |= input.LaunchDown;
+            pending.AttackDown |= input.AttackDown; pending.HeavyDown |= input.HeavyDown; pending.LaunchDown |= input.LaunchDown; pending.CometDown |= input.CometDown;
             pending.DodgeDown |= input.DodgeDown; pending.UltDown |= input.UltDown; pending.RestartDown |= input.RestartDown;
             pending.Move = input.Move; pending.HeavyHeld = input.HeavyHeld;
             for (carryUs += deltaUs; carryUs >= StepUs; carryUs -= StepUs)
@@ -75,13 +87,17 @@ namespace NprLab.Combat
             if (input.RestartDown) { Restart(seed + 1); return; }
             ThinkEnemy();
             CommandHeroine(input);
+            Charge(input.HeavyHeld);
 
             timeUs += StepUs;
-            long heroineDelta = heroine.Tick(StepUs), enemyDelta = enemy.Tick(StepUs);
+            long heroineDelta = heroine.Tick(StepUs, charging), enemyDelta = enemy.Tick(StepUs);
             if (!heroine.Frozen) bufferAgeUs += StepUs;
             Move(heroine, enemy, heroineDelta, data.HeroineSpeed);
             Move(enemy, heroine, enemyDelta, data.EnemySpeed);
             Separate(heroineDelta);
+            Climb(heroineDelta);
+            StartCooldown(heroineDelta);
+            if (heroine.Action == ActionId.H_COMET && heroine.ActionUs <= heroine.Data.Lines[0].ActiveUs) thrownFrom = heroine.Position;
             // same step: hers counts first, so a double knockout is a win
             Strike(heroine, enemy);
             Strike(enemy, heroine);
@@ -90,7 +106,8 @@ namespace NprLab.Combat
         void Restart(int newSeed)
         {
             seed = newSeed;
-            timeUs = nextDecideUs = bufferAgeUs = 0; buffered = Command.None; enemyMove = running = Vector3.zero; memoryEndUs = 0;
+            timeUs = nextDecideUs = bufferAgeUs = 0; buffered = Command.None; enemyMove = running = Vector3.zero; memoryEndUs = immuneUntilUs = launchReadyUs = cometReadyUs = 0;
+            airborne = dragged = charging = false;
             State = FightState.Fighting; Phase = 1;
             // the camera looks towards -z, so +x is the left of the screen: her side, under her health bar
             heroine.Spawn(new Vector3(data.StartDistance / 2f, 0f, data.FloorCenterZ), -90f, data.HeroineHealth);
@@ -106,12 +123,14 @@ namespace NprLab.Combat
         void CommandHeroine(in FightInput input)
         {
             if (heroine.Action == ActionId.H_DEATH) return;
-            if (IsLight(heroine.Action) && heroine.Done) RememberCombo();       // before an attack given at this very instant
+            if (heroine.Done) RememberCombo();       // before an attack given at this very instant
             if (bufferAgeUs > bufferLimitUs) buffered = Command.None;
 
-            var fresh = input.DodgeDown ? Command.Dodge : input.AttackDown ? Command.Attack : Command.None;   // the loser is dropped
+            var fresh = input.DodgeDown ? Command.Dodge : input.UltDown && Affords(Command.Ult) ? Command.Ult     // the losers are dropped
+                : input.HeavyDown && Affords(Command.Heavy) ? Command.Heavy : input.LaunchDown && Affords(Command.Launch) ? Command.Launch
+                : input.CometDown && Affords(Command.Comet) ? Command.Comet : input.AttackDown ? Command.Attack : Command.None;
             bool freshOpen = IsOpen(fresh), bufferedOpen = IsOpen(buffered);
-            if (freshOpen && (!bufferedOpen || Rank(fresh) <= Rank(buffered)))
+            if (freshOpen && (!bufferedOpen || fresh <= buffered))
             {
                 buffered = Command.None;
                 Execute(fresh, input.Move);
@@ -123,12 +142,12 @@ namespace NprLab.Combat
                 buffered = fresh; bufferAgeUs = 0;
                 bufferLimitUs = fresh == Command.Attack && heroine.Action == ActionId.H_LIGHT_4 ? data.BufferLight4Us : data.BufferUs;
             }
-            if (ready != Command.None) { Execute(ready, input.Move); return; }
+            if (ready != Command.None && Affords(ready)) { Execute(ready, input.Move); return; }
 
             if (heroine.HitstopUs > 0) return;
             bool moving = input.Move.sqrMagnitude > 1e-4f;
             if (moving && heroine.Action != ActionId.H_RUN && CanCancel(ActionId.H_RUN)) Begin(heroine, ActionId.H_RUN);
-            else if (!moving && (heroine.Done || heroine.Action == ActionId.H_RUN)) Begin(heroine, ActionId.H_IDLE);
+            else if (heroine.Done || !moving && heroine.Action == ActionId.H_RUN) Begin(heroine, ActionId.H_IDLE);     // in the air this is the fall
             if (heroine.Action != ActionId.H_RUN) return;
             heroine.Heading = Vector3.ClampMagnitude(Flat(input.Move), 1f);
             heroine.Face(heroine.Heading);
@@ -142,7 +161,8 @@ namespace NprLab.Combat
         {
             // only a dodge may cut the hitstop, and only the hitstop of her own strike
             if (heroine.HitstopUs > 0 && !(heroine.OwnHitstop && to == ActionId.H_DODGE)) return -1;
-            // B: H_PARRY and H_COUNTER only inside their windows. C: air branches of H_LAUNCH
+            // B: H_PARRY and H_COUNTER only inside their windows
+            if (to != ActionId.H_DODGE && (IsAirStrike(to) ? !CanStrikeInAir : airborne)) return -1;
             bool done = heroine.Done && heroine.Action != ActionId.H_DEATH;
             if (IsLight(to))
             {
@@ -150,19 +170,84 @@ namespace NprLab.Combat
                 if (KeepsCombo(Origin)) to = ActionId.H_LIGHT_1;               // the remembered strike uses its row
             }
             long from = data.CancelUs(Origin, to);
-            return from < 0 ? -1 : done ? 0 : (int)((Math.Max(0, from - heroine.ActionUs) + 999) / 1000);
+            return from < 0 ? -1 : Math.Max(CooldownMs(to), done ? 0 : (int)((Math.Max(0, from - heroine.ActionUs) + 999) / 1000));
         }
 
         bool IsOpen(Command c) => c != Command.None && CanCancel(Target(c));
 
         // B: Attack becomes H_COUNTER or H_PARRY here
-        ActionId Target(Command c) =>
-            c == Command.Dodge ? ActionId.H_DODGE : NextLight();
+        ActionId Target(Command c)
+        {
+            switch (c)
+            {
+                case Command.Dodge: return ActionId.H_DODGE;
+                case Command.Ult: return ActionId.H_ULT;
+                case Command.Launch: return ActionId.H_LAUNCH;
+                case Command.Comet: return ActionId.H_COMET;
+                case Command.Heavy:
+                    bool inCombo = heroine.Action >= ActionId.H_LIGHT_1 && heroine.Action <= ActionId.H_LIGHT_3 && !heroine.Done;
+                    return CanStrikeInAir ? ActionId.H_SLAM : inCombo ? ActionId.H_CYCLONE : ActionId.H_HEAVY;
+            }
+            if (!CanStrikeInAir) return NextLight();
+            return heroine.Action == ActionId.H_LAUNCH ? ActionId.H_AIR_1 : heroine.Action == ActionId.H_AIR_1 ? ActionId.H_AIR_2 : ActionId.H_SLAM;
+        }
+
+        static bool IsAirStrike(ActionId a) => a == ActionId.H_AIR_1 || a == ActionId.H_AIR_2 || a == ActionId.H_SLAM;
+
+        /// <summary>Up there and still in the launch or in an air strike. Falling, slamming and dodging only wait for the floor.</summary>
+        bool CanStrikeInAir => airborne && !heroine.Done && (heroine.Action == ActionId.H_LAUNCH || heroine.Action == ActionId.H_AIR_1 || heroine.Action == ActionId.H_AIR_2);
+
+        // ---- energy and cooldowns ----
+
+        /// <summary>Until this skill may start again; 0 when ready, and for every other action.</summary>
+        public int CooldownMs(ActionId skill)
+        {
+            long ready = skill == ActionId.H_LAUNCH ? launchReadyUs : skill == ActionId.H_COMET ? cometReadyUs : 0;
+            return (int)(Math.Max(0, ready - timeUs) / 1000);
+        }
+
+        /// <summary>
+        /// False, with the warning, when the energy is missing or the skill still cools down: the command is gone and the current action goes on.
+        /// A skill that will be ready within the buffer is not refused: it waits there.
+        /// </summary>
+        bool Affords(Command c)
+        {
+            var target = Target(c);
+            if (target == ActionId.H_ULT ? heroine.Energy >= data.UltCost : CooldownMs(target) * 1000L <= data.BufferUs) return true;
+            CommandRefused?.Invoke(Event(heroine, enemy, target, heroine.Position));
+            return false;
+        }
+
+        /// <summary>The cooldown counts from the first contact time, hit or miss: a skill cut before it costs nothing.</summary>
+        void StartCooldown(long deltaUs)
+        {
+            if (!IsSkill(heroine.Action)) return;
+            long contact = heroine.Data.Lines[0].ContactUs;
+            if (heroine.ActionUs < contact || heroine.ActionUs - deltaUs >= contact) return;
+            long ready = timeUs + data.CooldownUs(heroine.Action);
+            if (heroine.Action == ActionId.H_LAUNCH) launchReadyUs = ready; else cometReadyUs = ready;
+        }
+
+        /// <summary>Heavy: the clock of the action waits at the minimum charge while the button stays down.</summary>
+        void Charge(bool held)
+        {
+            charging = false;
+            if (heroine.Action != ActionId.H_HEAVY || released) return;
+            holding &= held;
+            if (heroine.ActionUs < data.HeavyChargeUs) return;
+            charging = holding && heldUs < data.HeavyHoldUs;
+            if (charging) { heldUs += StepUs; return; }
+            released = true;
+        }
 
         // ---- combo memory ----
 
         static bool IsLight(ActionId a) => a >= ActionId.H_LIGHT_1 && a <= ActionId.H_LIGHT_4;
-        static bool KeepsCombo(ActionId a) => a == ActionId.H_IDLE || a == ActionId.H_RUN || a == ActionId.H_DODGE;
+        static bool IsSkill(ActionId a) => a == ActionId.H_LAUNCH || a == ActionId.H_COMET;
+        static bool KeepsCombo(ActionId a) => a == ActionId.H_IDLE || a == ActionId.H_RUN || a == ActionId.H_DODGE || IsSkill(a) || IsAirStrike(a);
+
+        /// <summary>The count waits during a skill, everything she does in the air after a launch, and H_CYCLONE.</summary>
+        bool HoldsMemory(ActionId a) => IsSkill(a) || IsAirStrike(a) || a == ActionId.H_CYCLONE || a == ActionId.H_IDLE && airborne;
 
         /// <summary>Row of the cancel table that applies now: a finished action counts as idle.</summary>
         ActionId Origin => heroine.Done && heroine.Action != ActionId.H_DEATH ? ActionId.H_IDLE : heroine.Action;
@@ -173,15 +258,18 @@ namespace NprLab.Combat
             return KeepsCombo(origin) && heroine.ClockUs < memoryEndUs ? memory : data.NextLight(origin);
         }
 
-        /// <summary>The next strike when this one reached its first contact time, hit or miss; the same one when it was cut before.</summary>
+        /// <summary>
+        /// Called when an action ends or is cut. A strike of the combo leaves the next one when it reached its first contact, hit or miss, and the same one before.
+        /// After what holds the memory, what was kept has the whole time again.
+        /// </summary>
         void RememberCombo()
         {
-            memory = heroine.ActionUs >= heroine.Data.Lines[0].ContactUs ? data.NextLight(heroine.Action) : heroine.Action;
+            bool light = IsLight(heroine.Action), cyclone = heroine.Action == ActionId.H_CYCLONE;
+            if (!light && memoryEndUs != Held) return;
+            bool struck = (light || cyclone) && heroine.ActionUs >= heroine.Data.Lines[0].ContactUs;
+            if (light || cyclone && struck) memory = struck ? data.NextLight(heroine.Action) : heroine.Action;
             memoryEndUs = heroine.ClockUs + data.ComboMemoryUs;
         }
-
-        /// <summary>Place in the priority list of the ficha; lower wins.</summary>
-        static int Rank(Command c) => c == Command.Dodge ? 0 : 6;
 
         void Execute(Command c, Vector3 move)
         {
@@ -195,6 +283,8 @@ namespace NprLab.Combat
             }
             var toEnemy = Flat(enemy.Position - heroine.Position);
             heroine.Face(toEnemy);
+            if (target == ActionId.H_ULT) heroine.Energy -= data.UltCost;
+            if (target == ActionId.H_HEAVY) { holding = true; released = false; heldUs = 0; }
             approaching = Approaches(target) && toEnemy.magnitude <= data.ApproachLimit + 1e-4f;
             Begin(heroine, target, heroine.Forward);
         }
@@ -243,7 +333,7 @@ namespace NprLab.Combat
         }
 
         /// <summary>Strikes whose first line stretches to reach the enemy. The air ones and H_ULT keep their fixed advance.</summary>
-        static bool Approaches(ActionId a) => IsLight(a) || a == ActionId.H_HEAVY || a == ActionId.H_LAUNCH;
+        static bool Approaches(ActionId a) => IsLight(a) || a == ActionId.H_HEAVY || a == ActionId.H_CYCLONE || a == ActionId.H_LAUNCH;
 
         /// <summary>Stretched advance of this step: whatever is missing to arrive at the goal exactly on the contact. Already closer, she stays.</summary>
         float ApproachStep(in ActionLine line, long wasUs, long movedUs)
@@ -263,7 +353,11 @@ namespace NprLab.Combat
         void ThinkEnemy()
         {
             if (enemy.HitstopUs > 0 || enemy.Action == ActionId.E_DEATH) return;
-            if (enemy.Done) Begin(enemy, ActionId.E_IDLE);
+            if (enemy.Done)
+            {
+                if (enemy.Action == ActionId.E_LAUNCHED) immuneUntilUs = enemy.ClockUs + data.LaunchImmunityUs;
+                Begin(enemy, ActionId.E_IDLE);
+            }
 
             bool canAct = EnemyCanAct;
             if (!canAct) enemyMove = Vector3.zero;
@@ -323,6 +417,7 @@ namespace NprLab.Combat
             var next = f.Position + step;
             if (keepOut) next = KeepOut(f.Position, next, other.Position);
             next = OnFloor(next);
+            next.y = f.Position.y;                                         // Climb owns the height
             // the border may push the slide back into the other one: then there is no room to go this way
             if (keepOut && Flat(next - other.Position).magnitude < Mathf.Min(data.StopDistance, Flat(f.Position - other.Position).magnitude) - 1e-4f) return;
             f.Position = next;
@@ -379,6 +474,53 @@ namespace NprLab.Combat
             if (lost > 1e-4f) enemy.Position = OnFloor(enemy.Position + toHim * lost);
         }
 
+        // ---- height ----
+
+        /// <summary>Heights after this step. Both rise on the same curve from the same instant, so they stay level.</summary>
+        void Climb(long deltaUs)
+        {
+            if (airborne)
+            {
+                riseUs += deltaUs;
+                if (heroine.Action == ActionId.H_SLAM && descentUs == 0)
+                {
+                    ref readonly var line = ref heroine.Data.Lines[0];
+                    long start = line.ContactUs - data.SlamDescentUs;
+                    if (heroine.ActionUs >= start)
+                    {
+                        Descend(Rise(riseUs), start, data.SlamDescentUs);
+                        dragged = enemy.Action == ActionId.E_LAUNCHED && InReach(heroine, heroine.Position, enemy, line);      // the axe takes him down with her
+                    }
+                }
+                long t = heroine.ActionUs - descentStartUs;
+                if (descentUs == 0) heroine.Position.y = Rise(riseUs);
+                else if (t < descentUs) heroine.Position.y = heroine.Action == ActionId.H_SLAM ? descentFrom * (1f - t / (float)descentUs) : Fall(descentFrom, t, descentUs);      // the slam comes down at full speed
+                else
+                {
+                    heroine.Position.y = 0f; airborne = false;
+                    if (heroine.Action == ActionId.H_IDLE) RememberCombo();    // the count of a fall starts on the floor
+                }
+            }
+            float his = 0f;
+            if (enemy.Action == ActionId.E_LAUNCHED && enemy.ActionUs < data.GetUpAtUs)
+                his = enemy.ActionUs < data.DropAtUs ? Rise(enemy.ActionUs) : Fall(data.LaunchHeight, enemy.ActionUs - data.DropAtUs, data.GetUpAtUs - data.DropAtUs);
+            enemy.Position.y = dragged ? Mathf.Min(his, heroine.Position.y) : his;
+        }
+
+        void Descend(float from, long startUs, long lengthUs) { descentFrom = from; descentStartUs = startUs; descentUs = lengthUs; }
+
+        float Rise(long us)
+        {
+            float left = 1f - Mathf.Min(us / (float)data.RiseUs, 1f);
+            return data.LaunchHeight * (1f - left * left);
+        }
+
+        static float Fall(float from, long us, long lengthUs)
+        {
+            float t = us / (float)lengthUs;
+            return from * (1f - t * t);
+        }
+
         void AimEnemy(long deltaUs)
         {
             if (State != FightState.Fighting) return;
@@ -409,17 +551,21 @@ namespace NprLab.Combat
             uint bit = 1u << source.Line;
             if (!line.Strikes || (source.Landed & bit) != 0 || source.ActionUs < line.ContactUs || source.ActionUs >= line.ActiveEndUs) return;
             if (target.Invulnerable) return;
-            var to = Flat(target.Position - source.Position);
+            var from = source.Action == ActionId.H_COMET ? thrownFrom : source.Position;       // the axe flies on its own: where she went does not count
+            if (!InReach(source, from, target, line)) return;
+            float tall = source.Action == ActionId.H_ULT ? data.HitHeightUlt : source.Action == ActionId.H_COMET ? data.HitHeightComet : data.HitHeight;
+            if (Mathf.Abs(target.Position.y - from.y) > tall + 1e-4f) return;
+            var to = Flat(target.Position - from);
             float distance = to.magnitude;
-            if (distance > line.Reach || distance > 1e-4f && Vector3.Angle(source.Forward, to) > line.HalfArc) return;
 
             source.Landed |= bit;
+            if (source == heroine) heroine.Energy = Math.Min(data.EnergyMax, heroine.Energy + Math.Max(0, line.Energy));      // costs are not here
             target.Health = Math.Max(0, target.Health - line.Damage);
             source.HitstopUs = Math.Max(source.HitstopUs, line.HitstopUs); source.OwnHitstop = true;
             target.HitstopUs = Math.Max(target.HitstopUs, line.HitstopUs); target.OwnHitstop = false;
 
             var hit = Event(source, target, source.Action, (source.Position + target.Position) * 0.5f + Vector3.up * ImpactHeight);
-            hit.Hit = line.Hit; hit.Damage = line.Damage; hit.HitstopMs = (int)(line.HitstopUs / 1000);     // B: energy
+            hit.Hit = line.Hit; hit.Damage = line.Damage; hit.HitstopMs = (int)(line.HitstopUs / 1000);
             HitLanded?.Invoke(hit);
 
             if (target.Health == 0 && (target == heroine || EnemyCanDie))
@@ -429,10 +575,29 @@ namespace NprLab.Combat
                 Begin(target, target == enemy ? ActionId.E_DEATH : ActionId.H_DEATH);
                 return;
             }
-            if (target == enemy && enemy.Armored) return;                      // takes the damage, keeps attacking, is not pushed
+            if (target == enemy && enemy.Armored && source.Action != ActionId.H_ULT) return;     // takes the damage, keeps attacking, is not pushed
             var push = target.PushLeft + (distance > 1e-4f ? to / distance : source.Forward) * line.Push;
+            if (target == enemy && enemy.Action == ActionId.E_LAUNCHED)        // only the slam changes it: straight to getting up
+            {
+                if (source.Action != ActionId.H_SLAM || line.Hit != 1) return;
+                enemy.ActionUs = data.GetUpAtUs; enemy.PushLeft = push; dragged = false;
+                return;
+            }
+            if (source.Action == ActionId.H_LAUNCH && line.Hit == 1 && enemy.ClockUs >= immuneUntilUs)
+            {
+                Begin(enemy, ActionId.E_LAUNCHED);
+                airborne = true; riseUs = descentUs = 0;                       // she goes up with him
+                return;
+            }
             Begin(target, target == enemy ? ActionId.E_HIT : ActionId.H_HIT_LIGHT);        // B: H_HIT_HEAVY for E_HEAVY and E_AREA
             target.PushLeft = push;                                            // spread over the reaction
+        }
+
+        static bool InReach(Fighter source, Vector3 from, Fighter target, in ActionLine line)
+        {
+            var to = Flat(target.Position - from);
+            float distance = to.magnitude;
+            return distance <= line.Reach && (distance <= 1e-4f || Vector3.Angle(source.Forward, to) <= line.HalfArc);
         }
 
         // ---- shared ----
@@ -441,10 +606,13 @@ namespace NprLab.Combat
         {
             if (f == heroine)
             {
-                if (!KeepsCombo(action)) memoryEndUs = 0;                      // any strike uses it up; so do a hit taken and death
-                else if (IsLight(f.Action)) RememberCombo();
+                RememberCombo();
+                bool kept = f.ClockUs < memoryEndUs;
+                if (!KeepsCombo(action) && action != ActionId.H_CYCLONE) memoryEndUs = 0;       // any other strike uses it up; so do a hit taken and death
+                else if (kept && HoldsMemory(action)) memoryEndUs = Held;
                 if (action == ActionId.H_DODGE) running = heading * data.HeroineSpeed;       // running out of a dodge is already at full speed
                 else if (action != ActionId.H_RUN && !(action == ActionId.H_IDLE && f.Action == ActionId.H_RUN)) running = Vector3.zero;
+                if (airborne && !IsAirStrike(action)) Descend(f.Position.y, 0, action == ActionId.H_DODGE ? data.AirDodgeUs : data.HeroineFallUs);
             }
             f.Set(action, data.Action(action, Phase));
             f.Heading = heading;
@@ -452,7 +620,7 @@ namespace NprLab.Combat
         }
 
         CombatEvent Event(Fighter source, Fighter target, ActionId action, Vector3 point) =>
-            new CombatEvent { Source = source.Id, Target = target.Id, Action = action, TimeMs = TimeMs, Point = point };
+            new CombatEvent { Source = source.Id, Target = target.Id, Action = action, Energy = heroine.Energy, TimeMs = TimeMs, Point = point };
 
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
@@ -463,12 +631,20 @@ namespace NprLab.Combat
             // adds the part of a step left over from the last frame, so 5 ms steps never show as jitter
             // ... except once a strike has arrived: she would show past her stop and come back
             bool arrived = f.HitstopUs > 0 || f.Data.Lines.Length > 0 && f.Data.Lines[f.Line].Strikes && f.ActionUs >= f.Data.Lines[f.Line].ContactUs;
-            if (!arrived) view.Position += (f.Position - f.Previous) * (carryUs / (float)StepUs);
+            var ahead = (f.Position - f.Previous) * (carryUs / (float)StepUs);
+            if (arrived) ahead.x = ahead.z = 0f;
+            if (f.HitstopUs > 0) ahead.y = 0f;
+            view.Position += ahead;
+            view.Position.y = Mathf.Max(0f, view.Position.y);
             return view;
         }
 
-        static FighterView View(Fighter f) => new FighterView
+        FighterView View(Fighter f) => new FighterView
         {
+            Airborne = f == heroine ? airborne : f.Action == ActionId.E_LAUNCHED && f.ActionUs < data.GetUpAtUs,
+            Falling = f == heroine && airborne && f.Action == ActionId.H_IDLE, Charging = f == heroine && charging,
+            AxeOut = f.Action == ActionId.H_COMET && f.ActionUs >= f.Data.Lines[0].ActiveUs && f.ActionUs < data.CometCatchUs,
+            AxeFrom = f == heroine ? thrownFrom : f.Position,
             Action = f.Action, Hit = f.Data.Lines.Length > 0 ? f.Data.Lines[f.Line].Hit : 0, ActionMs = (int)(Math.Min(f.ActionUs, f.Data.DurationUs) / 1000),
             Health = f.Health, Energy = f.Energy, Position = f.Position, FacingDeg = f.FacingDeg,
             Invulnerable = f.Invulnerable, InHitstop = f.HitstopUs > 0

@@ -1,2 +1,2 @@
 { "name": "NprLab.Runtime", "rootNamespace": "NprLab",
-  "references": ["Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"] }
+  "references": ["Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "UnityEngine.UI"] }

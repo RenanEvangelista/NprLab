@@ -18,6 +18,7 @@ namespace NprLab.Combat
         long emptySinceMs = -1;
 
         IFightPresenter[] bound;
+        IFightEffects effects;
         ICameraRig rig;
         float heroineFloor, enemyFloor;
 
@@ -40,6 +41,7 @@ namespace NprLab.Combat
             {
                 bound[i] = presenters[i] as IFightPresenter ?? throw new InvalidOperationException($"Presenter {i} is not an IFightPresenter");
                 rig ??= presenters[i] as ICameraRig;
+                effects ??= presenters[i] as IFightEffects;
                 bound[i].Bind(Sim);
             }
         }
@@ -49,6 +51,8 @@ namespace NprLab.Combat
             float dt = Time.deltaTime;
             var input = Commands.Read(rig?.YawDeg ?? 200f);
             Sim.EnemyOnScreen = rig == null || rig.IsOnScreen(enemyBody.position + Vector3.up);
+            if (practiceTarget && Commands.FillEnergy) Sim.FillEnergy();
+            if (effects != null) effects.Visible = Commands.Effects;
             Sim.Advance(Math.Min((long)(dt * 1e6 + 0.5), MaxFrameUs), input);
 
             if (practiceTarget) RefillTarget();

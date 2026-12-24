@@ -34,13 +34,15 @@ namespace NprLab.Combat
             Action = action; Data = data; Line = 0; ActionUs = 0; Landed = 0; Heading = PushLeft = Vector3.zero;
         }
 
-        /// <summary>Moves the clock one step and returns how far it went, in microseconds.</summary>
-        public long Tick(long stepUs)
+        /// <summary>Moves the clock one step and returns how far the action went, in microseconds. Hold stops the action, not the clock.</summary>
+        public long Tick(long stepUs, bool hold = false)
         {
             Frozen = HitstopUs > 0;
             if (Frozen) { HitstopUs = System.Math.Max(0, HitstopUs - stepUs); return 0; }
             long delta = stepUs * ScalePct / 100;
-            ClockUs += delta; ActionUs += delta;
+            ClockUs += delta;
+            if (hold) return 0;
+            ActionUs += delta;
             while (Line + 1 < Data.Lines.Length && ActionUs >= Data.Lines[Line].EndUs) Line++;
             return delta;
         }

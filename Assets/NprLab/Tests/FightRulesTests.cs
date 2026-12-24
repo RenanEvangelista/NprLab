@@ -50,10 +50,10 @@ namespace NprLab.Tests
 
         // ---- 2: contacts ----
 
-        [TestCase(H_LIGHT_1, 200)]
-        [TestCase(H_LIGHT_2, 120)]
-        [TestCase(H_LIGHT_3, 185, 370)]
-        [TestCase(H_LIGHT_4, 620, 700)]
+        [TestCase(H_LIGHT_1, 170)]
+        [TestCase(H_LIGHT_2, 110)]
+        [TestCase(H_LIGHT_3, 160, 320)]
+        [TestCase(H_LIGHT_4, 450, 500)]
         public void C02_Contacts_land_on_time(ActionId light, params int[] expected)
         {
             var hitstops = Ficha.Heroine.Where(r => r["id"] == light.ToString()).Select(r => (int)Ficha.Number(r["hitstop_ms"])).ToArray();
@@ -269,9 +269,9 @@ namespace NprLab.Tests
         // ---- 15: the whole combo ----
 
         [Test]
-        public void C15_Fastest_combo_is_6_hits_56_damage_2400_ms([Values(true, false)] bool near)
+        public void C15_Fastest_combo_is_6_hits_58_damage_2065_ms([Values(true, false)] bool near)
         {
-            const int hits = 6, damage = 56, totalMs = 2400;
+            const int hits = 6, damage = 58, totalMs = 2065;
             var row = Ficha.Table("rota", "sequência").First(r => r["rota"] == "Base");
             Assert.That((Ficha.Number(row["acertos"]), Ficha.Number(row["dano"]), Ficha.Number(row["total_ms"])), Is.EqualTo(((float)hits, (float)damage, (float)totalMs)), "the test and the ficha disagree");
             var b = near ? Bout.Near() : new Bout();                           // 4 m: the start of the fight
@@ -318,7 +318,7 @@ namespace NprLab.Tests
         [Test]
         public void Approach_stretches_up_to_6_m_and_not_beyond()
         {
-            const float limit = 6f, fastest = 24f;
+            const float limit = 6f, fastest = 30f;
             Assert.That((Ficha.Param("avanco_limite"), Ficha.Param("avanco_vel_max")), Is.EqualTo((limit, fastest)), "the test and the ficha disagree");
 
             float stride = Ficha.Param("velocidade_heroina") * 0.005f;         // one step of running; letting go still moves her almost as much

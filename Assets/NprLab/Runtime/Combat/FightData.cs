@@ -16,10 +16,17 @@ namespace NprLab.Combat
         readonly ActionId[] nextLight = new ActionId[ActionCount];
         readonly Dictionary<string, float> system = new Dictionary<string, float>();
 
-        public readonly int HeroineHealth, EnemyHealth;
+        readonly long launchCooldownUs, cometCooldownUs;
+        public readonly int HeroineHealth, EnemyHealth, EnergyMax, UltCost;
         public readonly long BufferUs, BufferLight4Us, AimLockUs, ComboMemoryUs, TargetRefillMs, RunStartUs, RunStopUs;
         /// <summary>How much longer or shorter than avanco_m a dodge may get so that it does not end inside him.</summary>
         public readonly float DodgeAdjust;
+        public readonly long HeavyChargeUs, HeavyHoldUs, HeroineFallUs, AirDodgeUs, SlamDescentUs, LaunchImmunityUs;
+        /// <summary>E_LAUNCHED: how long he rises, and when he starts to fall and to get up, from the start of the action.</summary>
+        public readonly long RiseUs, DropAtUs, GetUpAtUs;
+        /// <summary>H_COMET: when the axe is back in her hand, from the start of the action.</summary>
+        public readonly long CometCatchUs;
+        public readonly float LaunchHeight, HitHeight, HitHeightUlt, HitHeightComet;
         public readonly float HeroineSpeed, EnemySpeed, EnemyTurnSpeed, FloorHalfX, FloorHalfZ, FloorCenterZ, StopDistance, StartDistance, ApproachLimit, ApproachGoal, ApproachMaxSpeed;
 
         public static FightData FromJson(string json) => new FightData(JsonUtility.FromJson<FightFile>(json));
@@ -37,6 +44,13 @@ namespace NprLab.Combat
             FloorHalfX = Param("piso_x") / 2f; FloorHalfZ = Param("piso_z") / 2f; FloorCenterZ = Param("piso_centro_z");
             StopDistance = Param("parada_distancia"); StartDistance = Param("alvo_distancia_inicial");
             ApproachLimit = Param("avanco_limite"); ApproachGoal = Param("avanco_destino"); ApproachMaxSpeed = Param("avanco_vel_max");
+            EnergyMax = (int)Param("energia_max"); UltCost = (int)Param("energia_custo_ult");
+            launchCooldownUs = Us(Param("recarga_launch")); cometCooldownUs = Us(Param("recarga_comet")); CometCatchUs = Us(Param("comet_apanha"));
+            HeavyChargeUs = Us(Param("heavy_carga_min")); HeavyHoldUs = Us(Param("heavy_segura_max"));
+            HeroineFallUs = Us(Param("queda_duracao")); AirDodgeUs = Us(Param("esquiva_ar_descida")); SlamDescentUs = Us(Param("slam_descida"));
+            RiseUs = Us(Param("launched_sobe")); DropAtUs = RiseUs + Us(Param("launched_suspenso")); GetUpAtUs = DropAtUs + Us(Param("launched_cai"));
+            LaunchImmunityUs = Us(Param("lancamento_imunidade")); LaunchHeight = Param("launched_altura");
+            HitHeight = Param("altura_acerto_max"); HitHeightUlt = Param("altura_acerto_ult"); HitHeightComet = Param("altura_acerto_comet");
             ComboMemoryUs = Us(Param("combo_memoria")); TargetRefillMs = (long)Param("alvo_recarga");
 
             RunStartUs = Us(ParamOr("corrida_arranque_ms", 0f)); RunStopUs = Us(ParamOr("corrida_freada_ms", 0f)); DodgeAdjust = ParamOr("esquiva_ajuste_max", 1f);
@@ -63,6 +77,9 @@ namespace NprLab.Combat
             for (int i = 0; i < actions.Length; i++)
                 if (actions[i] == null) throw new FormatException($"fight.json: no row for {(ActionId)(i / Phases)}, phase {i % Phases + 1}");
 
+            if (GetUpAtUs + Us(Param("launched_levanta")) != Action(ActionId.E_LAUNCHED, 1).DurationUs)
+                throw new FormatException("fight.json: the launched_* stages do not add up to E_LAUNCHED");
+
             for (int i = 0; i < cancelUs.Length; i++) cancelUs[i] = -1;
             for (int i = 0; i < ActionCount; i++) nextLight[i] = (ActionId)i;
             foreach (var c in file.cancelamentos)
@@ -78,6 +95,9 @@ namespace NprLab.Combat
 
         /// <summary>When a cancel opens, in microseconds from the start of the origin; -1 when the pair is not in the table.</summary>
         public long CancelUs(ActionId from, ActionId to) => cancelUs[(int)from * ActionCount + (int)to];
+
+        /// <summary>Time from the start of a skill until it may start again; 0 for everything else.</summary>
+        public long CooldownUs(ActionId skill) => skill == ActionId.H_LAUNCH ? launchCooldownUs : skill == ActionId.H_COMET ? cometCooldownUs : 0;
 
         /// <summary>The light attack that follows an action; the action itself when there is none.</summary>
         public ActionId NextLight(ActionId from) => nextLight[(int)from];
